@@ -6,6 +6,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 
+/* ---- homepage animations ---- */
+.race{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 18px}
+.race .pn{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px 20px;min-height:340px;position:relative;overflow:hidden}
+.race .pn.us{border:2px solid var(--accent2);box-shadow:var(--shadow)}
+.race .lbl{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.race .us .lbl{color:var(--accent2)}
+.bub{max-width:88%;padding:10px 14px;border-radius:14px;margin:0 0 10px;font-size:15px;opacity:0;transform:translateY(8px);transition:.45s}
+.bub.me{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.bub.ai{background:var(--soft);border-bottom-left-radius:4px}
+.bub.on{opacity:1;transform:none}
+.bub .nm{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.bub .nm:first-child{border-top:0}.bub .nm s{color:#b45309;text-decoration:none;font-size:12px;white-space:nowrap}
+.race .note{margin:14px 0 0;font-size:14px;color:var(--muted);opacity:0;transition:.5s}.race .note.on{opacity:1}
+.pool5{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pool5 .t{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:10/7;transition:opacity .5s,transform .5s,filter .5s,box-shadow .4s}
+.pool5 .t svg{width:100%;height:100%;display:block}
+.pool5 .t.out{opacity:.12;filter:grayscale(1);transform:scale(.92)}
+.pool5 .t.win{box-shadow:0 0 0 3px var(--accent2);transform:scale(1.04);z-index:1}
+.pool5 .t b{position:absolute;right:4px;bottom:4px;background:var(--accent);color:#fff;font-size:11px;padding:1px 6px;border-radius:999px;opacity:0;transition:.4s}
+.pool5 .t.win b{opacity:1}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0;min-height:30px}
+.fbar span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted);opacity:0;transform:translateY(6px);transition:.4s}
+.fbar span.on{opacity:1;transform:none;background:#eef2ff;color:var(--accent)}
+.gem{margin-top:10px;font-size:14px;color:var(--green);font-weight:600;opacity:0;transition:.5s}.gem.on{opacity:1}
+.replay{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:14px}
+.tour{display:grid;grid-template-columns:5fr 6fr;gap:26px;align-items:stretch}
+.tour .gets{display:grid;gap:10px}
+.tour .get{cursor:pointer;border-radius:14px;padding:14px 16px;border:1px solid transparent;transition:.3s;opacity:.55}
+.tour .get.on{opacity:1;border-color:var(--line);background:#fff;box-shadow:var(--shadow)}
+.tour .get .pr{height:3px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden;display:none}
+.tour .get.on .pr{display:block}.tour .get .pr i{display:block;height:100%;width:0;background:var(--accent2)}
+.tour .get.on .pr i{animation:prog var(--dur,4200ms) linear forwards}
+@keyframes prog{to{width:100%}}
+.scn{position:relative;border-radius:18px;background:var(--soft);min-height:380px;overflow:hidden;border:1px solid var(--line)}
+.scn>div{position:absolute;inset:0;padding:22px;opacity:0;transition:opacity .5s;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.scn>div.on{opacity:1}
+.scn .vrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scn .vk{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line);transition:.5s}
+.scn .vk svg{display:block;width:100%;aspect-ratio:10/7}.scn .vk p{margin:0;padding:8px 10px;font-size:13px}
+.scn .vk.dim{opacity:.3;transform:scale(.95)}.scn .vk.top{box-shadow:0 0 0 3px var(--accent2);transform:translateY(-4px)}
+.scn .tag{align-self:flex-start;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:#ecfdf5;color:#047857;opacity:0;transition:.4s}.scn .tag.on{opacity:1}
+.scn img{width:100%;border-radius:12px;clip-path:inset(0 100% 0 0);transition:clip-path 2.2s ease}
+.scn .on img.on{clip-path:inset(0 0 0 0)}
+.scn .card2{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.scn .ln{padding:8px 0;border-top:1px solid var(--line);font-size:15px;opacity:0;transform:translateX(-8px);transition:.4s}.scn .ln:first-of-type{border-top:0}
+.scn .ln.on{opacity:1;transform:none}
+.scn .smp{z-index:2;position:absolute;top:12px;right:14px;font-size:11px;color:var(--muted);background:#fff;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}
+@media(max-width:860px){.tour{grid-template-columns:1fr}.scn{min-height:330px}}
+@media(max-width:760px){.race{grid-template-columns:1fr}.pool5{grid-template-columns:repeat(5,1fr)}}
+
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
 .vs>div{border:1px solid var(--line);border-radius:16px;padding:22px 24px;background:#fff}
 .vs>div.us{border:2px solid var(--accent2);box-shadow:var(--shadow)}
@@ -260,4 +310,37 @@ document.querySelectorAll('[data-dp]').forEach(w=>{
 
 document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit',ev=>{
  const d=Object.fromEntries(new FormData(f));try{sessionStorage.setItem('bv_prefill',JSON.stringify(d))}catch(e){}
- const sel=f.querySelector('select[name=city]');if(sel){ev.preventDefault();location.href=sel.value;}}));}</script></body></html>
+ ev.preventDefault();const sel=f.querySelector('select[name=city]');const q=new URLSearchParams();Object.entries(d).forEach(([k,v])=>{if(k!=='city'&&String(v).trim())q.set(k,v)});
+ const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>
+<script>{
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function race(el){
+ const T=[];const t=(ms,f)=>T.push(setTimeout(f,reduce?0:ms));
+ el._stop&&el._stop();el._stop=()=>T.forEach(clearTimeout);
+ el.querySelectorAll(".on").forEach(x=>x.classList.remove("on"));el.querySelectorAll(".t").forEach(x=>x.classList.remove("out","win"));
+ const ts=[...el.querySelectorAll(".t")],W=[4,13,21],keep=[[4,13,21,1,7,9,10,15,16,18,22,2,5,11],[4,13,21,1,9,15,16,18,22],[4,13,21]];
+ t(300,()=>el.querySelector('[data-s="1"]').classList.add("on"));
+ t(1500,()=>el.querySelector('[data-s="2"]').classList.add("on"));
+ keep.forEach((k,n)=>t(1200+n*1500,()=>{el.querySelector(`[data-f="${n+1}"]`).classList.add("on");ts.forEach((x,j)=>x.classList.toggle("out",!k.includes(j)))}));
+ t(5600,()=>{W.forEach(j=>ts[j].classList.add("win"));el.querySelector(".gem").classList.add("on");el.querySelector('[data-s="3"]').classList.add("on")});
+}
+function tour(el){
+ const gets=[...el.querySelectorAll(".get")],sc=[...el.querySelectorAll("[data-sc]")];let cur=-1,timer;const DUR=4200;
+ function show(i){cur=i;clearTimeout(timer);gets.forEach((g,k)=>{g.classList.toggle("on",k===i);const p=g.querySelector(".pr i");if(p){p.style.animation="none";p.offsetWidth;p.style.animation=""}});
+  sc.forEach((s,k)=>{s.classList.toggle("on",k===i);s.querySelectorAll(".ln,.tag,img,.vk").forEach(x=>x.classList.remove("on","dim","top"))});
+  const s=sc[i],L=[...s.querySelectorAll(".ln")];
+  L.forEach((x,k)=>setTimeout(()=>x.classList.add("on"),reduce?0:400+k*450));
+  const img=s.querySelector("img");if(img)setTimeout(()=>img.classList.add("on"),reduce?0:150);
+  if(i===0){setTimeout(()=>{s.querySelectorAll(".vk.a").forEach(x=>x.classList.add("dim"));s.querySelector(".vk.b").classList.add("top")},reduce?0:900)}
+  setTimeout(()=>s.querySelectorAll(".tag").forEach(x=>x.classList.add("on")),reduce?0:(i===1?2300:1500));
+  if(!reduce)timer=setTimeout(()=>show((i+1)%gets.length),DUR);}
+ gets.forEach((g,k)=>g.addEventListener("click",()=>show(k)));
+ el._start=()=>{if(cur<0)show(0)};el._pause=()=>clearTimeout(timer);
+}
+const io=new IntersectionObserver(es=>es.forEach(x=>{const el=x.target;
+ if(el.dataset.anim==="race"&&x.isIntersecting&&!el._ran){el._ran=1;race(el)}
+ if(el.dataset.anim==="tour"){if(!el._init){tour(el);el._init=1}if(x.isIntersecting)el._start();}
+}),{threshold:.35});
+document.querySelectorAll("[data-anim]").forEach(el=>io.observe(el));
+document.querySelectorAll("[data-replay]").forEach(b=>b.addEventListener("click",()=>race(document.querySelector('[data-anim="race"]'))));
+}</script></body></html>

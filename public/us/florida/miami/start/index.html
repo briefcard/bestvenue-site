@@ -111,6 +111,22 @@ footer{max-width:760px;margin:-90px auto 0;padding:0 max(5vw,18px) 28px;font-siz
 @media (prefers-reduced-motion:reduce){.mline i,.mline b,.th{transition:none;animation:none}}
 pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overflow-x:auto;max-height:260px}
 @media(max-width:600px){footer{margin-top:-40px;padding-bottom:90px}main{padding-bottom:40px}h1{font-size:28px}}
+.mres{margin-top:26px;display:grid;gap:18px}
+.mv{border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;opacity:0;transform:translateY(12px);animation:mvin .5s ease forwards}
+@keyframes mvin{to{opacity:1;transform:none}}
+.mv .g{display:grid;grid-template-columns:2fr 1fr;gap:3px;background:#f3f4f6}.mv .g.one{grid-template-columns:1fr}
+.mv .g img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:4/3}.mv .g .sd{display:grid;grid-template-rows:1fr 1fr;gap:3px}
+.mv .np{aspect-ratio:16/5;display:flex;align-items:center;justify-content:center;color:#9ca3af;background:#f3f4f6;font-size:14px}
+.mv .b{padding:14px 18px 16px}.mv .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mv h3{margin:0;font-size:20px}.mv .sc{color:var(--accent);font-weight:700;white-space:nowrap}
+.mv .ar{color:#6b7280;margin:2px 0 8px}.mv .wy{margin:0 0 6px}.mv .fx{font-size:14px;color:#374151;margin:0}
+.mv .fp{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:#047857;background:#ecfdf5;border-radius:999px;padding:4px 10px}
+.mv .cr{color:#9ca3af;font-size:11px;margin:8px 0 0}
+.nextup{margin-top:24px;padding:18px 20px;border-radius:12px;background:#eef2ff}
+.nextup ol{margin:8px 0 0;padding-left:20px}.nextup li{margin:4px 0}
+.wait{margin-top:26px;color:#6b7280;display:flex;gap:10px;align-items:center}.wait i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -346,9 +362,16 @@ function render(){
  }
  if(s.type==="done"){
   const b = band(), t = tier();
-  const auto = /^Yes/.test(A.reach||"");
-  h+=`<h1>Thank you${A.name?", "+esc(A.name.split(" ")[0]):""}.</h1><p class="hint">We're matching your event to spaces in our ${esc(CITY.name)} network. Your matches, with venue photos, floor plans where available and why each one fits, arrive by email${t===1?" today":" within one business day"}. ${auto?"We'll contact your best matches for you and the email will confirm which venues we reached and their status.":"Pick the ones you like from the email and we'll contact them for you."}</p>
-  <div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
+  const auto = /^Yes/.test(A.reach||""), M = RESULT && RESULT.matches || [];
+  const fn = A.name?", "+esc(A.name.split(" ")[0]):"";
+  const steps = `<div class="nextup"><b>What happens next</b><ol>
+   <li>Our team double-checks each match against your brief${t===1?" today":" within one business day"}.</li>
+   <li>You get an email with floor plans where available, full venue details and a private page to track everything.</li>
+   <li>${auto?"We contact these venues for you with your event details (never your phone or email) and introduce you as soon as one confirms.":"You pick the venues you like from that email and we contact them for you."}</li></ol></div>`;
+  if(SUBMIT_URL && !RESULT) h+=`<h1>Almost there${fn}.</h1><p class="hint">Pulling up your matches…</p><div class="wait"><i></i>Scoring spaces against your brief</div>`;
+  else if(M.length) h+=`<h1>Your top ${M.length} match${M.length===1?"":"es"}${fn}.</h1><p class="hint">These ${esc(CITY.name)} spaces fit your event best, scored against everything you told us.</p>${steps}<div class="mres">${M.map(matchCard).join("")}</div>`;
+  else h+=`<h1>Thank you${fn}.</h1><p class="hint">Your event needs a closer look, so our team is hand-picking spaces for it rather than relying on the automatic match. You'll get them by email${t===1?" today":" within one business day"}.</p>${steps}`;
+  h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
  h+=`<div class="err" id="err"></div></div>`;
@@ -393,9 +416,22 @@ function next(){
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
 function prev(){ if(i>0){ i--; render(); } }
+let RESULT = null;
 function submit(){
  if(!SUBMIT_URL) return;
- try{ fetch(SUBMIT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()})}) }catch(e){}
+ const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
+ const done = r => { RESULT = r; if(STEPS[i].type==="done") render(); };
+ try{ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false})); }catch(e){ done({ok:false}); }
+}
+function matchCard(v,k){
+ const p = v.photos||[];
+ const g = !p.length ? `<div class="np">Photos on the way</div>` : p.length===1 ? `<div class="g one"><img src="${esc(p[0].url)}" alt="${esc(v.name)}"></div>` :
+  `<div class="g"><img src="${esc(p[0].url)}" alt="${esc(v.name)}"><div class="sd">${p.slice(1,3).map(x=>`<img src="${esc(x.url)}" alt="">`).join("")}</div></div>`;
+ const fx = [v.seated?"Up to "+v.seated+" seated":"", v.standing?v.standing+" standing":"", v.food].filter(Boolean).join(" · ");
+ const cr = [...new Set(p.map(x=>x.credit).filter(Boolean))].join(", ");
+ return `<div class="mv" style="animation-delay:${k*180}ms">${g}<div class="b"><div class="t"><h3>${esc(v.name)}</h3>${v.score?`<span class="sc">${esc(v.score)}% match</span>`:""}</div>
+  <p class="ar">${esc(v.area||CITY.name)}</p>${v.reason?`<p class="wy"><b>Why it fits:</b> ${esc(v.reason)}</p>`:""}${fx?`<p class="fx">${esc(fx)}</p>`:""}
+  ${v.has_floorplan?`<span class="fp">Floor plan coming by email</span>`:""}${cr?`<p class="cr">Photos: ${esc(cr)}</p>`:""}</div></div>`;
 }
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;

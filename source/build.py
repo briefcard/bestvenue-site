@@ -33,6 +33,56 @@ FAQ_COMMON = [
 
 CSS = r"""
 
+/* ---- homepage animations ---- */
+.race{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 18px}
+.race .pn{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px 20px;min-height:340px;position:relative;overflow:hidden}
+.race .pn.us{border:2px solid var(--accent2);box-shadow:var(--shadow)}
+.race .lbl{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.race .us .lbl{color:var(--accent2)}
+.bub{max-width:88%;padding:10px 14px;border-radius:14px;margin:0 0 10px;font-size:15px;opacity:0;transform:translateY(8px);transition:.45s}
+.bub.me{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.bub.ai{background:var(--soft);border-bottom-left-radius:4px}
+.bub.on{opacity:1;transform:none}
+.bub .nm{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.bub .nm:first-child{border-top:0}.bub .nm s{color:#b45309;text-decoration:none;font-size:12px;white-space:nowrap}
+.race .note{margin:14px 0 0;font-size:14px;color:var(--muted);opacity:0;transition:.5s}.race .note.on{opacity:1}
+.pool5{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pool5 .t{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:10/7;transition:opacity .5s,transform .5s,filter .5s,box-shadow .4s}
+.pool5 .t svg{width:100%;height:100%;display:block}
+.pool5 .t.out{opacity:.12;filter:grayscale(1);transform:scale(.92)}
+.pool5 .t.win{box-shadow:0 0 0 3px var(--accent2);transform:scale(1.04);z-index:1}
+.pool5 .t b{position:absolute;right:4px;bottom:4px;background:var(--accent);color:#fff;font-size:11px;padding:1px 6px;border-radius:999px;opacity:0;transition:.4s}
+.pool5 .t.win b{opacity:1}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0;min-height:30px}
+.fbar span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted);opacity:0;transform:translateY(6px);transition:.4s}
+.fbar span.on{opacity:1;transform:none;background:#eef2ff;color:var(--accent)}
+.gem{margin-top:10px;font-size:14px;color:var(--green);font-weight:600;opacity:0;transition:.5s}.gem.on{opacity:1}
+.replay{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:14px}
+.tour{display:grid;grid-template-columns:5fr 6fr;gap:26px;align-items:stretch}
+.tour .gets{display:grid;gap:10px}
+.tour .get{cursor:pointer;border-radius:14px;padding:14px 16px;border:1px solid transparent;transition:.3s;opacity:.55}
+.tour .get.on{opacity:1;border-color:var(--line);background:#fff;box-shadow:var(--shadow)}
+.tour .get .pr{height:3px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden;display:none}
+.tour .get.on .pr{display:block}.tour .get .pr i{display:block;height:100%;width:0;background:var(--accent2)}
+.tour .get.on .pr i{animation:prog var(--dur,4200ms) linear forwards}
+@keyframes prog{to{width:100%}}
+.scn{position:relative;border-radius:18px;background:var(--soft);min-height:380px;overflow:hidden;border:1px solid var(--line)}
+.scn>div{position:absolute;inset:0;padding:22px;opacity:0;transition:opacity .5s;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.scn>div.on{opacity:1}
+.scn .vrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scn .vk{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line);transition:.5s}
+.scn .vk svg{display:block;width:100%;aspect-ratio:10/7}.scn .vk p{margin:0;padding:8px 10px;font-size:13px}
+.scn .vk.dim{opacity:.3;transform:scale(.95)}.scn .vk.top{box-shadow:0 0 0 3px var(--accent2);transform:translateY(-4px)}
+.scn .tag{align-self:flex-start;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:#ecfdf5;color:#047857;opacity:0;transition:.4s}.scn .tag.on{opacity:1}
+.scn img{width:100%;border-radius:12px;clip-path:inset(0 100% 0 0);transition:clip-path 2.2s ease}
+.scn .on img.on{clip-path:inset(0 0 0 0)}
+.scn .card2{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.scn .ln{padding:8px 0;border-top:1px solid var(--line);font-size:15px;opacity:0;transform:translateX(-8px);transition:.4s}.scn .ln:first-of-type{border-top:0}
+.scn .ln.on{opacity:1;transform:none}
+.scn .smp{z-index:2;position:absolute;top:12px;right:14px;font-size:11px;color:var(--muted);background:#fff;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}
+@media(max-width:860px){.tour{grid-template-columns:1fr}.scn{min-height:330px}}
+@media(max-width:760px){.race{grid-template-columns:1fr}.pool5{grid-template-columns:repeat(5,1fr)}}
+
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
 .vs>div{border:1px solid var(--line);border-radius:16px;padding:22px 24px;background:#fff}
 .vs>div.us{border:2px solid var(--accent2);box-shadow:var(--shadow)}
@@ -203,6 +253,39 @@ def search_form(action, city_options):
 {first}<label><span>Guests</span><input name="guests" type="number" inputmode="numeric" min="1" placeholder="e.g. 120"></label>
 <div class="when" data-dp><span class="lbl">When</span><button type="button" class="dpbtn" aria-haspopup="dialog" aria-expanded="false">Add a date</button><input type="hidden" name="date"><div class="dp" role="dialog" aria-label="Choose a date" hidden></div></div><button class="btn" type="submit">Find venues</button></form>"""
 
+ANIM_JS = r"""
+<script>{
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function race(el){
+ const T=[];const t=(ms,f)=>T.push(setTimeout(f,reduce?0:ms));
+ el._stop&&el._stop();el._stop=()=>T.forEach(clearTimeout);
+ el.querySelectorAll(".on").forEach(x=>x.classList.remove("on"));el.querySelectorAll(".t").forEach(x=>x.classList.remove("out","win"));
+ const ts=[...el.querySelectorAll(".t")],W=[4,13,21],keep=[[4,13,21,1,7,9,10,15,16,18,22,2,5,11],[4,13,21,1,9,15,16,18,22],[4,13,21]];
+ t(300,()=>el.querySelector('[data-s="1"]').classList.add("on"));
+ t(1500,()=>el.querySelector('[data-s="2"]').classList.add("on"));
+ keep.forEach((k,n)=>t(1200+n*1500,()=>{el.querySelector(`[data-f="${n+1}"]`).classList.add("on");ts.forEach((x,j)=>x.classList.toggle("out",!k.includes(j)))}));
+ t(5600,()=>{W.forEach(j=>ts[j].classList.add("win"));el.querySelector(".gem").classList.add("on");el.querySelector('[data-s="3"]').classList.add("on")});
+}
+function tour(el){
+ const gets=[...el.querySelectorAll(".get")],sc=[...el.querySelectorAll("[data-sc]")];let cur=-1,timer;const DUR=4200;
+ function show(i){cur=i;clearTimeout(timer);gets.forEach((g,k)=>{g.classList.toggle("on",k===i);const p=g.querySelector(".pr i");if(p){p.style.animation="none";p.offsetWidth;p.style.animation=""}});
+  sc.forEach((s,k)=>{s.classList.toggle("on",k===i);s.querySelectorAll(".ln,.tag,img,.vk").forEach(x=>x.classList.remove("on","dim","top"))});
+  const s=sc[i],L=[...s.querySelectorAll(".ln")];
+  L.forEach((x,k)=>setTimeout(()=>x.classList.add("on"),reduce?0:400+k*450));
+  const img=s.querySelector("img");if(img)setTimeout(()=>img.classList.add("on"),reduce?0:150);
+  if(i===0){setTimeout(()=>{s.querySelectorAll(".vk.a").forEach(x=>x.classList.add("dim"));s.querySelector(".vk.b").classList.add("top")},reduce?0:900)}
+  setTimeout(()=>s.querySelectorAll(".tag").forEach(x=>x.classList.add("on")),reduce?0:(i===1?2300:1500));
+  if(!reduce)timer=setTimeout(()=>show((i+1)%gets.length),DUR);}
+ gets.forEach((g,k)=>g.addEventListener("click",()=>show(k)));
+ el._start=()=>{if(cur<0)show(0)};el._pause=()=>clearTimeout(timer);
+}
+const io=new IntersectionObserver(es=>es.forEach(x=>{const el=x.target;
+ if(el.dataset.anim==="race"&&x.isIntersecting&&!el._ran){el._ran=1;race(el)}
+ if(el.dataset.anim==="tour"){if(!el._init){tour(el);el._init=1}if(x.isIntersecting)el._start();}
+}),{threshold:.35});
+document.querySelectorAll("[data-anim]").forEach(el=>io.observe(el));
+document.querySelectorAll("[data-replay]").forEach(b=>b.addEventListener("click",()=>race(document.querySelector('[data-anim="race"]'))));
+}</script>"""
 SEARCH_JS = """<script>{try{const q=new URLSearchParams(location.search),o={};["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))o[k]=q.get(k)});if(Object.keys(o).length){o.landing_page=location.pathname;localStorage.setItem("bv_src",JSON.stringify(o))}else if(!localStorage.getItem("bv_src")){localStorage.setItem("bv_src",JSON.stringify({landing_page:location.pathname,referrer:document.referrer.split("/")[2]||""}))}}catch(e){}}
 {
 document.querySelectorAll('[data-dp]').forEach(w=>{
@@ -234,7 +317,8 @@ document.querySelectorAll('[data-dp]').forEach(w=>{
 
 document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit',ev=>{
  const d=Object.fromEntries(new FormData(f));try{sessionStorage.setItem('bv_prefill',JSON.stringify(d))}catch(e){}
- const sel=f.querySelector('select[name=city]');if(sel){ev.preventDefault();location.href=sel.value;}}));}</script>"""
+ ev.preventDefault();const sel=f.querySelector('select[name=city]');const q=new URLSearchParams();Object.entries(d).forEach(([k,v])=>{if(k!=='city'&&String(v).trim())q.set(k,v)});
+ const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>"""
 
 def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None):
     nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a></nav>'
@@ -251,7 +335,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, '') + '#cities'}">Find a venue</a></div></header>
 {body}{sticky}
 <footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</div></footer>
-{SEARCH_JS}</body></html>"""
+{SEARCH_JS}{ANIM_JS}</body></html>"""
 
 def faq_html(items):
     return "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
@@ -280,9 +364,15 @@ GETS = [("Match", "Venues that actually fit", "Matched to your guest count, budg
         ("Catering", "Catering options, when available", "In-house menus or the venue's preferred caterers, included with your matches. Where a venue has its own catering rules, we tell you up front."),
         ("Intro", "Personal introductions", "We introduce you to the right person at each venue you like, with your event details already shared. No generic inquiry forms.")]
 def gets_html(sample_note=True):
-    cards = "".join(f'<div class="get">{icon(k)}<div><h3>{e(t)}</h3><p>{e(d)}</p></div></div>' for k, t, d in GETS)
-    return f"""<div class="getwrap"><div class="gets">{cards}</div>
-<figure class="sample"><img src="{SAMPLE_IMG}" alt="Sample floor plan: a converted warehouse laid out for a 128-guest seated dinner with stage, dance floor, catering station, lounge and bar" loading="lazy" width="1100" height="712"><figcaption>Sample layout from a planner PDF: 128-guest seated dinner.</figcaption></figure></div>"""
+    cards = "".join(f'<div class="get{" on" if i == 0 else ""}" data-i="{i}">{icon(k)}<div><h3>{e(t)}</h3><p>{e(d)}</p><div class="pr"><i></i></div></div></div>' for i, (k, t, d) in enumerate(GETS))
+    vk = lambda k, n, a, c="": f'<div class="vk {c}">{art(k)}<p><b>{e(n)}</b><br>{e(a)}</p></div>'
+    return f"""<div class="tour" data-anim="tour"><div class="gets">{cards}</div>
+<div class="scn" aria-live="polite"><span class="smp">Sample</span>
+<div class="on" data-sc="0"><div class="vrow">{vk("rooftop","Rooftop","Too small","a")}{vk("warehouse","Warehouse","Fits 160","b")}{vk("garden","Courtyard","No indoor backup","a")}</div><span class="tag">✓ 92% match · fits 160 with a seated dinner</span></div>
+<div data-sc="1"><img src="{SAMPLE_IMG}" alt="Sample floor plan: a converted warehouse laid out for a 128-guest seated dinner with stage, dance floor, catering station, lounge and bar" loading="lazy" width="1100" height="712"><span class="tag">✓ Laid out for 128 guests, seated dinner</span></div>
+<div data-sc="2"><div class="card2"><b>Catering at this venue</b><div class="ln">In-house menu, plated or family style</div><div class="ln">3 preferred caterers on file</div><div class="ln">Outside catering allowed with a kitchen fee</div><div class="ln">Full bar run by the venue</div></div></div>
+<div data-sc="3"><div class="card2"><b>Intro: you × the venue's events manager</b><div class="ln">Your date, guest count and layout already shared</div><div class="ln">Floor plan attached</div><div class="ln">They reply to you directly</div></div><span class="tag">✓ Introduced</span></div>
+</div></div>"""
 
 WHY_AI_HTML = """<div class="vs">
 <div><h3>Asking an AI chat assistant</h3><ul>
@@ -296,8 +386,22 @@ WHY_AI_HTML = """<div class="vs">
 <li>Matched on your guest count, layout, setup days and feel, with a match score for each venue</li>
 <li>Floor plans laid out for your guests, then a personal introduction to the person who books</li></ul></div></div>"""
 
+POOL_KEYS = ["warehouse","gallery","rooftop","garden","hall","water"]
+WINNERS = {4: "94%", 13: "89%", 21: "86%"}
+def race_html():
+    ts = "".join(f'<span class="t" data-k="{k}">{art(POOL_KEYS[(k*7 + k//6) % 6])}<b>{WINNERS.get(k, "")}</b></span>' for k in range(24))
+    return f"""<div class="race" data-anim="race">
+<div class="pn"><p class="lbl">An AI chat assistant</p>
+<div class="bub me" data-s="1">Event venue in Miami for 160 people, industrial feel, under $60k?</div>
+<div class="bub ai" data-s="2"><div class="nm"><span>The most-reviewed hotel ballroom</span><s>capacity unverified</s></div><div class="nm"><span>A big-name rooftop bar</span><s>may not host 160</s></div><div class="nm"><span>The venue every list mentions</span><s>date not checked</s></div></div>
+<p class="note" data-s="3">The same few names everyone gets, from whatever pages it could read. Then you fill in every inquiry form yourself.</p></div>
+<div class="pn us"><p class="lbl">BestVenue.ai</p><div class="pool5">{ts}</div>
+<div class="fbar"><span data-f="1">160 guests · 14 fit</span><span data-f="2">Mixed seated + standing · 9 fit</span><span data-f="3">Industrial feel · 3 strong fits</span></div>
+<p class="gem">✓ One of them is a studio that never advertises private events</p></div></div>
+<p style="margin:0 0 4px"><button class="replay" data-replay="race">↻ Replay</button> <span style="color:var(--muted);font-size:13px">Illustration</span></p>"""
+
 def why_ai(start_href, city=""):
-    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{WHY_AI_HTML}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
+    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{race_html()}{WHY_AI_HTML}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
 
 STEPS_HTML = """<div class="steps">
 <div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>
