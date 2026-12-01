@@ -1,0 +1,46 @@
+<main class="vp">
+<style>
+.vp{min-height:60vh;padding:10px 0 60px}
+.vp #app{max-width:1000px;margin:0 auto}
+.vp #app > div{margin-top:24px !important}
+.vp .vload{max-width:520px;margin:14vh auto;padding:0 20px;color:#6b7280;display:flex;gap:10px;align-items:center}
+.vp .vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:#3730a3;border-radius:50%;animation:vspin 1s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.vp button[disabled]{opacity:.6;cursor:wait}
+</style>
+<div id="app"><div class="vload"><i></i>Loading…</div></div>
+</main>
+<script>
+{
+const API = "{{API}}", app = document.getElementById("app");
+const loading = t => app.innerHTML = `<div class="vload"><i></i>${t || "Loading…"}</div>`;
+const fail = m => app.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:0 20px"><h1 style="font-size:24px">We couldn't open this page</h1><p style="color:#6b7280">${m}</p><p><a href="#a=login">Get a new login link</a></p></div>`;
+function hashParams(){ const h = new URLSearchParams(location.hash.slice(1)); const o = Object.fromEntries(h); const s = new URLSearchParams(location.search).get("session_id"); if (s) o.session_id = s; return o; }
+async function call(kind, r, params){
+  const q = new URLSearchParams(Object.assign({}, params, { a: kind, r }));
+  const res = await fetch(API + "?" + q.toString());
+  return res.json();
+}
+function show(res){
+  if (!res.ok) return fail(res.error || "Please try again.");
+  if (res.redirect) { location.href = res.redirect; return; }
+  app.innerHTML = res.html; window.scrollTo(0, 0);
+}
+async function route(){
+  if (!API) return fail("Preview mode: the backend isn't connected in this build.");
+  const p = hashParams(), r = p.a || "login"; delete p.a;
+  loading();
+  try { show(await call("api_v_page", r, p)); } catch (e) { fail("We couldn't reach the server. Please refresh."); }
+}
+app.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f), params = {};
+  fd.forEach((v, k) => { params[k] = v; });
+  const r = params.a; delete params.a;
+  const btn = f.querySelector("button"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  try { show(await call("api_v_form", r, params)); } catch (err) { if (btn) { btn.disabled = false; btn.textContent = "Try again"; } }
+});
+addEventListener("hashchange", route);
+route();
+}
+</script>

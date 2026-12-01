@@ -334,7 +334,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 </head><body class="{'has-mcta' if mcta else ''}">
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, '') + '#cities'}">Find a venue</a></div></header>
 {body}{sticky}
-<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</div></footer>
+<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a></div></footer>
 {SEARCH_JS}{ANIM_JS}</body></html>"""
 
 def faq_html(items):
@@ -569,6 +569,10 @@ def build():
     ob = ob.replace("{{CANONICAL}}", base + "partners/").replace("{{HOME}}", link("../", "")).replace("{{AREAS}}", json.dumps(areas_all, ensure_ascii=False)).replace("{{CITIES}}", e(", ".join(c["name"] for c in live))).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";")
     write("partners/index.html", ob); urls.append(base + "partners/")
 
+    # ---------- venue partner pages: login, portal, claim, survey (signed links; never indexed) ----------
+    vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"])
+    write("venues/index.html", page(f"Venue partners | {SITE['brand']}", "Venue partner portal.", base + "venues/", vp, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
+
     # ---------- team admin (sign-in by emailed link; never indexed) ----------
     write("admin/index.html", open(os.path.join(HERE, "templates", "admin.html")).read().replace("{{API}}", SITE["submit_url"]))
 
@@ -576,7 +580,7 @@ def build():
     ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"])
     write("m/index.html", page(f"Your venues | {SITE['brand']}", "Your matched venues and their status.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
-    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /admin/\nSitemap: {base}sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /admin/\nDisallow: /venues/\nSitemap: {base}sitemap.xml\n")
     print("built", OUT, "| sitemap pages:", len(urls))
 
 build()
