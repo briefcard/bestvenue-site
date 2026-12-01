@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BestVenue.ai Admin</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f2f4;--card:#fff;--ink:#1a1c23;--muted:#6b7280;--line:#e5e7eb;--top:#0f1b3d;--accent:#3730a3;--accentSoft:#eef0fb;--gS:#dff5ea;--gT:#0b6e4d;--aS:#fff1d6;--aT:#8a4b00;--rS:#fde6df;--rT:#a3290a;--nS:#eceef1;--bS:#e3e8ff;--bT:#2c2a8a}
+*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}a{color:var(--accent)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* top bar */
+.top{position:sticky;top:0;z-index:30;height:56px;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
+.brand{font-weight:700;white-space:nowrap;min-width:180px}.brand span{color:#9fb0ff}
+.search{flex:1;max-width:460px;position:relative}.search input{width:100%;height:36px;border-radius:10px;border:1px solid #2c3a66;background:#1b2a55;color:#fff;padding:0 12px 0 34px;font:inherit}
+.search input::placeholder{color:#a9b4d6}.search svg{position:absolute;left:10px;top:10px;opacity:.7}
+.sres{position:absolute;top:42px;left:0;right:0;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden;display:none}.sres.on{display:block}
+.sres button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;border-bottom:1px solid var(--line)}
+.topr{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tbtn{background:#24346a;border:0;color:#fff;border-radius:9px;height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;text-decoration:none;white-space:nowrap}
+.tbtn.date{background:#fff;color:var(--ink);font-weight:600}.tbtn.date small{font-weight:500;color:var(--muted)}
+#sbtn{display:none}
+/* date panel */
+.dp{position:fixed;z-index:40;top:62px;right:16px;width:340px;background:#fff;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.22);padding:14px;display:none}.dp.on{display:block}
+.dp h4{margin:2px 0 8px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--nS);border-radius:10px;padding:3px;margin-bottom:12px}.seg button{border:0;background:none;border-radius:8px;padding:8px}.seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.presets button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px;text-align:left}.presets button.on{border-color:var(--accent);background:var(--accentSoft);color:var(--accent);font-weight:600}
+.custom{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.custom label{font-size:12px;color:var(--muted)}.custom input{width:100%;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font:inherit}
+.apply{height:36px;border:0;border-radius:9px;background:var(--accent);color:#fff;padding:0 14px;font-weight:600}
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(15,27,61,.25);display:none}.scrim.on{display:block}
+/* shell */
+.shell{display:grid;grid-template-columns:216px 1fr;min-height:calc(100vh - 56px)}
+nav.side{padding:12px 10px;border-right:1px solid var(--line);background:#ebedf0}
+nav.side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500;margin-bottom:2px}
+nav.side a:hover{background:#e0e3e8}nav.side a.on{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+nav.side a .ct{margin-left:auto;font-size:12px;color:var(--muted)}
+nav.bottom{display:none}
+main{padding:20px 28px 60px;max-width:1240px;width:100%;min-width:0}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px}.ph h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.ph .rng{margin-left:auto;font-size:13px;color:var(--muted)}
+.back{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;display:grid;place-items:center;text-decoration:none;color:var(--ink)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);margin-bottom:16px;min-width:0}
+.ch{font-size:14px;font-weight:600;margin:0;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cb{padding:0 16px 16px}
+/* totals strip */
+.tot{display:flex;gap:0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tot div{flex:1;min-width:110px;padding:10px 16px;border-right:1px solid var(--line)}.tot div:last-child{border-right:0}
+.tot span{display:block;font-size:12px;color:var(--muted)}.tot b{font-size:18px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpi{padding:14px 16px}.kpi span{color:var(--muted);font-size:13px}.kpi b{display:block;font-size:26px;margin-top:2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:8px 12px;color:var(--muted);font-weight:500;white-space:nowrap}.tabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:9px 14px;background:#fafbfb;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none}
+th.s{cursor:pointer}th.s:hover{color:var(--ink)}th .ar{opacity:.8}
+td{padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td.wrap{white-space:normal}
+tr.row{cursor:pointer}tr.row:hover td{background:#f7f8fa}
+.mlist{display:none}
+.pg{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 14px;color:var(--muted);font-size:13px}
+.pg button{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:30px}.pg button:disabled{opacity:.35;cursor:default}
+.badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;background:var(--nS);color:#3d4450;white-space:nowrap}
+.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
+.tier{font-weight:700;font-size:11px;border-radius:6px;padding:2px 6px;background:var(--nS);color:#3d4450}.tier.t1{background:var(--bS);color:var(--bT)}.tier.t2{background:var(--gS);color:var(--gT)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.notice{background:#fff7e6;border:1px solid #f4d8a6;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.mut{color:var(--muted)}
+/* detail */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.two>div{min-width:0}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}.facts div span{display:block;font-size:12px;color:var(--muted)}.facts div b{font-weight:500}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:var(--muted)}dd{margin:0;word-break:break-word}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--accentSoft);border-radius:10px;padding:12px 14px;margin:0 16px 16px}
+.next b{color:var(--accent)}
+.prog{display:flex;gap:3px;margin:0 16px 6px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--nS)}.prog i.d{background:#10a971}.prog i.c{background:var(--accent)}
+.progl{display:flex;justify-content:space-between;margin:0 16px 14px;font-size:12px;color:var(--muted)}
+.att{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}.att:hover{background:#f7f8fa}
+.vision{white-space:pre-wrap;background:#fafbfb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+.more a{display:flex;justify-content:space-between;padding:16px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:500}.more a:first-child{border-top:0}
+.foot{font-size:12px;color:var(--muted);margin-top:8px}
+/* ---------- phone ---------- */
+@media (max-width:820px){
+ .shell{grid-template-columns:1fr}nav.side{display:none}
+ nav.bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:500;padding:4px 0}
+ nav.bottom a svg{width:22px;height:22px}nav.bottom a.on{color:var(--accent)}
+ main{padding:14px 12px 96px}
+ .top{gap:8px;padding:0 10px}.brand{min-width:0;font-size:15px}.brand em{display:none}
+ .search{position:absolute;left:0;right:0;top:56px;max-width:none;padding:8px 10px;background:var(--top);display:none}.search.on{display:block}.search svg{left:20px;top:18px}.sres{top:52px;left:10px;right:10px}
+ #sbtn{display:inline-flex}#sheetLink,#refresh .lbl{display:none}
+ .tbtn{padding:0 10px}.tbtn.date{max-width:170px;overflow:hidden}.tbtn.date small{display:none}
+ .dp{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+ .kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi b{font-size:22px}
+ .tot div{min-width:0;padding:10px 12px}.tot b{font-size:16px}
+ table.dt{display:none}.mlist{display:block}
+ .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}
+ .mrow .l{min-width:0}.mrow .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .mrow .r{text-align:right;flex:none}.mrow .r b{display:block;font-variant-numeric:tabular-nums}
+ .msort{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);overflow-x:auto}.msort button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}.msort button.on{border-color:var(--ink);font-weight:600}
+ .two{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}.ph .rng{display:none}
+}
+@media (min-width:821px){.msort{display:none}}
+</style></head><body>
+<header class="top"><div class="brand">BestVenue<span>.ai</span> <em style="font-style:normal">Admin</em></div>
+<div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, owners…" autocomplete="off"><div class="sres" id="sres"></div></div>
+<div class="topr">
+ <button class="tbtn" id="sbtn" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+ <button class="tbtn date" id="dbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="dlabel">All time</span><small id="dmode"></small></button>
+ <button class="tbtn" id="refresh" title="Refresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="lbl" id="fresh">Loading…</span></button>
+ <a class="tbtn" id="sheetLink" target="_blank" rel="noopener">Sheet</a>
+</div></header>
+<div class="scrim" id="scrim"></div>
+<div class="dp" id="dp" role="dialog" aria-label="Date range">
+ <h4>Filter by</h4><div class="seg"><button data-mode="received">Date received</button><button data-mode="event">Event date</button></div>
+ <h4>Range</h4><div class="presets" id="presets"></div>
+ <h4>Custom</h4><div class="custom"><div><label>From</label><input type="date" id="dfrom"></div><div><label>To</label><input type="date" id="dto"></div><button class="apply" id="dapply">Apply</button></div>
+</div>
+<div class="shell"><nav class="side" id="nav"></nav><main id="main"></main></div>
+<nav class="bottom" id="bnav"></nav>
+<script>
+{
+let SHEET_URL = "#";
+const API = "{{API}}";
+const SERVER = "Google Sheets", TOOL = "get_values";
+const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
+const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
+const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[] }; const stamp = {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc = encodeURIComponent;
+
+function findValues(x, depth = 0){
+ if(!x || depth > 6) return null;
+ if(typeof x === "string"){ try { return findValues(JSON.parse(x), depth + 1); } catch(e){ return null; } }
+ if(Array.isArray(x)){ if(x.length && Array.isArray(x[0])) return x; for(const v of x){ const r = findValues(v, depth + 1); if(r) return r; } return null; }
+ if(typeof x === "object"){ if(Array.isArray(x.values)) return x.values; for(const k of ["payload","content","text","structuredContent","result","data"]) if(k in x){ const r = findValues(x[k], depth + 1); if(r) return r; } for(const v of Object.values(x)){ const r = findValues(v, depth + 1); if(r) return r; } }
+ return null;
+}
+function rows(values){ if(!values || !values.length) return []; const h = values[0].map(String);
+ return values.slice(1).filter(r => r.some(c => String(c).trim() !== "")).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i] ?? ""); return o; }); }
+
+/* ---------- fields ---------- */
+const P = { id:"Property ID", name:"Venue name", status:"Status (draft/live/paused)", type:"Space type", role:"Role (operator/owner/manager/group/venue)", hood:"Neighborhood [pulled]", price:"Price band PRIVATE", stand:"Standing cap", seat:"Seated cap", max:"Max occupancy", contact:"Booking contact", email:"Email", phone:"Phone" };
+const M = { lead:"Lead ID", pids:"Property IDs considered", sent:"Availability check sent (venue · date)", ans:"Venue answer (yes / no / alt date)", pdf:"Layouts PDF (confirmed venues only)", planner:"Sent to planner", intro:"Intro sent (venue · date)", rev:"Revisions requested", visit:"Site visit" };
+const propById = id => D.props.find(p => p[P.id] === id);
+const pipeById = id => D.pipe.find(p => p["Property ID"] === id) || {};
+const leadById = id => D.leads.find(l => l.lead_id === id);
+const ownerKey = p => String(p[P.email] || p[P.contact] || "unknown").trim().toLowerCase();
+const pidsOf = m => String(m[M.pids] || "").split(/[,\s]+/).filter(s => /^P-/i.test(s));
+const shortType = t => String(t || "").replace(/ or .*$/, "").replace(/ space$/, "");
+function answerFor(m, pid){
+ const line = String(m[M.ans] || "").split(/\n/).find(s => s.includes(pid)) || "";
+ const a = line.split(":").slice(1).join(":").trim();
+ if(a) return { text: a, cls: /^yes/i.test(a) ? "g" : /^no/i.test(a) ? "r" : "a" };
+ const asked = String(m[M.sent] || "").includes((propById(pid) || {})[P.name] || "§");
+ return { text: asked ? "Waiting" : "Not asked", cls: "" };
+}
+const statusCls = s => /book|won|live|confirmed/i.test(s) ? "g" : /lost|declin|dead|paused/i.test(s) ? "r" : /new/i.test(s) || !s ? "b" : "a";
+const venueCls = s => /live/i.test(s) ? "g" : /paused/i.test(s) ? "r" : "a";
+const stageNum = s => { const n = parseInt(s, 10); return isNaN(n) ? (/paus|declin/i.test(s) ? -1 : 1) : n; };
+
+/* ---------- money ---------- */
+const num = v => parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")) || 0;
+function bandValue(b){
+ const s = String(b || "").toLowerCase(); const ns = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(k|m)?/g)].map(x => +x[1] * (x[2] === "m" ? 1e6 : x[2] === "k" ? 1e3 : 1));
+ if(!ns.length) return 0; if(/less|under/.test(s)) return ns[0] / 2; if(/\+|over|more/.test(s) && ns.length === 1) return ns[0]; return ns.length > 1 ? (ns[0] + ns[1]) / 2 : ns[0];
+}
+const opp = l => num(l.opportunity_value) || bandValue(l.budget_band);
+const bookedFor = pred => D.book.filter(pred).reduce((s, b) => s + num(b["Booked value ($)"]), 0);
+const leadBooked = l => bookedFor(b => b.Lead === l.lead_id);
+const money = n => !n ? "$0" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k" : "$" + Math.round(n);
+
+/* ---------- dates & master filter ---------- */
+const parseD = s => { if(!s) return null; const t = String(s).trim(); const d = /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(t + "T12:00:00") : new Date(t); return isNaN(d) ? null : d; };
+const fmtD = s => { const d = s instanceof Date ? s : parseD(s); if(!d) return s ? String(s) : "—"; return d.toLocaleDateString([], { month:"short", day:"numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined }); };
+const ago = s => { const d = parseD(s); if(!d) return ""; const h = (Date.now() - d) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + "m ago" : h < 24 ? Math.round(h) + "h ago" : h < 168 ? Math.round(h / 24) + "d ago" : fmtD(d); };
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const PRESETS = {
+ all:["All time", () => [null, null]], today:["Today", t => [t, addD(t, 1)]], d7:["Last 7 days", t => [addD(t, -6), addD(t, 1)]], d30:["Last 30 days", t => [addD(t, -29), addD(t, 1)]],
+ mtd:["This month", t => [new Date(t.getFullYear(), t.getMonth(), 1), new Date(t.getFullYear(), t.getMonth() + 1, 1)]], lm:["Last month", t => [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 1)]],
+ qtd:["This quarter", t => { const q = Math.floor(t.getMonth() / 3) * 3; return [new Date(t.getFullYear(), q, 1), new Date(t.getFullYear(), q + 3, 1)]; }], ytd:["This year", t => [new Date(t.getFullYear(), 0, 1), new Date(t.getFullYear() + 1, 0, 1)]],
+ n30:["Next 30 days", t => [t, addD(t, 30)]], n90:["Next 90 days", t => [t, addD(t, 90)]]
+};
+let F = { mode:"received", preset:"all", from:"", to:"" };
+try { const s = JSON.parse(localStorage.getItem("bv_admin_range") || "null"); if(s && s.mode) F = s; } catch(e){}
+const saveF = () => { try { localStorage.setItem("bv_admin_range", JSON.stringify(F)); } catch(e){} };
+function range(){
+ if(F.preset === "custom"){ const a = parseD(F.from), b = parseD(F.to); return [a ? sod(a) : null, b ? addD(sod(b), 1) : null]; }
+ return (PRESETS[F.preset] || PRESETS.all)[1](sod(new Date()));
+}
+function rangeLabel(){ if(F.preset !== "custom") return (PRESETS[F.preset] || PRESETS.all)[0]; return (F.from ? fmtD(F.from) : "Start") + " – " + (F.to ? fmtD(F.to) : "today"); }
+const filtered = () => F.preset !== "all" && !(F.preset === "custom" && !F.from && !F.to);
+function inRange(d){ if(!filtered()) return true; if(!d) return false; const [a, b] = range(); return (!a || d >= a) && (!b || d < b); }
+const leadDate = l => parseD(F.mode === "event" ? l.date : l.submitted_at);
+const leadIn = l => inRange(leadDate(l));
+const bookIn = b => { if(!filtered()) return true; const l = leadById(b.Lead); return inRange(F.mode === "event" ? parseD(b["Event date"]) || (l && parseD(l.date)) : l && parseD(l.submitted_at)); };
+// filtered views of the data
+const L = () => D.leads.filter(leadIn);
+const MT = () => D.matches.filter(m => { const l = leadById(m[M.lead]); return l ? leadIn(l) : !filtered(); });
+const BK = () => D.book.filter(bookIn);
+const matchesForLead = id => D.matches.filter(m => m[M.lead] === id);
+const matchesForProp = id => MT().filter(m => pidsOf(m).includes(id));
+const leadsForProp = id => matchesForProp(id).map(m => leadById(m[M.lead])).filter(Boolean);
+const propBooked = id => BK().filter(b => b["Property ID"] === id).reduce((s, b) => s + num(b["Booked value ($)"]), 0);
+
+/* ---------- activity ---------- */
+const byAt = (a, b) => String(b.at).localeCompare(String(a.at));
+const actLead = id => D.act.filter(a => a.lead_id === id).sort(byAt);
+const actProp = id => D.act.filter(a => String(a.property_id).split(/[,\s]+/).includes(id)).sort(byAt);
+const lastTouch = l => actLead(l.lead_id)[0];
+const awaitingReply = l => { const e = actLead(l.lead_id).filter(a => a.channel === "email" && a.direction !== "internal")[0]; return e && e.direction === "in" ? e : null; };
+const arrow = a => a ? (a.direction === "in" ? "↙" : a.direction === "out" ? "↗" : "•") : "";
+const touchTxt = a => a ? `${arrow(a)} ${ago(a.at)}` : "—";
+function actTable(key, list){
+ return table(key, { cols: [
+  { h:"When", s: a => String(a.at), v: a => ago(a.at) },
+  { h:"", v: a => `<span class="badge ${a.direction === "in" ? "b" : a.direction === "out" ? "g" : ""}">${a.direction === "in" ? "In" : a.direction === "out" ? "Out" : "Note"}</span>` },
+  { h:"What", w:1, v: a => esc(a.summary) + (a.link ? ` <a href="${esc(a.link)}" target="_blank" rel="noopener">open</a>` : "") },
+  { h:"Via", v: a => esc(a.channel || a.source || "") }],
+  sort: 0, per: 8, rows: list, href: a => "", m: a => ({ t: esc(a.summary), s: `${ago(a.at)} · ${esc(a.channel || "")}${a.party ? " · " + esc(a.party) : ""}`, r: `<span class="badge ${a.direction === "in" ? "b" : a.direction === "out" ? "g" : ""}">${a.direction === "in" ? "In" : a.direction === "out" ? "Out" : "Note"}</span>` }),
+  empty: "No activity yet. Emails, replies, venue answers and tool updates appear here." });
+}
+/* ---------- lead journey ---------- */
+const JSTEPS = ["Lead received","Venues shortlisted","Availability checks sent","Venue answers in","Layouts sent","Intro to venue","Site visit","Booked","Commission paid"];
+function journey(l){
+ const m = matchesForLead(l.lead_id)[0] || {}, bk = D.book.filter(b => b.Lead === l.lead_id), pids = pidsOf(m);
+ const done = [true, pids.length > 0, !!m[M.sent], pids.some(pid => answerFor(m, pid).cls), !!m[M.planner], !!m[M.intro], !!m[M.visit], bk.some(b => num(b["Booked value ($)"])), bk.some(b => b["Paid (date)"])];
+ let last = 0; done.forEach((d, i) => { if(d) last = i; });
+ return { m, pids, bk, last, latest: JSTEPS[last], next: JSTEPS[last + 1] };
+}
+
+/* ---------- generic table: totals strip, sorting, paging, phone list ---------- */
+const TS = {};
+function table(key, o){
+ const st = TS[key] = TS[key] || { page: 0, sort: o.sort ?? 0, dir: o.dir ?? -1 };
+ const per = o.per || 15, col = o.cols[st.sort];
+ let rs = o.rows.slice();
+ if(col && col.s) rs.sort((a, b) => { const x = col.s(a), y = col.s(b); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
+ const pages = Math.max(1, Math.ceil(rs.length / per)); if(st.page >= pages) st.page = pages - 1;
+ const slice = rs.slice(st.page * per, st.page * per + per);
+ const tot = o.totals ? `<div class="tot">${o.totals.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>` : "";
+ if(!rs.length) return tot + `<div class="empty">${o.empty || "Nothing in this date range."}</div>`;
+ const th = o.cols.map((c, i) => `<th class="${c.s ? "s " : ""}${c.n ? "num" : ""}" ${c.s ? `data-sort="${key}:${i}"` : ""}>${c.h}${i === st.sort && c.s ? ` <span class="ar">${st.dir > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("");
+ const tr = slice.map(r => `<tr class="row" data-href="${o.href(r)}">${o.cols.map(c => `<td class="${c.n ? "num" : ""}${c.w ? " wrap" : ""}">${c.v(r)}</td>`).join("")}</tr>`).join("");
+ const ms = o.cols.map((c, i) => c.s && c.ms ? `<button class="${i === st.sort ? "on" : ""}" data-sort="${key}:${i}">${c.ms}${i === st.sort ? (st.dir > 0 ? " ↑" : " ↓") : ""}</button>` : "").join("");
+ const ml = slice.map(r => { const m = o.m(r); return `<div class="mrow" data-href="${o.href(r)}"><div class="l"><div class="t">${m.t}</div>${m.s ? `<div class="s">${m.s}</div>` : ""}</div><div class="r">${m.r || ""}</div></div>`; }).join("");
+ const pg = rs.length > per ? `<div class="pg">${st.page * per + 1}–${Math.min(rs.length, (st.page + 1) * per)} of ${rs.length}<button data-pg="${key}:-1" ${st.page ? "" : "disabled"} aria-label="Previous">‹</button><button data-pg="${key}:1" ${st.page < pages - 1 ? "" : "disabled"} aria-label="Next">›</button></div>` : "";
+ return tot + `<table class="dt"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table><div class="mlist">${ms ? `<div class="msort">${ms}</div>` : ""}${ml}</div>` + pg;
+}
+const leadsTotals = ls => [["Leads", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(ls.reduce((s, l) => s + leadBooked(l), 0))]];
+
+/* ---------- pages ---------- */
+let route = { page:"home" }, leadTab = "All", venueTab = "All";
+function parseHash(){ const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/"); route = { page: h[0] || "home", id: h.slice(1).join("/") }; }
+const ICON = { home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', leads:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', venues:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>', matches:'<path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
+function nav(){
+ const items = [["home","Home"],["leads","Leads",L().length],["venues","Venues",D.props.length],["owners","Owners"],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
+ $("nav").innerHTML = items.map(([k, l, c]) => `<a href="#/${k}" class="${route.page === k ? "on" : ""}">${l}${c !== undefined ? `<span class="ct">${c}</span>` : ""}</a>`).join("");
+ const onMore = ["more","owners","onboarding","bookings","connections"].includes(route.page);
+ $("bnav").innerHTML = [["home","Home"],["leads","Leads"],["venues","Venues"],["matches","Matches"],["more","More"]].map(([k, l]) => `<a href="#/${k}" class="${route.page === k || (k === "more" && onMore) ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</a>`).join("");
+}
+const ph = (title, extra = "", back = "") => `<div class="ph">${back ? `<a class="back" href="#/${back}" aria-label="Back">←</a>` : ""}<h1>${title}</h1>${extra}<span class="rng">${esc(rangeLabel())} · by ${F.mode === "event" ? "event date" : "date received"}</span></div>`;
+const tabs = (opts, cur, attr) => `<div class="tabs">${opts.map(o => `<button data-${attr}="${esc(o)}" class="${o === cur ? "on" : ""}">${esc(o)}</button>`).join("")}</div>`;
+const leadName = l => esc(l.name || l.lead_id);
+
+function leadCols(){ return [
+ { h:"Received", s: l => String(l.submitted_at), v: l => fmtD(l.submitted_at), ms:"Received" },
+ { h:"Lead", s: l => String(l.name).toLowerCase(), v: l => `<b>${leadName(l)}</b>` },
+ { h:"Event date", s: l => String(l.date || "9999"), v: l => fmtD(l.date), ms:"Event date" },
+ { h:"Guests", n:1, s: l => num(l.guests), v: l => esc(l.guests || "—") },
+ { h:"Opportunity", n:1, s: opp, v: l => money(opp(l)), ms:"Opportunity" },
+ { h:"Tier", s: l => -num(l.tier), v: l => `<span class="tier t${esc(l.tier)}">T${esc(l.tier || "?")}</span>` },
+ { h:"Stage", s: l => journey(l).last, v: l => esc(journey(l).latest) },
+ { h:"Last touch", s: l => String((lastTouch(l) || {}).at || ""), v: l => awaitingReply(l) ? `<span class="badge b">Replied ${ago(awaitingReply(l).at)}</span>` : touchTxt(lastTouch(l)), ms:"Last touch" },
+ { h:"Status", s: l => String(l.status), v: l => `<span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>` }
+]; }
+const leadM = l => ({ t: leadName(l) + (awaitingReply(l) ? ' <span class="badge b">Replied</span>' : ""), s: `${fmtD(l.date)} · ${esc(l.guests || "?")} guests · ${lastTouch(l) ? touchTxt(lastTouch(l)) : esc(journey(l).latest)}`, r: `<b>${money(opp(l))}</b><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>` });
+
+function vHome(){
+ const ls = L(), ms = MT(), bk = BK();
+ const yesNotSent = ms.filter(m => pidsOf(m).some(pid => answerFor(m, pid).cls === "g") && !m[M.planner]);
+ const noMatch = ls.filter(l => { const m = matchesForLead(l.lead_id)[0]; return (!m || /needs venues/i.test(m.Status) || !pidsOf(m).length) && !/lost|book|closed|duplicate/i.test(l.status); });
+ const waiting = ms.filter(m => m[M.sent] && pidsOf(m).some(pid => answerFor(m, pid).text === "Waiting"));
+ const onboard = D.pipe.filter(p => stageNum(p.Stage) > 0 && stageNum(p.Stage) < 9 && p["Next step"] && p["Next step"] !== "—");
+ const nm = id => (leadById(id) || {}).name || id;
+ const replies = ls.filter(awaitingReply);
+ const toApprove = ms.filter(m => /suggest/i.test(m.Status));
+ const toInvoice = bk.filter(b => !b["Invoiced (date)"] && num(b["Amount due ($)"]));
+ const venueReplies = D.props.filter(p => { const a = actProp(p[P.id]).filter(x => x.channel === "email")[0]; return a && a.direction === "in" && !a.lead_id; });
+ const att = [...replies.map(l => [`#/leads/${enc(l.lead_id)}`, `${l.name || l.lead_id} replied`, "b", "Reply"]),
+  ...venueReplies.map(p => [`#/venues/${enc(p[P.id])}`, `${p[P.name]} emailed you`, "b", "Reply"]),
+  ...toApprove.map(m => [`#/leads/${enc(m[M.lead])}`, `Approve venues for ${nm(m[M.lead])}`, "a", "Approve"]),
+  ...toInvoice.map(b => [`#/bookings`, `Invoice ${money(num(b["Amount due ($)"]))} commission · ${(propById(b["Property ID"]) || {})[P.name] || b["Property ID"]}`, "g", "Invoice"]),
+  ...yesNotSent.map(m => [`#/leads/${enc(m[M.lead])}`, `Send layouts to ${nm(m[M.lead])}`, "g", "Venue said yes"]),
+  ...noMatch.map(l => [`#/leads/${enc(l.lead_id)}`, `Shortlist venues for ${l.name || l.lead_id}`, "b", "New lead"]),
+  ...waiting.map(m => [`#/leads/${enc(m[M.lead])}`, `Chase venues for ${nm(m[M.lead])}`, "a", "Waiting"]),
+  ...onboard.map(p => [`#/venues/${enc(p["Property ID"])}`, `${p["Next step"]} · ${p["Space name"]}`, "", "Onboarding"])];
+ const k = [["Leads", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(bk.reduce((s, b) => s + num(b["Booked value ($)"]), 0))], ["Commission due", money(bk.filter(b => !b["Paid (date)"]).reduce((s, b) => s + num(b["Amount due ($)"]), 0))]];
+ return ph("Home") + `<div class="kpis">${k.map(([l, v]) => `<div class="card kpi"><span>${l}</span><b>${v}</b></div>`).join("")}</div>
+ <div class="card"><div class="ch">Needs attention <span class="mut">${att.length}</span></div>${att.length ? att.slice(0, 8).map(a => `<div class="att" data-href="${a[0]}"><b style="font-weight:500">${esc(a[1])}</b><span class="badge ${a[2]}">${a[3]}</span></div>`).join("") : `<div class="empty">Nothing waiting on you.</div>`}</div>
+ <div class="card"><div class="ch">Leads</div>${table("home", { cols: leadCols(), rows: ls, per: 8, href: l => `#/leads/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls), empty: "No leads in this date range." })}</div>
+ <div class="foot">Opportunity = middle of the planner's budget band, unless you fill in opportunity_value on the lead in the sheet. Booked comes from Bookings &amp; Commission.</div>`;
+}
+function vLeads(){
+ const f = { "All":() => true, "New": l => /new/i.test(l.status) || !l.status, "Tier 1": l => String(l.tier) === "1", "Needs venues": l => !journey(l).pids.length, "Waiting": l => { const j = journey(l); return !!j.m[M.sent] && j.pids.some(pid => answerFor(j.m, pid).text === "Waiting"); }, "Booked": l => /book/i.test(l.status), "Lost": l => /lost|dead/i.test(l.status) };
+ const ls = L().filter(f[leadTab] || f.All);
+ return ph("Leads") + `<div class="card">${tabs(Object.keys(f), leadTab, "lt")}${table("leads", { cols: leadCols(), rows: ls, href: l => `#/leads/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls) })}</div>`;
+}
+function vLead(id){
+ const l = leadById(id); if(!l) return ph("Lead not found", "", "leads") + `<div class="card empty">No lead ${esc(id)}.</div>`;
+ const j = journey(l), yes = j.pids.filter(pid => answerFor(j.m, pid).cls === "g").length;
+ const vrows = j.pids.map(pid => ({ pid, p: propById(pid) || {}, a: answerFor(j.m, pid) }));
+ return ph(`${leadName(l)}`, `<span class="tier t${esc(l.tier)}">Tier ${esc(l.tier || "?")}</span><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>`, "leads")
+ + `<div class="card"><div class="tot">${[["Opportunity", money(opp(l))], ["Booked", money(leadBooked(l))], ["Venues", j.pids.length], ["Said yes", yes]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+ <div class="prog" style="margin-top:14px">${JSTEPS.map((s, i) => `<i class="${i < j.last ? "d" : i === j.last ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>${esc(j.latest)}</span><span>${j.last + 1} of ${JSTEPS.length}</span></div>
+ ${j.next ? `<div class="next"><span>Next: <b>${esc(j.next)}</b></span>${awaitingReply(l) ? `<span class="badge b">They replied ${ago(awaitingReply(l).at)}</span>` : lastTouch(l) ? `<span class="mut">Last touch ${ago(lastTouch(l).at)}</span>` : ""}</div>` : ""}</div>
+ <div class="two"><div>
+ <div class="card"><div class="ch">Activity</div>${actTable("la" + id, actLead(l.lead_id))}</div>
+ <div class="card"><div class="ch">Venues for this lead</div>${table("lv" + id, { cols: [
+   { h:"Venue", s: r => String(r.p[P.name] || r.pid), v: r => `<b>${esc(r.p[P.name] || r.pid)}</b>` },
+   { h:"Type", v: r => esc(shortType(r.p[P.type])) }, { h:"Capacity", n:1, v: r => esc(r.p[P.stand] || "—") },
+   { h:"Price band", v: r => esc(r.p[P.price] || "—") }, { h:"Answer", s: r => r.a.cls, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }],
+  sort: 0, dir: 1, rows: vrows, href: r => `#/venues/${enc(r.pid)}`, m: r => ({ t: esc(r.p[P.name] || r.pid), s: esc(r.p[P.price] || ""), r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }), empty: `No venues yet. Add a Matches row for ${esc(l.lead_id)}.` })}</div>
+ <div class="card"><div class="ch">Event</div><div class="cb"><div class="facts">${[["Event date", fmtD(l.date) + (l.flex ? " · " + l.flex : "")], ["Guests", l.guests], ["Seating", l.seating], ["Type", l.event_type], ["Budget", l.budget_band], ["Area", l.area], ["Style", l.style], ["Must-haves", [l.must, l.must_other].filter(Boolean).join(", ")], ["Decides", l.decide]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>${l.vision ? `<div class="vision">${esc(l.vision)}</div>` : ""}${l.venue_interest ? `<p class="mut" style="margin:10px 0 0">Asked about ${esc(l.venue_interest)} on the site.</p>` : ""}</div></div>
+ </div><div>
+ <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(l.name)}</b><div class="mut">${esc(l.company || "")}</div>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}</div></div>
+ <div class="card"><div class="ch">Details</div><div class="cb"><dl><dt>Received</dt><dd>${fmtD(l.submitted_at)}</dd><dt>Lead ID</dt><dd>${esc(l.lead_id)}</dd><dt>Owner</dt><dd>${esc(l.owner || "Unassigned")}</dd>${l.utm_source ? `<dt>Source</dt><dd>${esc([l.utm_source, l.utm_campaign].filter(Boolean).join(" · "))}</dd>` : ""}${l.notes ? `<dt>Notes</dt><dd>${esc(l.notes)}</dd>` : ""}</dl></div></div>
+ </div></div>`;
+}
+function venueStats(p){ const ls = leadsForProp(p[P.id]); return { leads: ls.length, opp: ls.reduce((s, l) => s + opp(l), 0), booked: propBooked(p[P.id]) }; }
+function vVenues(){
+ const f = { "All":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
+ const ps = D.props.filter(f[venueTab] || f.All).map(p => ({ p, ...venueStats(p) }));
+ return ph("Venues") + `<div class="card">${tabs(Object.keys(f), venueTab, "vt")}${table("venues", { cols: [
+  { h:"Venue", s: r => String(r.p[P.name]).toLowerCase(), v: r => `<b>${esc(r.p[P.name])}</b>`, ms:"Name" },
+  { h:"Neighborhood", s: r => String(r.p[P.hood]), v: r => esc(r.p[P.hood] || "—") },
+  { h:"Capacity", n:1, s: r => num(r.p[P.stand]), v: r => esc(r.p[P.stand] || "—") },
+  { h:"Status", s: r => String(r.p[P.status]), v: r => `<span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` },
+  { h:"Leads", n:1, s: r => r.leads, v: r => r.leads, ms:"Leads" },
+  { h:"Opportunity", n:1, s: r => r.opp, v: r => money(r.opp), ms:"Opportunity" },
+  { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked), ms:"Booked" }],
+  sort: 5, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
+  totals: [["Venues", ps.length], ["Leads matched", new Set(ps.flatMap(r => leadsForProp(r.p[P.id]).map(l => l.lead_id))).size], ["Opportunity", money(ps.reduce((s, r) => s + r.opp, 0))], ["Booked", money(ps.reduce((s, r) => s + r.booked, 0))]], empty: "No venues here yet." })}</div>`;
+}
+function vVenue(id){
+ const p0 = propById(id), pl = pipeById(id);
+ if(!p0 && !pl["Property ID"]) return ph("Venue not found", "", "venues") + `<div class="card empty">No property ${esc(id)}.</div>`;
+ const p = p0 || { [P.id]: id, [P.name]: pl["Space name"], [P.contact]: pl["Contact name"], [P.email]: pl.Email, [P.hood]: pl.Neighborhood };
+ const n = stageNum(pl.Stage);
+ const rowsM = matchesForProp(id).map(m => { const l = leadById(m[M.lead]) || { lead_id: m[M.lead] }; return { l, a: answerFor(m, id), booked: BK().filter(b => b.Lead === l.lead_id && b["Property ID"] === id).reduce((s, b) => s + num(b["Booked value ($)"]), 0) }; });
+ const siblings = D.props.filter(x => ownerKey(x) === ownerKey(p) && x[P.id] !== id);
+ return ph(esc(p[P.name] || id), `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>`, "venues")
+ + `<div class="card"><div class="ch">Leads matched to this venue</div>${table("vl" + id, { cols: [
+   { h:"Event date", s: r => String(r.l.date || "0000"), v: r => fmtD(r.l.date), ms:"Event date" },
+   { h:"Lead", s: r => String(r.l.name).toLowerCase(), v: r => `<b>${esc(r.l.name || r.l.lead_id)}</b>` },
+   { h:"Event", v: r => esc(r.l.event_type || "—") },
+   { h:"Guests", n:1, s: r => num(r.l.guests), v: r => esc(r.l.guests || "—") },
+   { h:"Opportunity", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Opportunity" },
+   { h:"Venue answer", s: r => r.a.cls, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` },
+   { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked) }],
+  sort: 0, dir: -1, per: 10, rows: rowsM, href: r => `#/leads/${enc(r.l.lead_id)}`,
+  m: r => ({ t: esc(r.l.name || r.l.lead_id), s: `${fmtD(r.l.date)} · ${esc(r.l.guests || "?")} guests · ${money(opp(r.l))}`, r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }),
+  totals: [["Leads", rowsM.length], ["Said yes", rowsM.filter(r => r.a.cls === "g").length], ["Opportunity", money(rowsM.reduce((s, r) => s + opp(r.l), 0))], ["Booked", money(rowsM.reduce((s, r) => s + r.booked, 0))]],
+  empty: "No leads matched in this date range." })}</div>
+ <div class="card"><div class="ch">Activity</div>${actTable("pa" + id, actProp(id))}</div>
+ <div class="two"><div>
+ <div class="card"><div class="ch">Onboarding <span class="mut">${esc(pl.Stage ? pl.Stage.replace(/^\d+ /, "") : "—")}</span></div><div class="prog">${STAGES.map((s, i) => `<i class="${i + 1 < n || n === 9 ? "d" : i + 1 === n ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>Step ${Math.max(n, 0)} of 9</span><span>${pl["Stage date"] ? "since " + fmtD(pl["Stage date"]) : ""}</span></div>${pl["Next step"] && pl["Next step"] !== "—" ? `<div class="next"><span>Next: <b>${esc(pl["Next step"])}</b></span><span class="mut">${esc(pl["Who's on it"] || "")}</span></div>` : ""}</div>
+ <div class="card"><div class="ch">Space</div><div class="cb"><div class="facts">${[["Type", shortType(p[P.type])], ["Neighborhood", p[P.hood]], ["Standing", p[P.stand]], ["Seated", p[P.seat]], ["Max occupancy", p[P.max]], ["Hosting times", p["Typical hosting times (not a calendar)"]], ["Food & drink", p["Food & drink"]], ["Whole / section", p["Whole / section"]], ["House rules", p["House rules"]]].filter(([, x]) => x).map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("")}</div></div></div>
+ </div><div>
+ <div class="card"><div class="ch">Owner</div><div class="cb"><a href="#/owners/${enc(ownerKey(p))}" style="font-weight:600">${esc(p[P.contact] || p[P.email])}</a><div>${p[P.email] ? `<a href="mailto:${esc(p[P.email])}">${esc(p[P.email])}</a>` : ""}</div>${p[P.phone] ? `<div><a href="tel:${esc(p[P.phone])}">${esc(p[P.phone])}</a></div>` : ""}${siblings.length ? `<p class="mut" style="margin:10px 0 0">Also owns ${siblings.map(x => `<a href="#/venues/${enc(x[P.id])}">${esc(x[P.name])}</a>`).join(", ")}</p>` : ""}</div></div>
+ <div class="card"><div class="ch">Private</div><div class="cb"><dl>${[["Price band", p[P.price]], ["Lease allows events", p["Lease allows events"]], ["Permits", p["Permits / insurance (from call)"]], ["Terms", p["Partnership terms"]], ["Floor plan", p["Floor plan (file / visit)"]], ["Confirmed", p["Last confirmed (date)"]]].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join("") || "<dd class='mut'>Nothing yet</dd>"}</dl></div></div>
+ </div></div>`;
+}
+function ownersList(){ const g = {}; D.props.forEach(p => { const k = ownerKey(p); (g[k] = g[k] || { key: k, name: p[P.contact], email: p[P.email], phone: p[P.phone], items: [] }).items.push(p); });
+ return Object.values(g).map(o => { const ls = new Map(); o.items.forEach(p => leadsForProp(p[P.id]).forEach(l => ls.set(l.lead_id, l))); return { ...o, leads: [...ls.values()], opp: [...ls.values()].reduce((s, l) => s + opp(l), 0), booked: o.items.reduce((s, p) => s + propBooked(p[P.id]), 0) }; }); }
+function vOwners(){
+ const os = ownersList();
+ return ph("Owners") + `<div class="card">${table("owners", { cols: [
+  { h:"Owner", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name || o.email)}</b>` },
+  { h:"Spaces", n:1, s: o => o.items.length, v: o => o.items.length },
+  { h:"Live", n:1, v: o => o.items.filter(p => /live/i.test(p[P.status])).length },
+  { h:"Leads", n:1, s: o => o.leads.length, v: o => o.leads.length, ms:"Leads" },
+  { h:"Opportunity", n:1, s: o => o.opp, v: o => money(o.opp), ms:"Opportunity" },
+  { h:"Booked", n:1, s: o => o.booked, v: o => money(o.booked), ms:"Booked" }],
+  sort: 4, rows: os, href: o => `#/owners/${enc(o.key)}`, m: o => ({ t: esc(o.name || o.email), s: `${o.items.length} spaces · ${o.leads.length} leads`, r: `<b>${money(o.opp)}</b><span class="mut" style="font-size:12px">${money(o.booked)} booked</span>` }),
+  totals: [["Owners", os.length], ["Spaces", D.props.length], ["Opportunity", money(os.reduce((s, o) => s + o.opp, 0))], ["Booked", money(os.reduce((s, o) => s + o.booked, 0))]] })}</div>`;
+}
+function vOwner(key){
+ const o = ownersList().find(x => x.key === key); if(!o) return ph("Owner not found", "", "owners");
+ return ph(esc(o.name || o.email), "", "owners") + `<div class="card"><div class="tot">${[["Spaces", o.items.length], ["Leads", o.leads.length], ["Opportunity", money(o.opp)], ["Booked", money(o.booked)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div><div class="cb" style="padding-top:12px">${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ""}${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ""}</div></div>
+ <div class="card"><div class="ch">Spaces</div>${table("os" + key, { cols: [
+  { h:"Venue", v: p => `<b>${esc(p[P.name])}</b>` }, { h:"Status", v: p => `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>` },
+  { h:"Leads", n:1, s: p => venueStats(p).leads, v: p => venueStats(p).leads }, { h:"Opportunity", n:1, s: p => venueStats(p).opp, v: p => money(venueStats(p).opp) }, { h:"Booked", n:1, v: p => money(venueStats(p).booked) }],
+  sort: 3, rows: o.items, href: p => `#/venues/${enc(p[P.id])}`, m: p => ({ t: esc(p[P.name]), s: `${venueStats(p).leads} leads · ${money(venueStats(p).opp)}`, r: `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>` }) })}</div>
+ <div class="card"><div class="ch">Leads across their spaces</div>${table("ol" + key, { cols: leadCols(), sort: 2, rows: o.leads, per: 10, href: l => `#/leads/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(o.leads), empty: "No leads in this date range." })}</div>`;
+}
+function vMatches(){
+ const ms = MT().map(m => { const l = leadById(m[M.lead]) || { lead_id: m[M.lead] }, pids = pidsOf(m); return { m, l, pids, yes: pids.filter(pid => answerFor(m, pid).cls === "g").length, waiting: pids.filter(pid => answerFor(m, pid).text === "Waiting").length }; });
+ const ls = ms.map(r => r.l).filter(l => l.lead_id && leadById(l.lead_id));
+ return ph("Matches") + `<div class="card">${table("matches", { cols: [
+  { h:"Event date", s: r => String(r.l.date || "0000"), v: r => fmtD(r.l.date), ms:"Event date" },
+  { h:"Lead", s: r => String(r.l.name).toLowerCase(), v: r => `<b>${esc(r.l.name || r.l.lead_id)}</b>` },
+  { h:"Venues", n:1, s: r => r.pids.length, v: r => r.pids.length },
+  { h:"Yes", n:1, s: r => r.yes, v: r => r.yes || "—" },
+  { h:"Waiting", n:1, s: r => r.waiting, v: r => r.waiting || "—" },
+  { h:"Opportunity", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Opportunity" },
+  { h:"Status", v: r => `<span class="badge ${statusCls(r.m.Status)}">${esc(r.m.Status || "—")}</span>` }],
+  sort: 0, rows: ms, href: r => `#/leads/${enc(r.l.lead_id)}`, m: r => ({ t: esc(r.l.name || r.l.lead_id), s: `${fmtD(r.l.date)} · ${r.pids.length} venues · ${r.yes} yes`, r: `<b>${money(opp(r.l))}</b><span class="badge ${statusCls(r.m.Status)}">${esc(r.m.Status || "—")}</span>` }),
+  totals: [...leadsTotals(ls).map(x => x[0] === "Leads" ? ["Leads matched", x[1]] : x), ["Venues said yes", ms.reduce((s, r) => s + r.yes, 0)]] })}</div>`;
+}
+function vOnboarding(){
+ const cols = STAGES.concat(["Paused / Declined"]);
+ return ph("Onboarding") + `<div class="card"><div class="tot">${[["In onboarding", D.pipe.filter(p => stageNum(p.Stage) > 0 && stageNum(p.Stage) < 9).length], ["Live", D.pipe.filter(p => stageNum(p.Stage) === 9).length], ["Paused", D.pipe.filter(p => stageNum(p.Stage) === -1).length]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+ ${table("onb", { cols: [
+  { h:"Space", s: p => String(p["Space name"]).toLowerCase(), v: p => `<b>${esc(p["Space name"])}</b>` },
+  { h:"Stage", s: p => stageNum(p.Stage), v: p => esc(p.Stage || "—"), ms:"Stage" },
+  { h:"Next step", w:1, v: p => esc(p["Next step"] && p["Next step"] !== "—" ? p["Next step"] : "—") },
+  { h:"Since", s: p => String(p["Stage date"]), v: p => fmtD(p["Stage date"]), ms:"Since" },
+  { h:"Who", v: p => esc(p["Who's on it"] || "—") }],
+  sort: 1, dir: 1, rows: D.pipe, href: p => `#/venues/${enc(p["Property ID"])}`, m: p => ({ t: esc(p["Space name"]), s: esc(p["Next step"] && p["Next step"] !== "—" ? "Next: " + p["Next step"] : ""), r: `<span class="badge ${stageNum(p.Stage) === 9 ? "g" : stageNum(p.Stage) === -1 ? "r" : "a"}">${esc(String(p.Stage || "").replace(/^\d+ /, ""))}</span>` }), empty: "No spaces in onboarding." })}</div>
+ <div class="foot">Onboarding isn't date-filtered: it's your venue supply, not leads.</div>`;
+}
+function vBookings(){
+ const bk = BK();
+ return ph("Bookings") + `<div class="card">${table("book", { cols: [
+  { h:"Event date", s: b => String(b["Event date"]), v: b => fmtD(b["Event date"]), ms:"Event date" },
+  { h:"Lead", v: b => `<b>${esc((leadById(b.Lead) || {}).name || b.Lead)}</b>` },
+  { h:"Venue", v: b => esc((propById(b["Property ID"]) || {})[P.name] || b["Property ID"]) },
+  { h:"Booked", n:1, s: b => num(b["Booked value ($)"]), v: b => money(num(b["Booked value ($)"])), ms:"Booked" },
+  { h:"Commission", n:1, s: b => num(b["Amount due ($)"]), v: b => money(num(b["Amount due ($)"])) },
+  { h:"Paid", v: b => b["Paid (date)"] ? fmtD(b["Paid (date)"]) : `<span class="badge a">Unpaid</span>` }],
+  sort: 0, rows: bk, href: b => `#/leads/${enc(b.Lead)}`, m: b => ({ t: esc((leadById(b.Lead) || {}).name || b.Lead), s: `${fmtD(b["Event date"])} · ${esc((propById(b["Property ID"]) || {})[P.name] || "")}`, r: `<b>${money(num(b["Booked value ($)"]))}</b>${b["Paid (date)"] ? `<span class="badge g">Paid</span>` : `<span class="badge a">Unpaid</span>`}` }),
+  totals: [["Bookings", bk.length], ["Booked", money(bk.reduce((s, b) => s + num(b["Booked value ($)"]), 0))], ["Commission", money(bk.reduce((s, b) => s + num(b["Amount due ($)"]), 0))], ["Paid", money(bk.filter(b => b["Paid (date)"]).reduce((s, b) => s + num(b["Amount due ($)"]), 0))]],
+  empty: "No bookings in this date range." })}</div>`;
+}
+function vConnections(){
+ const ig = D.integ;
+ return ph("Connections") + `<div class="card">${table("integ", { cols: [
+  { h:"Connection", v: x => `<b>${esc(x.name)}</b>` },
+  { h:"Direction", v: x => /out/i.test(x["direction (in/out)"]) ? "Sends to tool" : "Brings updates in" },
+  { h:"On", v: x => String(x.enabled).toUpperCase() === "TRUE" ? `<span class="badge g">On</span>` : `<span class="badge">Off</span>` },
+  { h:"Last event", s: x => String(x.last_event_at), v: x => x.last_event_at ? ago(x.last_event_at) : `<span class="mut">Never</span>` },
+  { h:"Status", w:1, v: x => x.last_status ? `<span class="badge ${/error/i.test(x.last_status) ? "r" : "g"}">${esc(String(x.last_status).slice(0, 60))}</span>` : `<span class="mut">Waiting for first event</span>` },
+  { h:"Events", w:1, v: x => `<span class="mut">${esc(x.events)}</span>` }],
+  sort: 3, rows: ig, href: x => "", m: x => ({ t: esc(x.name), s: x.last_event_at ? "Last event " + ago(x.last_event_at) : "No events yet", r: String(x.enabled).toUpperCase() === "TRUE" ? (/error/i.test(x.last_status) ? `<span class="badge r">Error</span>` : `<span class="badge g">On</span>`) : `<span class="badge">Off</span>` }),
+  totals: [["Connections", ig.length], ["On", ig.filter(x => String(x.enabled).toUpperCase() === "TRUE").length], ["With errors", ig.filter(x => /error/i.test(x.last_status)).length], ["Activity rows", D.act.length]],
+  empty: "Run setup() in the sheet's script to create the built-in connections." })}</div>
+ <div class="foot">Add or switch connections in the Integrations tab of the sheet: paste a tool's webhook URL, list the events it should get (or *), set enabled to TRUE.</div>`;
+}
+const vMore = () => ph("More") + `<div class="card more"><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BK().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the sheet <span class="mut">↗</span></a></div>`;
+
+let note = "";
+function render(){
+ parseHash(); nav();
+ $("dlabel").textContent = rangeLabel(); $("dmode").textContent = F.preset === "all" ? "" : (F.mode === "event" ? "· event" : "· received");
+ const pages = { home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? vVenue(route.id) : vVenues(), owners: () => route.id ? vOwner(route.id) : vOwners(), matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
+ $("main").innerHTML = note + (pages[route.page] || vHome)();
+ const ts = Object.values(stamp).filter(Boolean); $("fresh").textContent = ts.length ? new Date(Math.min(...ts)).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "Loading…";
+}
+/* date panel */
+function drawPanel(){
+ document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === F.mode));
+ $("presets").innerHTML = Object.entries(PRESETS).map(([k, [l]]) => `<button data-preset="${k}" class="${F.preset === k ? "on" : ""}">${l}</button>`).join("");
+ $("dfrom").value = F.from || ""; $("dto").value = F.to || "";
+}
+const openDP = on => { $("dp").classList.toggle("on", on); $("scrim").classList.toggle("on", on); if(on) drawPanel(); };
+$("dbtn").addEventListener("click", () => openDP(!$("dp").classList.contains("on")));
+$("scrim").addEventListener("click", () => openDP(false));
+$("dp").addEventListener("click", e => {
+ const m = e.target.closest("[data-mode]"), p = e.target.closest("[data-preset]");
+ if(m){ F.mode = m.dataset.mode; saveF(); drawPanel(); resetPages(); render(); }
+ if(p){ F.preset = p.dataset.preset; saveF(); resetPages(); render(); openDP(false); }
+});
+$("dapply").addEventListener("click", () => { F.preset = "custom"; F.from = $("dfrom").value; F.to = $("dto").value; saveF(); resetPages(); render(); openDP(false); });
+const resetPages = () => Object.values(TS).forEach(s => s.page = 0);
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+document.addEventListener("click", ev => {
+ if(ev.target.closest("a[href^='mailto'],a[href^='tel'],a[target]")) return;
+ const t = ev.target.closest("[data-href],[data-lt],[data-vt],[data-sort],[data-pg]"); if(!t || (t.dataset.href === "" && !t.dataset.sort && !t.dataset.pg)) return;
+ if(t.dataset.lt){ leadTab = t.dataset.lt; resetPages(); render(); return; }
+ if(t.dataset.vt){ venueTab = t.dataset.vt; resetPages(); render(); return; }
+ if(t.dataset.sort){ const [k, i] = t.dataset.sort.split(":"); const st = TS[k]; if(st.sort === +i) st.dir *= -1; else { st.sort = +i; st.dir = -1; } st.page = 0; render(); return; }
+ if(t.dataset.pg){ const [k, d] = t.dataset.pg.split(":"); TS[k].page += +d; render(); return; }
+ if(t.dataset.href === "") return;
+ if(t.dataset.href){ location.hash = t.dataset.href; $("sres").classList.remove("on"); $("search").classList.remove("on"); }
+});
+/* search */
+$("sbtn").addEventListener("click", () => { $("search").classList.toggle("on"); if($("search").classList.contains("on")) $("q").focus(); });
+$("q").addEventListener("input", e => {
+ const q = e.target.value.trim().toLowerCase(), box = $("sres"); if(!q){ box.classList.remove("on"); return; }
+ const hit = o => Object.values(o).join(" ").toLowerCase().includes(q);
+ const res = [...D.leads.filter(hit).map(l => [`#/leads/${enc(l.lead_id)}`, l.name || l.lead_id, "Lead"]), ...D.props.filter(hit).map(p => [`#/venues/${enc(p[P.id])}`, p[P.name], "Venue"]), ...ownersList().filter(o => hit({ a: o.name, b: o.email })).map(o => [`#/owners/${enc(o.key)}`, o.name || o.email, "Owner"])].slice(0, 10);
+ box.innerHTML = res.length ? res.map(r => `<button data-href="${r[0]}"><b>${esc(r[1])}</b><span class="mut">${r[2]}</span></button>`).join("") : `<div class="empty">No results</div>`; box.classList.add("on");
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ $("sres").classList.remove("on"); openDP(false); } });
+document.addEventListener("click", e => { if(!e.target.closest(".search,#sbtn")){ $("sres").classList.remove("on"); } });
+
+let TOKEN = null, timer = null;
+try { if (/^#t=/.test(location.hash)) { localStorage.setItem("bv_admin", decodeURIComponent(location.hash.slice(3))); history.replaceState(null, "", location.pathname + "#/"); } TOKEN = localStorage.getItem("bv_admin"); } catch (e) {}
+function signin(msg){
+ document.body.insertAdjacentHTML("beforeend", `<div id="login" style="position:fixed;inset:0;background:#f5f7fc;display:flex;align-items:center;justify-content:center;z-index:100;padding:20px">
+  <form id="lf" style="background:#fff;border:1px solid #e3e7f1;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,27,61,.1)">
+  <p style="margin:0 0 4px;font-weight:800;font-size:20px">BestVenue<span style="color:#4f46e5">.ai</span> admin</p>
+  <p class="mut" style="margin:0 0 18px">Team only. We'll email you a sign-in link.</p>
+  <input id="le" type="email" required placeholder="you@bestvenue.ai" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font:inherit;margin-bottom:12px">
+  <button style="width:100%;padding:12px;border:0;border-radius:10px;background:#3730a3;color:#fff;font-weight:700;font:inherit;cursor:pointer">Email me a link</button>
+  <p id="lm" class="mut" style="margin:12px 0 0;font-size:14px">${esc(msg || "")}</p></form></div>`);
+ $("lf").addEventListener("submit", async e => { e.preventDefault(); $("lm").textContent = "Sending…";
+  try { const r = await (await fetch(API + "?a=api_admin_login&email=" + enc($("le").value.trim()))).json(); $("lm").textContent = r.message || r.error || "Check your email."; }
+  catch (err) { $("lm").textContent = "Couldn't reach the server. Try again."; } });
+}
+async function load(){
+ if (!TOKEN) { signin(); return; }
+ $("fresh").textContent = "Loading…";
+ try {
+  const r = await (await fetch(API + "?a=api_admin_data&t=" + enc(TOKEN))).json();
+  if (!r.ok) { if (r.auth === false) { try { localStorage.removeItem("bv_admin"); } catch (e) {} TOKEN = null; signin("Your sign-in expired. Request a new link."); return; } throw new Error(r.error || "error"); }
+  SHEET_URL = r.sheet || "#"; $("sheetLink").href = SHEET_URL;
+  Object.keys(r.data).forEach(k => { D[k] = rows(r.data[k]); stamp[k] = Date.now(); });
+  note = ""; render();
+ } catch (err) { note = `<div class="notice"><b>Couldn't load data.</b> ${esc(err.message || "")}</div>`; render(); }
+ clearTimeout(timer); timer = setTimeout(load, 120000);
+}
+$("refresh").addEventListener("click", () => { note = ""; load(); });
+addEventListener("hashchange", () => { if (/^#t=/.test(location.hash)) { try { localStorage.setItem("bv_admin", decodeURIComponent(location.hash.slice(3))); } catch (e) {} TOKEN = decodeURIComponent(location.hash.slice(3)); history.replaceState(null, "", location.pathname + "#/"); $("login")?.remove(); load(); } });
+render(); load();
+}
+</script></body></html>
