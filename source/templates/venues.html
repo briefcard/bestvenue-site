@@ -93,7 +93,7 @@ function login(msg){
   D = null; topbar(false);
   app.innerHTML = `<div class="login"><form id="lf">${brand}<p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>
    <input id="le" type="email" required placeholder="you@yourvenue.com" autocomplete="email"><button class="btn full" style="margin-top:12px">Email me a link</button>
-   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">New to BestVenue.ai? <a href="/partners/">List your space</a></p></form></div>`;
+   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">Manage a venue but don't have a login yet? <a href="#a=find">Find and claim your venue</a></p></form></div>`;
   document.getElementById("lf").addEventListener("submit", async e => { e.preventDefault(); const m = document.getElementById("lm"); m.textContent = "Sending…";
     try { const r = await call({ a: "api_v_login", email: document.getElementById("le").value.trim() }); m.textContent = r.msg || "If that email is on file, a sign-in link is on its way."; }
     catch (err) { m.textContent = "Couldn't reach the server. Try again."; } });
@@ -145,6 +145,23 @@ function claimNext(r, email, name){
   const of = document.getElementById("onfile"); if (of) of.addEventListener("click", async () => { of.disabled = true;
     const res = await call({ a: "api_v_claim_onfile", claim: r.claim_id, email }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
     if (!res.ok) { of.disabled = false; return toast(res.error); } claimNext(res, email, name); });
+}
+
+/* ---------- find your venue (no lead needed) ---------- */
+function find(){
+  topbar(false);
+  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Find your venue</h1><p class="mut" style="margin:0 0 14px">Many Miami spaces are already in our network. Find yours to claim it, set up your spaces and start getting matched planners. Free to claim.</p>
+   <input id="fq" placeholder="Venue name" autocomplete="off"><div id="fres" style="margin-top:6px"></div>
+   <p class="mut" style="margin:16px 0 0;font-size:13px">Already have a login? <a href="#a=login">Sign in</a></p>`);
+  const q = document.getElementById("fq"), box = document.getElementById("fres"); let h; q.focus();
+  q.addEventListener("input", () => { clearTimeout(h); h = setTimeout(async () => {
+    const s = q.value.trim(); if (s.length < 3) { box.innerHTML = ""; return; }
+    box.innerHTML = `<p class="mut">Searching…</p>`;
+    const r = await call({ a: "api_v_search", q: s }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+    if (!r.ok) { box.innerHTML = `<p class="mut">${esc(r.error)}</p>`; return; }
+    box.innerHTML = (r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(x.area)}${x.claimed ? " · already managed on BestVenue.ai" : ""}</span></span><a class="btn ${x.claimed ? "sec" : ""}" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">We don't have "${esc(s)}" yet.</p>`) +
+      `<p class="mut" style="margin:12px 0 0;font-size:13px">Not listed? <a href="/partners/">Add your space</a> and we'll set it up with you.</p>`;
+  }, 300); });
 }
 
 /* ---------- planner survey, unsubscribe, follow-up: rendered by the backend ---------- */
@@ -324,6 +341,7 @@ function route(){
   const p = hashParams(), r = p.a || "login"; delete p.a;
   if (r === "portal") return portal(p);
   if (r === "claim") return claim(p);
+  if (r === "find") return find();
   if (r === "pmdone") { const a = storedAuth(); if (!a) return login("Sign in to finish adding your payment method."); AUTH = a; loading("Confirming your payment method…");
     return act("pmdone", { session_id: p.session_id }).then(() => { history.replaceState(null, "", location.pathname + "#a=portal&m=" + encodeURIComponent(a.m) + "&p=" + encodeURIComponent(a.p) + "&v=" + a.v + "&t=" + encodeURIComponent(a.t)); }); }
   if (r === "login") { const a = storedAuth(); if (a && !p.expired) return portal(a); return login(p.expired ? "That link has expired. Request a new one." : ""); }
