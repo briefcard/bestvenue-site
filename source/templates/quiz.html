@@ -232,7 +232,7 @@ function runFlow(){
  T(17400,()=>document.getElementById("endbtn").classList.add("show"));
 }
 function demo(){
- Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
+ Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
  i = STEPS.findIndex(x=>x.type==="matching"); render();
 }
 if(location.hash==="#demo") setTimeout(demo,0);
@@ -256,6 +256,7 @@ const STEPS = [
  {id:"decide",type:"single",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
  {id:"role",type:"single",title:"What's your role?",opts:["Executive or office assistant","In-house events or marketing","Event planner or agency","HR or people team","Founder or executive","Planning a private event"]},
  {id:"company",type:"text",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
+ {id:"reach",type:"single",title:"Should we contact your best matches for you?",hint:"We share your event details (never your phone or email) with up to 4 venues and introduce you once they confirm they're available. You can withdraw any venue later.",opts:["Yes, reach out to my best matches for me","No, show me the matches first and I'll choose"]},
  {id:"contact",type:"contact",title:"Where should we send your matches?"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
@@ -345,7 +346,8 @@ function render(){
  }
  if(s.type==="done"){
   const b = band(), t = tier();
-  h+=`<h1>Thank you${A.name?", "+esc(A.name.split(" ")[0]):""}.</h1><p class="hint">We're matching your event to spaces in our ${esc(CITY.name)} network. Your PDF with your matched venues, floor-plan layouts and catering options (where available) arrives by email${t===1?" today":" within one business day"}. Reply with the venues you like and we'll introduce you to the right person at each one.</p>
+  const auto = /^Yes/.test(A.reach||"");
+  h+=`<h1>Thank you${A.name?", "+esc(A.name.split(" ")[0]):""}.</h1><p class="hint">We're matching your event to spaces in our ${esc(CITY.name)} network. Your matches, with venue photos, floor plans where available and why each one fits, arrive by email${t===1?" today":" within one business day"}. ${auto?"We'll contact your best matches for you and the email will confirm which venues we reached and their status.":"Pick the ones you like from the email and we'll contact them for you."}</p>
   <div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }

@@ -464,8 +464,12 @@ def build():
     ob = open(os.path.join(HERE, "templates", "onboard.html")).read()
     ob = ob.replace("{{CANONICAL}}", base + "partners/").replace("{{HOME}}", link("../", "")).replace("{{AREAS}}", json.dumps(areas_all, ensure_ascii=False)).replace("{{CITIES}}", e(", ".join(c["name"] for c in live))).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";")
     write("partners/index.html", ob); urls.append(base + "partners/")
+
+    # ---------- planner event page (private, signed link from email; never indexed) ----------
+    ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"])
+    write("m/index.html", page(f"Your venues | {SITE['brand']}", "Your matched venues and their status.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
-    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nSitemap: {base}sitemap.xml\n")
     print("built", OUT, "| sitemap pages:", len(urls))
 
 build()
