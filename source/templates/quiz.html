@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find your venue in {{CITY_NAME}} | BestVenue.ai</title>
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="{{CANONICAL}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm concierge, one question at a time, confident and warm
+   IDEA: a venue scout's intake card, turned page by page
+   PICTURE: the question itself, large, with big tap targets
+   COLOUR and TYPE: navy ink on white, indigo primary, green for success; Manrope
+   LAYOUT: full-screen single column, progress bar top, nav bottom-right */
+:root{color-scheme:light;
+ --bg:#ffffff;--ink:#0f1b3d;--muted:#5b6584;
+ --accent:#3730a3;--accent-ink:#ffffff;--green:#0f9f6e;--soft:#f3f5fb;--line:#dde2ef;--sel:#eef0fd}
+
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.top{position:fixed;inset:0 0 auto 0;z-index:5;background:var(--bg)}
+.bar{height:4px;background:var(--soft)}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.brand{display:flex;justify-content:space-between;align-items:center;padding:14px max(5vw,18px);font-weight:800;letter-spacing:-.01em}
+.brand span{color:var(--accent)}.brand small{font-weight:500;color:var(--muted);font-size:14px}
+main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:86px max(5vw,18px) 120px}
+.step{width:100%;max-width:720px}.step.enter{animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.step.enter{animation:none}.bar i{transition:none}}
+.num{color:var(--accent);font-weight:700;font-size:15px;margin-bottom:8px}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+.hint{color:var(--muted);margin:0 0 26px;max-width:60ch}
+.opts{display:grid;gap:10px}
+.opts.cols{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.opt{display:flex;gap:14px;align-items:center;width:100%;min-height:52px;padding:12px 16px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--sel)}
+.key{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--line);border-radius:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.opt[aria-pressed=true] .key{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt b{font-weight:600}.opt em{display:block;font-style:normal;color:var(--muted);font-size:14px}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=date],textarea{width:100%;font:inherit;font-size:22px;color:inherit;background:transparent;border:0;border-bottom:2px solid var(--line);padding:10px 2px;outline:none}
+input:focus,textarea:focus{border-bottom-color:var(--accent)}
+textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--line);border-radius:10px;padding:14px}
+textarea:focus{border-color:var(--accent)}
+.field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.chip:hover,.chip[aria-pressed=true]{border-color:var(--accent);background:var(--sel)}
+.go{display:inline-flex;align-items:center;gap:10px;margin-top:26px;min-height:48px;padding:12px 24px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer}
+.go:focus-visible,.opt:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.go small{font-weight:500;opacity:.85;font-size:13px}
+.card{margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--soft);border-left:4px solid var(--accent)}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:4px 0;font-size:15px}
+.warn{margin-top:12px;padding:12px 14px;border-radius:10px;border:1.5px dashed var(--accent);font-size:15px}
+.err{color:var(--accent);font-size:15px;font-weight:600;min-height:22px;margin-top:10px}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--muted);margin-top:6px}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.nav{position:fixed;right:max(5vw,18px);bottom:20px;display:flex;gap:6px;z-index:5}
+.nav button{width:44px;height:44px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:20px;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+footer{max-width:760px;margin:-90px auto 0;padding:0 max(5vw,18px) 28px;font-size:13px;color:var(--muted);line-height:1.4;text-align:center}
+
+
+.stage{position:relative;width:100%;height:min(58vh,520px);overflow:hidden;border-radius:20px;background:radial-gradient(120% 90% at 50% 40%,var(--bg) 0%,var(--soft) 100%)}
+.track{position:absolute;inset:0 auto 0 0;display:flex;height:100%;transition:transform 1.8s cubic-bezier(.65,0,.35,1);will-change:transform}
+.st{position:relative;flex:none;height:100%}
+.line{position:absolute;left:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,var(--line) 4%,var(--line) 96%,transparent)}
+.trail{position:absolute;left:0;top:50%;height:2px;background:var(--accent);transition:width 1.8s cubic-bezier(.65,0,.35,1)}
+.dot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 8px rgba(55,48,163,.14),0 0 28px 6px rgba(55,48,163,.35);animation:breathe 3.2s ease-in-out infinite;z-index:3}
+@keyframes breathe{50%{box-shadow:0 0 0 14px rgba(55,48,163,.08),0 0 40px 10px rgba(55,48,163,.25)}}
+.cap{position:absolute;left:50%;top:calc(50% - 92px);transform:translateX(-50%);text-align:center;width:min(90%,520px);z-index:4}
+.cap b{display:block;font-size:clamp(20px,2.6vw,26px);letter-spacing:-.01em;transition:opacity .6s}
+.cap span{display:block;color:var(--muted);font-size:15px;margin-top:4px;transition:opacity .6s}
+.fade{opacity:0}
+.word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translate(var(--x),var(--y));padding:6px 13px;font-size:13.5px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap;opacity:0;transition:transform 1.4s cubic-bezier(.65,0,.35,1),opacity .9s}
+.word.in{opacity:1}.word.gone{transform:translate(-50%,-50%);opacity:0}
+.gate{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:2px solid var(--line);background:var(--bg);transition:border-color .8s,background .8s}
+.gate.ok{border-color:var(--green);background:#e7f7f0}
+.gl{position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);font-weight:700;font-size:15px;text-align:center;width:min(80%,420px)}
+.cards{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);display:flex;width:max-content}
+.vc{width:var(--cw,200px);margin:0 7px;flex:none;border-radius:16px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(15,27,61,.10);opacity:0;transform:translateY(16px);transition:opacity .9s,transform .9s,width 1.1s cubic-bezier(.65,0,.35,1),margin 1.1s cubic-bezier(.65,0,.35,1)}
+.vc.on{opacity:1;transform:none}.vc.out{opacity:0;width:0;margin:0;visibility:hidden;transition:opacity .6s,width 1.1s cubic-bezier(.65,0,.35,1),margin 1.1s cubic-bezier(.65,0,.35,1),visibility 0s linear 1.1s}
+.vc.win{box-shadow:0 14px 36px rgba(15,27,61,.16)}
+.vc svg{display:block;width:100%;aspect-ratio:16/10}
+.vc div{padding:10px 12px 12px;font-size:13px;line-height:1.35;color:var(--muted)}
+.vc b{display:block;color:var(--ink);font-size:14px}
+.tag{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink)}
+.vc.win .tag{background:var(--green);color:#fff}
+.sample{font-size:12.5px;color:var(--muted);margin-top:12px;text-align:center}
+.endbtn{display:flex;justify-content:center;opacity:0;pointer-events:none;transition:opacity .8s}.endbtn.show{opacity:1;pointer-events:auto}
+@media(max-width:600px){.stage{height:64vh}.vc{margin:0 4px}.vc div{padding:8px 9px 10px;font-size:12px}.vc b{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.track,.trail,.word,.vc,.gate{transition:none}.dot{animation:none}}
+
+.pool{display:flex;align-items:center;gap:20px;margin:0 0 26px;padding:12px 18px;border-radius:16px;background:var(--soft);flex-wrap:wrap}
+.mline{position:relative;flex:none;width:120px;height:18px}
+.mline::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}
+.mline i{position:absolute;left:0;top:8px;height:2px;background:var(--accent);width:var(--p,0%);transition:width 1.2s cubic-bezier(.65,0,.35,1)}
+.mline b{position:absolute;top:3px;left:var(--p,0%);width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(55,48,163,.15);transition:left 1.2s cubic-bezier(.65,0,.35,1);animation:breathe 3.2s ease-in-out infinite}
+.mline u{position:absolute;top:5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line);transition:.6s}
+.mline u.done{background:var(--green);border-color:var(--green)}
+.thumbs{display:flex;gap:8px;align-items:center;flex:1 1 auto;overflow:hidden}
+.th{width:56px;height:36px;border-radius:6px;overflow:hidden;flex:none;transition:width .9s cubic-bezier(.65,0,.35,1),opacity .7s,margin .9s,box-shadow .6s;box-shadow:0 2px 6px rgba(15,27,61,.08)}
+.th svg{display:block;width:56px;height:36px}
+.th.out{width:0;opacity:0;margin-left:-8px}
+.th.strong{box-shadow:0 0 0 2px var(--green)}
+.pmsg{flex:1 1 120px;font-size:14px;color:var(--muted);transition:opacity .5s}
+.pmsg b{color:var(--ink);font-weight:700}
+@media(max-width:600px){.th{width:44px;height:28px}.th svg{width:44px;height:28px}.mline{width:90px}}
+@media (prefers-reduced-motion:reduce){.mline i,.mline b,.th{transition:none;animation:none}}
+pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overflow-x:auto;max-height:260px}
+@media(max-width:600px){footer{margin-top:-40px;padding-bottom:90px}main{padding-bottom:40px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="bar"><i id="prog"></i></div>
+<div class="brand"><a id="home" style="color:inherit;text-decoration:none">BestVenue<span>.ai</span></a><small>{{CITY_NAME}}</small></div></div>
+<main id="app" aria-live="polite"></main>
+<div class="nav"><button id="up" aria-label="Previous question">↑</button><button id="down" aria-label="Next question">↓</button></div>
+<footer>Free for planners. BestVenue.ai is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</footer>
+<script>
+{
+const CITY = {{CITY_JSON}};
+const SUBMIT_URL = ""; // production: Google Apps Script web-app URL that writes to the Leads tab
+const PROPERTIES = []; // network inventory: {band, minGuests, maxGuests}; empty until properties are signed
+
+const BANDS = [
+ {id:"lt5",label:"$5k or less",guests:"10–75 guests",fac:"Studios, lofts and small gardens for a few hours. Basic sound; catering and bar options depend on the space; rentals usually extra.",max:75},
+ {id:"5-20",label:"$5k – $20k",guests:"50–200 guests",fac:"Dedicated event spaces with bar or catering partners, furniture and AV included, on-site staff.",max:200},
+ {id:"20-100",label:"$20k – $100k",guests:"150–500 guests",fac:"Full buyouts, full-service catering, professional sound and lighting, security and valet, multiple areas.",max:500},
+ {id:"100-500",label:"$100k – $500k",guests:"300–1,500 guests",fac:"Large warehouses or raw spaces with a full production build. Usually multi-day.",max:1500},
+ {id:"500+",label:"$500k+",guests:"1,000+ guests or multi-day",fac:"Brand activations and festival-scale builds, handled by our team end to end.",max:1e9}
+];
+
+
+// Sample spaces for the preview animation only. Replaced by signed properties (with their real photos) once the network exists.
+const SAMPLE = CITY.sample;
+function art(k){
+ const sky = {warehouse:"#e3e7f6",warehouse2:"#eef1f8",rooftop:"#dfe4fb",garden:"#e3f3ec",gallery:"#f5f6fa",water:"#dcecf6",loft:"#e8eaf4",hall:"#eceef6"}[k];
+ const ink="#0f1b3d",acc="#3730a3",grn="#0f9f6e";
+ const scenes = {
+  warehouse:`<path d="M10 70 L10 40 L30 28 L30 40 L50 28 L50 40 L70 28 L70 40 L90 28 L90 70Z" fill="${ink}"/><rect x="22" y="50" width="14" height="20" fill="${acc}"/><rect x="44" y="48" width="34" height="8" fill="#e3e7f6" opacity=".6"/>`,
+  warehouse2:`<rect x="8" y="34" width="84" height="36" fill="#5b6584"/><path d="M8 34 L50 18 L92 34Z" fill="${ink}"/><rect x="40" y="48" width="20" height="22" fill="${acc}"/>`,
+  rooftop:`<rect x="12" y="30" width="10" height="40" fill="#5b6584"/><rect x="26" y="20" width="12" height="50" fill="${ink}"/><rect x="72" y="26" width="14" height="44" fill="#5b6584"/><circle cx="58" cy="26" r="8" fill="${acc}"/><rect x="0" y="62" width="100" height="3" fill="${ink}"/><path d="M0 62 L0 54 M10 62 L10 54 M20 62 L20 54 M30 62 L30 54 M40 62 L40 54 M50 62 L50 54 M60 62 L60 54 M70 62 L70 54 M80 62 L80 54 M90 62 L90 54 M100 62 L100 54" stroke="${ink}"/><rect x="0" y="54" width="100" height="1.5" fill="${ink}"/>`,
+  garden:`<path d="M5 22 Q50 34 95 22" stroke="${ink}" fill="none"/>${[15,30,45,60,75,90].map(x=>`<circle cx="${x}" cy="${26+Math.sin(x/15)*3}" r="2" fill="${acc}"/>`).join("")}<circle cx="18" cy="46" r="14" fill="${grn}"/><circle cx="82" cy="44" r="16" fill="#0c7f58"/><rect x="16" y="56" width="4" height="14" fill="${ink}"/><rect x="80" y="56" width="4" height="14" fill="${ink}"/><rect x="38" y="56" width="24" height="3" fill="${ink}"/>`,
+  gallery:`<rect x="14" y="22" width="22" height="16" fill="${acc}"/><rect x="44" y="18" width="16" height="22" fill="${ink}"/><rect x="68" y="24" width="20" height="14" fill="#5b6584"/><rect x="0" y="62" width="100" height="8" fill="#dde2ef"/>`,
+  water:`<circle cx="74" cy="22" r="9" fill="${acc}"/><path d="M0 50 Q12 46 25 50 T50 50 T75 50 T100 50 L100 70 L0 70Z" fill="#7ea7d8"/><rect x="8" y="44" width="46" height="4" fill="${ink}"/><rect x="12" y="48" width="3" height="10" fill="${ink}"/><rect x="47" y="48" width="3" height="10" fill="${ink}"/>`,
+  loft:`<rect x="10" y="14" width="80" height="44" fill="${ink}"/>${[0,1,2,3].map(c=>[0,1].map(r=>`<rect x="${14+c*19}" y="${18+r*19}" width="16" height="16" fill="#e8eaf4"/>`).join("")).join("")}<rect x="0" y="62" width="100" height="8" fill="${acc}" opacity=".5"/>`,
+  hall:`<path d="M10 70 L10 34 L50 16 L90 34 L90 70Z" fill="${ink}"/>${[22,38,54,70].map(x=>`<rect x="${x}" y="40" width="6" height="30" fill="#eceef6"/>`).join("")}<rect x="10" y="34" width="80" height="4" fill="${acc}"/>`
+ };
+ return `<svg viewBox="0 0 100 70" role="img" aria-label="Illustration"><rect width="100" height="70" fill="${sky}"/>${scenes[k]}</svg>`;
+}
+function matchPool(){
+ const pool = (PROPERTIES.length ? PROPERTIES : SAMPLE);
+ const g = +A.guests||0, b = A.budget, st = A.style||[], ar = A.area||[];
+ return pool.map(v=>{
+  let why = "";
+  if(g && g > v.max) why = `Fits ${v.max} · you need ${g}`;
+  else if(g && g < v.min*0.6) why = `Built for ${v.min}+ guests`;
+  else if(b && !v.bands.includes(b)) why = "Outside your budget range";
+  let score = why ? 0 : 10 + st.filter(x=>v.style.includes(x)).length*3 + (ar.includes(v.area)||ar.includes("No preference")?2:0);
+  return {...v, why, score};
+ }).sort((x,y)=>y.score-x.score);
+}
+
+
+// Live pool feedback during the quiz. Uses real network properties once signed; sample pool in preview.
+const idx = id => STEPS.findIndex(x=>x.id===id);
+let lastPoolIdx = -1;
+function has(id, upto){ const v=A[id]; return idx(id) < upto && v!==undefined && v!=="" && !(Array.isArray(v)&&!v.length); }
+function poolAt(upto){
+ const pool = PROPERTIES.length ? PROPERTIES : SAMPLE, g=+A.guests||0, b=A.budget, st=A.style||[], ar=A.area||[];
+ const items = pool.map(v=>{
+  const out = (has("guests",upto) && (g>v.max || g<v.min*0.6)) || (has("budget",upto) && !v.bands.includes(b));
+  const strong = !out && ((has("style",upto) && st.some(x=>v.style.includes(x))) || (has("area",upto) && ar.includes(v.area)));
+  return {v,out,strong};
+ });
+ const left = items.filter(x=>!x.out).length, strong = items.filter(x=>x.strong).length, total = items.length;
+ let msg = `<b>${total} spaces</b> in play`;
+ if(has("guests",upto)) msg = `<b>${g} guests</b> · ${left} of ${total} spaces fit`;
+ if(has("budget",upto)) msg = `<b>${esc(band().label)}</b> · ${left} space${left===1?"":"s"} left`;
+ if(has("style",upto)||has("area",upto)) msg = `<b>${strong} strong fit${strong===1?"":"s"}</b> for your feel · ${left} in play`;
+ if((has("guests",upto)||has("budget",upto)) && left===0) msg = `<b>No exact fits yet</b> · we'll show the closest options`;
+ const marks = ["guests","budget","style","contact"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
+ if(!PROPERTIES.length) msg += ` <span style="opacity:.7">· sample pool</span>`;
+ return {items,msg,p:Math.min(100,upto/(STEPS.length-2)*100),marks};
+}
+function poolHTML(state){
+ return `<div class="pool" id="pool" aria-live="polite">
+  <div class="mline" style="--p:${state.p}%"><i></i>${state.marks.map(m=>`<u style="left:${m.p}%" class="${m.done?"done":""}"></u>`).join("")}<b></b></div>
+  <div class="thumbs">${state.items.map((x,k)=>`<span class="th ${x.out?"out":""} ${x.strong?"strong":""}" data-k="${k}">${art(x.v.art)}</span>`).join("")}</div>
+</div>`;
+}
+function applyPool(state){
+ const el = document.getElementById("pool"); if(!el) return;
+ el.querySelector(".mline").style.setProperty("--p", state.p+"%");
+ el.querySelectorAll(".mline u").forEach((u,k)=>u.classList.toggle("done", state.marks[k].done));
+ el.querySelectorAll(".th").forEach((t,k)=>{ t.classList.toggle("out", state.items[k].out); t.classList.toggle("strong", state.items[k].strong); });
+}
+
+let flowTimers = [];
+function runFlow(){
+ flowTimers.forEach(clearTimeout); flowTimers = [];
+ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const stage = document.getElementById("stage"); if(!stage) return;
+ const W = stage.clientWidth, track = document.getElementById("track"), sts = [...track.querySelectorAll(".st")];
+ const st = STEPS[i]._st, capT = document.getElementById("capT"), capD = document.getElementById("capD");
+ sts.forEach(e=>e.style.width = W+"px");
+ track.style.width = (W*sts.length)+"px";
+ document.getElementById("line").style.width = (W*sts.length)+"px";
+ const trail = document.getElementById("trail");
+ const T = (ms,fn)=>flowTimers.push(setTimeout(fn, reduce?Math.min(ms,50):ms));
+ const cap = (k)=>{ capT.classList.add("fade"); capD.classList.add("fade"); T(500,()=>{ capT.textContent=st[k].c; capD.textContent=st[k].d; capT.classList.remove("fade"); capD.classList.remove("fade"); }); };
+ const go = (k)=>{ track.style.transform = `translateX(${-k*W}px)`; trail.style.width = (k*W + W/2)+"px"; cap(k); };
+ track.style.transition = "none"; trail.style.transition = "none"; go(0); trail.style.width = (W/2)+"px";
+ requestAnimationFrame(()=>{ track.style.transition=""; trail.style.transition=""; });
+ const words = [...sts[0].querySelectorAll(".word")];
+ const narrow = W < 560;
+ words.forEach((w,j)=>{ const x = narrow ? 0 : (j%2 ? 1 : -1)*Math.min(W*0.2,150); const y = narrow ? 48 + j*38 : 56 + Math.floor(j/2)*46; w.style.setProperty("--x", x+"px"); w.style.setProperty("--y", y+"px"); });
+ stage.style.setProperty("--cw", Math.min(200, Math.floor((W-48)/3) - 8)+"px");
+ words.forEach((w,j)=>T(300+j*220,()=>w.classList.add("in")));
+ T(2400,()=>words.forEach(w=>w.classList.add("gone")));
+ [1,2,3].forEach((k,n)=>{
+  T(3600+n*3000,()=>go(k));
+  T(3600+n*3000+1700,()=>sts[k].querySelector(".gate")?.classList.add("ok"));
+ });
+ T(12600,()=>go(4));
+ const cards = [...sts[4].querySelectorAll(".vc")];
+ cards.forEach((c,j)=>T(14000+j*260,()=>c.classList.add("on")));
+ T(16200,()=>cards.forEach(c=>c.dataset.win==="1"?c.classList.add("win"):c.classList.add("out")));
+ T(17400,()=>document.getElementById("endbtn").classList.add("show"));
+}
+function demo(){
+ Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
+ i = STEPS.findIndex(x=>x.type==="matching"); render();
+}
+if(location.hash==="#demo") setTimeout(demo,0);
+
+let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; clearTimeout(rz); rz=setTimeout(render,300); });
+
+const STEPS = [
+ {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, with floor plans laid out for your event, catering options where available, and a personal introduction to the right person at each venue. About 2 minutes, and free."},
+ {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Something else"]},
+ {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
+ {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Not sure, recommend one"]},
+ {id:"days",type:"single",title:"How many days does the event run?",opts:["1 day","2 days","3 days or more"]},
+ {id:"setup",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
+ {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day, or skip if you're still exploring."},
+ {id:"flex",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
+ {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
+ {id:"style",type:"multi",title:"What feel are you after?",hint:"Choose any that fit.",opts:["Industrial / warehouse","Garden / outdoor","Rooftop / views","Gallery / creative","Upscale / luxury","Waterfront","Blank canvas"]},
+ {id:"must",type:"multi",title:"What do you need from the space?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar","Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access","Other"],other:true},
+ {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas,"No preference"]},
+ {id:"vision",type:"long",title:"Describe your event in your own words.",hint:"The mood, the flow of the day, anything guests must experience. The more you share, the better we match.",min:20},
+ {id:"decide",type:"single",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
+ {id:"role",type:"single",title:"What's your role?",opts:["Executive or office assistant","In-house events or marketing","Event planner or agency","HR or people team","Founder or executive","Planning a private event"]},
+ {id:"company",type:"text",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
+ {id:"contact",type:"contact",title:"Where should we send your matches?"},
+ {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
+ {id:"done",type:"done"}
+];
+
+const A = {}; let i = 0; let lastRenderedI = -1;
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L = n => String.fromCharCode(65+n);
+const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
+const total = STEPS.length-3;
+
+function band(){return BANDS.find(b=>b.id===A.budget)}
+function countFor(b){const g=+A.guests||0;return PROPERTIES.filter(p=>p.band===b.id&&(!g||(g>=p.minGuests&&g<=p.maxGuests))).length}
+
+function render(){
+ const s = STEPS[i];
+ document.getElementById("prog").style.width = (i/(STEPS.length-1)*100)+"%";
+ document.getElementById("up").disabled = i===0||s.type==="done"||s.type==="matching";
+ document.getElementById("down").disabled = s.type==="done"||s.type==="matching";
+ document.querySelector(".nav").style.display = (s.type==="done"||s.type==="matching") ? "none" : "";
+ const entering = i !== lastRenderedI; lastRenderedI = i;
+ let h = `<div class="step${entering ? " enter" : ""}">`;
+ const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
+ if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
+ if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching") h+=`<div class="num">${qNum()} of ${total}</div>`;
+ if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button>${SUBMIT_URL?"":`<p class="hint" style="margin-top:22px"><button class="chip" data-demo>Preview: watch the matching animation</button></p>`}`;
+ if(s.type==="single"||s.type==="multi"){
+  const cur = A[s.id]||(s.type==="multi"?[]:"");
+  h+=`<div class="opts ${s.opts.length>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+`</div>`;
+  if(s.other && (A[s.id]||[]).includes("Other")) h+=`<input id="oth" type="text" style="margin-top:16px" placeholder="Tell us what else you need" value="${esc(A[s.id+"_other"]||"")}">`;
+  if(s.type==="multi") h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+ }
+ if(s.type==="number"){
+  h+=`<input id="f" type="number" inputmode="numeric" min="1" placeholder="Type a number" value="${esc(A.guests||"")}"><div class="chips">`+s.presets.map(p=>`<button class="chip" data-chip="${p}" aria-pressed="${+A.guests===p}">${p===1000?"1,000+":p}</button>`).join("")+`</div><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+ }
+ if(s.type==="date") h+=`<input id="f" type="date" value="${esc(A.date||"")}"><div><button class="go" data-next>OK <small>press Enter ↵</small></button> <button class="chip" data-skip>Skip</button></div>`;
+ if(s.type==="text") h+=`<input id="f" type="text" placeholder="Type your answer" value="${esc(A[s.id]||"")}"><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+ if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea><button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
+ if(s.type==="budget"){
+  h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b></span></button>`).join("")+`</div>`;
+  const b = band();
+  if(b){
+   const n = countFor(b);
+   h+=`<div class="card"><h3>What to expect at ${esc(b.label)}</h3><p>${esc(b.fac)}</p><p><b>${n>=3?n+" spaces in our network fit your group.":"A curated shortlist, prepared by our team."}</b></p></div>`;
+   if(+A.guests>b.max) h+=`<div class="warn">${esc(A.guests)} guests is above what this range usually covers. We'll still show you the closest realistic options.</div>`;
+   h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+  }
+ }
+ if(s.type==="contact"){
+  h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
+  <div class="field"><label for="e">Work email</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  <div class="field"><label for="p">Phone (optional, for a faster reply)</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
+  <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>
+  <button class="go" data-next>Get my matches</button>`;
+ }
+
+
+ if(s.type==="matching"){
+  const pool = matchPool(), wins = pool.filter(v=>!v.why).slice(0,3);
+  if(wins.length<3) pool.filter(v=>!wins.includes(v)).slice(0,3-wins.length).forEach(v=>{v.closest=true;wins.push(v)});
+  const outs = pool.filter(v=>!wins.includes(v)).slice(0,2);
+  const shown = [outs[0], wins[0], wins[1], outs[1], wins[2]].filter(Boolean);
+  const words = [A.event_type, (A.guests||"?")+" guests", band()?band().label:"", ...(A.style||[]).slice(0,1), ...(A.area||[]).slice(0,1), A.days].filter(Boolean);
+  const st = [
+   {c:"Your event", d:"Everything you shared, in one place"},
+   {c:"Checking capacity", d:"Spaces that fit your group", g:(A.guests||"?")+" guests"},
+   {c:"Matching your budget", d:"Only spaces in your range", g:band()?band().label:""},
+   {c:"Finding your feel", d:"Style, area and must-haves", g:[...(A.style||[]).slice(0,1),...(A.area||[]).slice(0,1)].join(" · ")||"Your style"},
+   {c:"Your matches", d:"Spaces laid out for your event"}
+  ];
+  h+=`<div class="stage" id="stage"><div class="track" id="track">
+    <div class="line" id="line"></div><div class="trail" id="trail" style="width:0"></div>
+    ${st.map((x,k)=>`<div class="st" data-k="${k}">
+      ${k===0?words.map(w=>`<span class="word">${esc(w)}</span>`).join(""):""}
+      ${x.g?`<div class="gate"></div><div class="gl">${esc(x.g)}</div>`:""}
+      ${k===4?`<div class="cards">${shown.map(v=>`<div class="vc" data-win="${wins.includes(v)?1:0}">${art(v.art)}<div><b>${esc(v.name)}</b>${esc(v.area)}<br><span class="tag">${wins.includes(v)?(v.closest?"Closest option":"Matched"):""}</span></div></div>`).join("")}</div>`:""}
+    </div>`).join("")}
+   </div>
+   <div class="dot"></div>
+   <div class="cap"><b id="capT"></b><span id="capD"></span></div>
+  </div>
+  ${PROPERTIES.length?"":`<p class="sample">Preview: sample spaces shown as illustrations. Real matches use photos from venues in the network.</p>`}
+  <div class="endbtn" id="endbtn"><button class="go" id="seeSummary" data-next>See my summary</button></div>`;
+  STEPS[i]._st = st;
+ }
+ if(s.type==="done"){
+  const b = band(), t = tier();
+  h+=`<h1>Thank you${A.name?", "+esc(A.name.split(" ")[0]):""}.</h1><p class="hint">We're matching your event to spaces in our ${esc(CITY.name)} network. Your PDF with your matched venues, floor-plan layouts and catering options (where available) arrives by email${t===1?" today":" within one business day"}. Reply with the venues you like and we'll introduce you to the right person at each one.</p>
+  <div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
+  ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
+ }
+ h+=`<div class="err" id="err"></div></div>`;
+ app.innerHTML = h;
+ const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
+ if(s.type==="matching") requestAnimationFrame(runFlow);
+ if(showPool){ const cur = poolAt(i); if(entering) setTimeout(()=>applyPool(cur), 380); else applyPool(cur); }
+ lastPoolIdx = i;
+}
+
+function tier(){
+ const bi = BANDS.map(b=>b.id).indexOf(A.budget);
+ const firm = A.flex==="Exact date"||A.flex==="Flexible within a week";
+ const soon = A.decide==="Within a week"||A.decide==="In 2–4 weeks";
+ if((bi>=2&&(firm||soon))||(bi>=1&&A.decide==="Within a week")) return 1;
+ if((bi===1&&(firm||soon))||bi>=2) return 2;
+ return 3;
+}
+function payload(){
+ const q = new URLSearchParams(location.search); const utm = {};
+ try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
+ ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
+ return {submitted_at:new Date().toISOString(),city:CITY.name,...A,budget_band:band()?band().label:"",tier:tier(),...utm};
+}
+function err(m){document.getElementById("err").textContent=m}
+
+function next(){
+ const s = STEPS[i];
+ if(s.type==="single"&&!A[s.id]) return err("Choose an option to continue.");
+ if(s.other && (A[s.id]||[]).includes("Other")){ const v=(document.getElementById("oth")||{}).value?.trim()||""; if(!v) return err("Tell us what else you need, or unselect Other."); A[s.id+"_other"]=v; }
+ if(s.other && !(A[s.id]||[]).includes("Other")) delete A[s.id+"_other"];
+ if(s.type==="number"){const v=+document.getElementById("f").value; if(!v||v<1) return err("Enter the number of guests."); A.guests=v}
+ if(s.type==="date"){const v=document.getElementById("f").value; if(v) A.date=v}
+ if(s.type==="text"){const v=document.getElementById("f").value.trim(); if(!v&&!s.optional) return err("Please answer to continue."); A[s.id]=v}
+ if(s.type==="long"){const v=document.getElementById("f").value.trim(); if(v.length<s.min) return err("A sentence or two helps us match you well."); A.vision=v}
+ if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
+ if(s.type==="contact"){
+  A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
+  if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email."); if(!A.consent) return err("Please tick the box so we can send your matches.");
+  submit();
+ }
+ i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
+}
+function prev(){ if(i>0){ i--; render(); } }
+function submit(){
+ if(!SUBMIT_URL) return;
+ try{ fetch(SUBMIT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()})}) }catch(e){}
+}
+function pick(k){
+ const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
+ if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A[s.id+"_other"]=ot.value; const a=A[s.id]||[]; A[s.id]=a.includes(o)?a.filter(x=>x!==o):a.concat(o); render(); if(o==="Other"&&A[s.id].includes("Other")) document.getElementById("oth")?.focus(); }
+ else { A[s.id]=o; render(); setTimeout(next,320); }
+}
+
+app.addEventListener("click",e=>{
+ const t = e.target.closest("button"); if(!t) return;
+ if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
+ else if(t.dataset.band){ A.budget=t.dataset.band; render(); }
+ else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
+ else if(t.dataset.skip!==undefined){ A.date=""; i++; render(); }
+ else if(t.dataset.next!==undefined) next();
+ else if(t.dataset.demo!==undefined) demo();
+});
+document.getElementById("up").addEventListener("click",prev);
+document.getElementById("down").addEventListener("click",next);
+document.addEventListener("keydown",e=>{
+ const s = STEPS[i]; if(s.type==="done") return; if(s.type==="matching"){ if(e.key==="Enter"&&document.getElementById("endbtn")?.classList.contains("show")){e.preventDefault();next()} return; }
+ const inField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+ if(e.key==="Enter"){ if(s.type==="long"&&!(e.ctrlKey||e.metaKey)) return; if(document.activeElement.type==="checkbox") return; e.preventDefault(); next(); return; }
+ if(inField) return;
+ const k = e.key.toUpperCase().charCodeAt(0)-65;
+ if(e.key.length===1&&k>=0&&!e.ctrlKey&&!e.metaKey){ e.preventDefault();
+  if(s.type==="budget"&&BANDS[k]){ A.budget=BANDS[k].id; render(); }
+  else if(s.opts&&k<s.opts.length) pick(k);
+ }
+});
+document.getElementById("home").href = CITY.home || "/";
+(function prefill(){
+ let d = {}; const q = new URLSearchParams(location.search);
+ ["type","guests","month","date"].forEach(k=>{ if(q.get(k)) d[k]=q.get(k); });
+ try{ const ss = JSON.parse(sessionStorage.getItem("bv_prefill")||"{}"); d = {...ss, ...d}; sessionStorage.removeItem("bv_prefill"); }catch(e){}
+ const typeOpts = STEPS[idx("event_type")].opts;
+ if(d.type && typeOpts.includes(d.type)) A.event_type = d.type;
+ if(+d.guests > 0) A.guests = +d.guests;
+ if(d.venue) A.venue_interest = String(d.venue).slice(0,120);
+ if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
+ if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")) A.date = d.date;
+ if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
+})();
+render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+"""BestVenue.ai static site builder.
+
+One config file per city in cities/. Run:
+  python3 build.py            -> dist/     (clean URLs for the live site)
+  python3 build.py --preview  -> preview/  (explicit index.html links, for artifact preview)
+"""
+import glob, html, json, os, shutil, sys
+
+SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", "")}
+PREVIEW = "--preview" in sys.argv
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview" if PREVIEW else "dist")
+HERE = os.path.dirname(os.path.abspath(__file__))
+e = html.escape
+
+BANDS = [
+    ("$5k or less", "Studios, lofts and small gardens for a few hours. Basic sound; catering and bar options depend on the space."),
+    ("$5k – $20k", "Dedicated event spaces with bar or catering partners, furniture and AV included, on-site staff."),
+    ("$20k – $100k", "Full buyouts, full-service catering, professional sound and lighting, security and valet."),
+    ("$100k – $500k", "Large warehouses or raw spaces with a full production build. Usually multi-day."),
+    ("$500k+", "Brand activations and festival-scale builds, handled by our team end to end."),
+]
+
+FAQ_COMMON = [
+    ("Is BestVenue.ai free for planners?", "Yes. Planners never pay us. BestVenue.ai is funded by the venues in our network."),
+    ("How does the matching work?", "You answer a short set of questions about your event: type, guests, dates, budget range, style and must-haves. We compare that against the spaces in our network and send you a shortlist of the venues that fit best, each with a floor plan laid out for your event and catering options where available. Then we introduce you to the right person at each venue you like."),
+    ("Why not just ask ChatGPT or Claude?", "AI chat assistants are great for ideas, but they recommend the venues that are easiest to find online: the ones with big websites and lots of listings. BestVenue.ai researches spaces venue by venue, including galleries, cafés, studios, courtyards and rooftops that host events but don't advertise it. You get the popular venues and the niche, unexpected ones, matched to your guest count, layout and feel, with floor plans and a personal introduction to the person who books."),
+    ("Do venues see my budget?", "Venues see your budget range, never an exact figure, so quotes are based on your event rather than on a number you shared."),
+    ("Will I talk to the venues directly?", "Yes. For each venue you like, we personally introduce you to the right person there, with your event details already shared, so you skip the generic inquiry form."),
+    ("Do you help with catering?", "Where a venue offers in-house catering or works with preferred caterers, we include those options with your matches. Some venues require their own catering; we tell you up front."),
+    ("Can I ask for changes to the layouts?", "Yes. Reply with what you'd like changed and our team works with you and the venues on revised options."),
+    ("Who handles permits, insurance and staffing?", "Each venue is responsible for its own permits, insurance and event operations. We match you with the right space and introduce you to the venue."),
+]
+
+CSS = r"""
+
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+.vs>div{border:1px solid var(--line);border-radius:16px;padding:22px 24px;background:#fff}
+.vs>div.us{border:2px solid var(--accent2);box-shadow:var(--shadow)}
+.vs h3{margin:0 0 12px;font-size:18px}.vs ul{margin:0;padding-left:20px}.vs li{margin:8px 0}
+.vs>div:not(.us) li{color:var(--muted)}
+@media(max-width:760px){.vs{grid-template-columns:1fr}}
+:root{color-scheme:light;--bg:#fff;--ink:#0f1b3d;--muted:#5b6584;--accent:#3730a3;--accent2:#4f46e5;--green:#0f9f6e;--soft:#f5f7fc;--line:#e3e7f1;--shadow:0 12px 32px rgba(15,27,61,.10)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4.5vw,18px)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:22px;min-height:68px}
+.logo{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.02em;margin-right:auto}.logo span{color:var(--accent2)}
+.navlinks{display:flex;gap:22px}.navlinks a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 20px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--accent2)}.btn.green{background:var(--green)}.btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--line)}
+.btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+.crumbs{font-size:14px;color:var(--muted);margin-bottom:10px}.crumbs a{color:var(--muted);text-decoration:none}
+.hero{padding:clamp(32px,5vw,72px) 0 clamp(36px,5vw,64px);background:linear-gradient(180deg,#eef1ff 0%,#fff 100%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent2)}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px}
+h3{font-size:17px;margin:0 0 4px}
+.lede{font-size:18px;color:var(--muted);max-width:54ch;margin:0 0 24px}
+.sub{color:var(--muted);margin:0 0 26px;max-width:60ch}
+.search{display:grid;grid-template-columns:1.3fr .8fr .9fr auto;gap:0;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px}
+.search label{display:block;padding:8px 14px;border-right:1px solid var(--line)}
+.search label:nth-child(3){border-right:0}
+.search span{display:block;font-size:12px;font-weight:700;text-transform:none;color:var(--muted)}
+.search select,.search input{width:100%;border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);padding:2px 0;outline:none;appearance:none}
+.when{position:relative;padding:8px 14px}
+.when .lbl{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.dpbtn{display:block;width:100%;text-align:left;border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;color:#9aa3bd;padding:2px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpbtn.set{color:var(--ink)}
+.dp{position:absolute;z-index:40;top:calc(100% + 10px);left:0;width:300px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 44px rgba(15,27,61,.18);padding:14px}
+.dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dph b{font-size:15px}
+.dph button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+.dph button:disabled{opacity:.3;cursor:default}
+.dpw,.dpg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.dpw span{font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
+.dpg button{height:38px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.dpg button:hover:not(:disabled){background:#eef1ff}.dpg button.today{box-shadow:inset 0 0 0 1.5px #a5b4fc}
+.dpg button.sel{background:var(--accent);color:#fff}.dpg button:disabled{color:#c3c9da;cursor:default}
+.dpf{display:flex;justify-content:space-between;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.dpf button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--accent);cursor:pointer;padding:6px 4px}
+.search .btn{min-height:56px;padding:0 26px;border-radius:12px}
+.popular{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:14px;color:var(--muted);align-items:center}
+.popular a{padding:6px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:14px}
+.listing{background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.listing.big{grid-row:span 2;display:flex;flex-direction:column}
+.listing svg{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.listing.big svg{flex:1 1 auto;aspect-ratio:auto;min-height:200px}
+.listing div{padding:10px 12px 12px;font-size:14px;color:var(--muted)}.listing b{display:block;color:var(--ink);font-size:15px}
+.check{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--green)}
+section.band{padding:clamp(40px,6vw,80px) 0}
+section.alt{background:var(--soft)}
+.cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:22px}
+.cat{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;line-height:1.3;transition:border-color .2s,box-shadow .2s}
+.cat:hover{border-color:#a5b4fc;box-shadow:var(--shadow)}
+.cat svg{width:28px;height:28px;stroke:var(--accent2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.getwrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center;margin-top:24px}
+.gets{display:grid;gap:14px}
+.get{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.get svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:#eef1ff;stroke:var(--accent2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.get p{margin:0;color:var(--muted);font-size:15px}
+.sample{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.sample img{display:block;width:100%;height:auto;border-radius:8px}
+.sample figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:24px}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.step i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef1ff;color:var(--accent);font-style:normal;font-weight:800;margin-bottom:12px}
+.step p{margin:0;color:var(--muted);font-size:15.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.tile{position:relative;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.tile .img{aspect-ratio:16/9;overflow:hidden}.tile .img svg{width:100%;height:100%;display:block}
+.tile .body{padding:14px 16px 16px}.tile p{margin:0;color:var(--muted);font-size:15px}
+.tile .for{display:block;margin-top:8px;font-size:14px}.tile .for b{color:var(--green)}
+.citycard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:18px;overflow:hidden;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:#fff;max-width:760px}
+.citycard .img svg{width:100%;height:100%;display:block}
+.citycard .body{padding:26px}.citycard .live{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--green);padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.venues{background:var(--accent);color:#fff}.venues .sub{color:#c7d2fe}.venues h2{color:#fff}
+.bandrows{margin-top:18px;border-top:1px solid var(--line)}
+.bandrow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.bandrow b{white-space:nowrap}.bandrow span{color:var(--muted)}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--accent2);font-size:22px;line-height:1}details[open] summary::after{content:"–"}
+details p{color:var(--muted);margin:8px 0 0;max-width:70ch}
+footer.site{background:var(--ink);color:#c9cfe3;padding:40px 0 56px;font-size:14px}
+footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:24px}
+.vcard{display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;text-decoration:none;color:var(--ink);transition:box-shadow .2s}
+.vcard:hover{box-shadow:var(--shadow)}
+.vcard .ph{aspect-ratio:4/3;overflow:hidden}.vcard .ph svg,.vcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard .body{padding:14px 16px 16px}.vcard p{margin:2px 0 0;color:var(--muted);font-size:14.5px}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:#fef3c7;color:#92400e;margin-bottom:8px}
+.gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;border-radius:18px;overflow:hidden;height:clamp(260px,42vw,460px)}
+.gallery>*{overflow:hidden;background:#eef1ff}.gallery>*:first-child{grid-row:span 2}
+.gallery svg,.gallery img{width:100%;height:100%;object-fit:cover;display:block}
+.vhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:18px 0 22px}
+.vlayout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.fact{border:1px solid var(--line);border-radius:14px;padding:14px}.fact b{display:block;font-size:22px}.fact span{font-size:13px;color:var(--muted)}
+.amen{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.amen li{padding:6px 12px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:600}
+.book{position:sticky;top:88px;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);background:#fff}
+.book .btn{width:100%}
+.loc{border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.areas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.areas span{padding:5px 10px;border-radius:99px;font-size:13px;background:var(--soft);color:var(--muted)}.areas span.on{background:var(--accent);color:#fff;font-weight:700}
+.plans{display:grid;gap:18px;margin-top:18px}
+.plan{margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}.plan img{display:block;width:100%;height:auto}
+.plan .cap{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;font-size:14px;flex-wrap:wrap}
+@media(max-width:860px){.vlayout{grid-template-columns:minmax(0,1fr)}.book{position:static}.gallery{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr;height:auto}.gallery>*:first-child{grid-column:span 2;grid-row:auto;aspect-ratio:16/10}.gallery>*:nth-child(n+4){display:none}.gallery>*{aspect-ratio:4/3}.facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mcta{display:none}
+@media(max-width:980px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .wrap{grid-template-columns:minmax(0,1fr)}.collage{max-width:560px}}
+@media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
+ .steps{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
+ .cats{grid-template-columns:repeat(2,minmax(0,1fr))}.collage .listing:nth-child(3){display:none}.collage{grid-template-columns:1fr 1fr}.listing.big{grid-row:auto}.listing.big svg{aspect-ratio:4/3}
+ .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta{padding-bottom:84px}}
+"""
+
+ART = {  # venue-type illustrations (stand-ins until real partner photos)
+ "warehouse": '<rect width="100" height="70" fill="#e3e7f6"/><path d="M10 70 L10 40 L30 28 L30 40 L50 28 L50 40 L70 28 L70 40 L90 28 L90 70Z" fill="#0f1b3d"/><rect x="22" y="50" width="14" height="20" fill="#4f46e5"/><rect x="44" y="48" width="34" height="8" fill="#c7d2fe"/>',
+ "rooftop": '<rect width="100" height="70" fill="#dbe2ff"/><circle cx="62" cy="24" r="9" fill="#fbbf24"/><rect x="8" y="30" width="12" height="40" fill="#5b6584"/><rect x="24" y="18" width="14" height="52" fill="#0f1b3d"/><rect x="74" y="26" width="16" height="44" fill="#5b6584"/><rect x="0" y="56" width="100" height="2" fill="#0f1b3d"/>',
+ "garden": '<rect width="100" height="70" fill="#e3f3ec"/><path d="M5 20 Q50 34 95 20" stroke="#0f1b3d" fill="none"/><circle cx="20" cy="25" r="1.6" fill="#fbbf24"/><circle cx="40" cy="28" r="1.6" fill="#fbbf24"/><circle cx="60" cy="28" r="1.6" fill="#fbbf24"/><circle cx="80" cy="25" r="1.6" fill="#fbbf24"/><circle cx="16" cy="46" r="14" fill="#0f9f6e"/><circle cx="84" cy="44" r="16" fill="#0c7f58"/><rect x="38" y="54" width="24" height="3" fill="#0f1b3d"/>',
+ "water": '<rect width="100" height="70" fill="#dcecf6"/><circle cx="74" cy="22" r="9" fill="#fbbf24"/><path d="M0 50 Q12 46 25 50 T50 50 T75 50 T100 50 L100 70 L0 70Z" fill="#4f7cc4"/><rect x="8" y="44" width="46" height="4" fill="#0f1b3d"/>',
+ "gallery": '<rect width="100" height="70" fill="#f5f6fa"/><rect x="12" y="20" width="22" height="16" fill="#4f46e5"/><rect x="42" y="16" width="16" height="22" fill="#0f1b3d"/><rect x="66" y="22" width="22" height="14" fill="#0f9f6e"/><rect x="0" y="60" width="100" height="10" fill="#e3e7f1"/>',
+ "hall": '<rect width="100" height="70" fill="#eceef6"/><path d="M10 70 L10 34 L50 16 L90 34 L90 70Z" fill="#0f1b3d"/><rect x="22" y="40" width="6" height="30" fill="#e3e7f6"/><rect x="38" y="40" width="6" height="30" fill="#e3e7f6"/><rect x="54" y="40" width="6" height="30" fill="#e3e7f6"/><rect x="70" y="40" width="6" height="30" fill="#e3e7f6"/><rect x="10" y="34" width="80" height="4" fill="#4f46e5"/>',
+ "city": '<rect width="100" height="70" fill="#dbe2ff"/><circle cx="78" cy="18" r="8" fill="#fbbf24"/><rect x="6" y="30" width="10" height="30" fill="#5b6584"/><rect x="18" y="18" width="12" height="42" fill="#0f1b3d"/><rect x="32" y="26" width="10" height="34" fill="#4f46e5"/><rect x="44" y="12" width="12" height="48" fill="#0f1b3d"/><rect x="58" y="28" width="10" height="32" fill="#5b6584"/><path d="M0 58 Q15 54 30 58 T60 58 T100 58 L100 70 L0 70Z" fill="#4f7cc4"/>',
+}
+HOOD_ART = ["warehouse", "gallery", "rooftop", "water", "garden"]
+
+def art(k, label="Illustration of a venue type"):
+    return f'<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{e(label)}">{ART[k]}</svg>'
+
+ICONS = {
+ "Match": '<path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ "Layout": '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="15" r="2"/><path d="M15 6v3M6 15h3"/>',
+ "Catering": '<path d="M4 15h16M5 15a7 7 0 0 1 14 0M12 8V6M3 19h18"/>',
+ "Intro": '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.5-4.5 3-4.5s4 1.5 4 4.5"/>',
+ "Corporate": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+ "Party": '<path d="M8 21h8M12 15v6M6 3h12l-6 12z"/>',
+ "Launch": '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M14 4c4 0 6 2 6 6-2 4-6 7-9 8l-5-5c1-3 4-7 8-9z"/><circle cx="14.5" cy="9.5" r="1.5"/>',
+ "Conference": '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8"/>',
+ "Gallery": '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
+ "Private": '<path d="M4 21h16M5 21v-7h14v7M12 14V9M12 6a1.5 1.5 0 1 0 0-.01"/>',
+}
+CATS = [("Corporate events", "Corporate"), ("Holiday & company parties", "Party"), ("Launches & activations", "Launch"),
+        ("Conferences & offsites", "Conference"), ("Gallery & pop-ups", "Gallery"), ("Private celebrations", "Private")]
+QUIZ_TYPES = {"Corporate events": "Corporate event", "Holiday & company parties": "Company or holiday party", "Launches & activations": "Product launch or brand activation",
+              "Conferences & offsites": "Conference, meeting or offsite", "Gallery & pop-ups": "Gallery, pop-up or exhibition", "Private celebrations": "Private celebration"}
+
+def link(rel_root, path, query=""):
+    p = rel_root + path
+    if PREVIEW and (path == "" or path.endswith("/")): p += "index.html"
+    return p + query
+
+def icon(k): return f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
+
+def search_form(action, city_options):
+    types = "".join(f'<option value="{e(v)}">{e(k)}</option>' for k, v in QUIZ_TYPES.items())
+    city = (f'<label><span>City</span><select name="city">{city_options}</select></label>' if city_options else "")
+    first = city or f'<label><span>What are you planning?</span><select name="type"><option value="">Any event</option>{types}</select></label>'
+    return f"""<form class="search" action="{action}" method="get" data-search>
+{first}<label><span>Guests</span><input name="guests" type="number" inputmode="numeric" min="1" placeholder="e.g. 120"></label>
+<div class="when" data-dp><span class="lbl">When</span><button type="button" class="dpbtn" aria-haspopup="dialog" aria-expanded="false">Add a date</button><input type="hidden" name="date"><div class="dp" role="dialog" aria-label="Choose a date" hidden></div></div><button class="btn" type="submit">Find venues</button></form>"""
+
+SEARCH_JS = """<script>{try{const q=new URLSearchParams(location.search),o={};["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))o[k]=q.get(k)});if(Object.keys(o).length){o.landing_page=location.pathname;localStorage.setItem("bv_src",JSON.stringify(o))}else if(!localStorage.getItem("bv_src")){localStorage.setItem("bv_src",JSON.stringify({landing_page:location.pathname,referrer:document.referrer.split("/")[2]||""}))}}catch(e){}}
+{
+document.querySelectorAll('[data-dp]').forEach(w=>{
+ const btn=w.querySelector('.dpbtn'), pop=w.querySelector('.dp'), inp=w.querySelector('input');
+ const today=new Date(); today.setHours(0,0,0,0); let view=new Date(today.getFullYear(),today.getMonth(),1);
+ const fmt=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ function draw(){
+  const y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const prevOk = view > new Date(today.getFullYear(),today.getMonth(),1);
+  let cells=''; for(let k=0;k<first;k++) cells+='<span></span>';
+  for(let d=1;d<=days;d++){const dt=new Date(y,m,d);const past=dt<today;const sel=inp.value===iso(dt);
+   cells+=`<button type="button" data-d="${iso(dt)}" ${past?'disabled':''} class="${sel?'sel':''} ${+dt===+today?'today':''}" aria-label="${fmt(dt)}">${d}</button>`;}
+  pop.innerHTML=`<div class="dph"><button type="button" data-nav="-1" aria-label="Previous month" ${prevOk?'':'disabled'}>‹</button><b>${view.toLocaleString('en-US',{month:'long',year:'numeric'})}</b><button type="button" data-nav="1" aria-label="Next month">›</button></div>
+   <div class="dpw">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="dpg">${cells}</div>
+   <div class="dpf"><button type="button" data-flex>I'm flexible</button>${inp.value?'<button type="button" data-clear>Clear</button>':''}</div>`;
+ }
+ const open=()=>{pop.hidden=false;btn.setAttribute('aria-expanded','true');draw();(pop.querySelector('.sel')||pop.querySelector('.dpg button:not([disabled])'))?.focus();};
+ const close=()=>{pop.hidden=true;btn.setAttribute('aria-expanded','false');};
+ btn.addEventListener('click',()=>pop.hidden?open():close());
+ pop.addEventListener('click',ev=>{ev.stopPropagation();const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.nav){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.nav,1);draw();return;}
+  if(t.dataset.d){inp.value=t.dataset.d;const [Y,M,D]=t.dataset.d.split('-');btn.textContent=fmt(new Date(+Y,+M-1,+D));btn.classList.add('set');close();btn.focus();return;}
+  if(t.dataset.flex!==undefined){inp.value='';btn.textContent='Flexible';btn.classList.add('set');close();btn.focus();return;}
+  if(t.dataset.clear!==undefined){inp.value='';btn.textContent='Add a date';btn.classList.remove('set');draw();}});
+ document.addEventListener('click',ev=>{if(!w.contains(ev.target))close();});
+ w.addEventListener('keydown',ev=>{if(ev.key==='Escape'){close();btn.focus();}});
+});
+
+document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit',ev=>{
+ const d=Object.fromEntries(new FormData(f));try{sessionStorage.setItem('bv_prefill',JSON.stringify(d))}catch(e){}
+ const sel=f.querySelector('select[name=city]');if(sel){ev.preventDefault();location.href=sel.value;}}));}</script>"""
+
+def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None):
+    nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a></nav>'
+    sticky = f'<div class="mcta"><a class="btn" href="{mcta}">Find my venue</a></div>' if mcta else ""
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}">
+<link rel="canonical" href="{canonical}"><meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>{CSS}</style>
+<script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
+</head><body class="{'has-mcta' if mcta else ''}">
+<header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, '') + '#cities'}">Find a venue</a></div></header>
+{body}{sticky}
+<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</div></footer>
+{SEARCH_JS}</body></html>"""
+
+def faq_html(items):
+    return "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
+def faq_schema(items):
+    return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+def crumbs_schema(trail):
+    return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}
+def write(path, content):
+    full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True); open(full, "w").write(content)
+
+def cover_or_collage(rel_root):
+    if os.path.exists(os.path.join(HERE, "assets", "cover.jpg")):
+        return f'<figure class="sample" style="padding:0;overflow:hidden"><img src="{rel_root}assets/cover.jpg" alt="Guests at an event in a venue" style="border-radius:0;aspect-ratio:4/3;object-fit:cover"></figure>'
+    return collage()
+
+def collage():
+    items = [("warehouse", "Warehouse", "Little River"), ("rooftop", "Rooftop terrace", "Brickell"), ("garden", "Garden courtyard", "Upper East Side")]
+    return '<div class="collage" aria-label="Examples of venue types">' + "".join(
+        f'<div class="listing{" big" if i == 0 else ""}">{art(k)}<div><b>{e(n)}</b>{e(a)}<br><span class="check">✓ Fits your event</span></div></div>'
+        for i, (k, n, a) in enumerate(items)) + "</div>"
+
+import base64
+SAMPLE_IMG = "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(HERE, "sample_layout.jpg"), "rb").read()).decode()
+GETS = [("Match", "Venues that actually fit", "Matched to your guest count, budget range, dates and the feel you're after. No endless scrolling."),
+        ("Layout", "Floor plans laid out for your event", "See your event in each space: seated dinner, cocktail or presentation, set for your number of guests."),
+        ("Catering", "Catering options, when available", "In-house menus or the venue's preferred caterers, included with your matches. Where a venue has its own catering rules, we tell you up front."),
+        ("Intro", "Personal introductions", "We introduce you to the right person at each venue you like, with your event details already shared. No generic inquiry forms.")]
+def gets_html(sample_note=True):
+    cards = "".join(f'<div class="get">{icon(k)}<div><h3>{e(t)}</h3><p>{e(d)}</p></div></div>' for k, t, d in GETS)
+    return f"""<div class="getwrap"><div class="gets">{cards}</div>
+<figure class="sample"><img src="{SAMPLE_IMG}" alt="Sample floor plan: a converted warehouse laid out for a 128-guest seated dinner with stage, dance floor, catering station, lounge and bar" loading="lazy" width="1100" height="712"><figcaption>Sample layout from a planner PDF: 128-guest seated dinner.</figcaption></figure></div>"""
+
+WHY_AI_HTML = """<div class="vs">
+<div><h3>Asking an AI chat assistant</h3><ul>
+<li>Suggests the venues that are written about most online</li>
+<li>Misses spaces that host events but don't market them</li>
+<li>Capacity and rules come from whatever pages it can read</li>
+<li>You still fill out every inquiry form yourself</li></ul></div>
+<div class="us"><h3>BestVenue.ai</h3><ul>
+<li>The popular venues <b>and</b> the niche, unexpected spaces that fit your event</li>
+<li>Researched venue by venue, including galleries, cafés, studios, courtyards and rooftops that don't advertise private events</li>
+<li>Matched on your guest count, layout, setup days and feel, with a match score for each venue</li>
+<li>Floor plans laid out for your guests, then a personal introduction to the person who books</li></ul></div></div>"""
+
+def why_ai(start_href, city=""):
+    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{WHY_AI_HTML}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
+
+STEPS_HTML = """<div class="steps">
+<div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>
+<div class="step"><i>2</i><h3>Get your matches</h3><p>A shortlist of venues with floor plans laid out for your guests, plus catering options where the venue offers them.</p></div>
+<div class="step"><i>3</i><h3>Meet the venues</h3><p>We personally introduce you to the right person at each venue you like, and stay on to help with changes.</p></div></div>"""
+
+
+import subprocess
+LAYOUT_DIR = os.environ.get("BV_LAYOUT_DIR", os.path.join(HERE, "..", "..", "layout_engine"))
+PHOTO_SLOT = """<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Photo placeholder"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1ff"/><stop offset="1" stop-color="#e3e7f1"/></linearGradient></defs><rect width="160" height="100" fill="url(#pg)"/><g transform="translate(68 36)" fill="none" stroke="#8b93b5" stroke-width="2"><rect x="0" y="6" width="24" height="18" rx="3"/><circle cx="12" cy="15" r="5"/><path d="M7 6l2-4h6l2 4"/></g><text x="80" y="76" text-anchor="middle" font-size="9" fill="#5b6584" font-family="sans-serif">{label}</text></svg>"""
+
+def photo(venue, i, label="Venue photo"):
+    ph = venue.get("photos", [])
+    if i < len(ph):
+        return f'<img src="{e(ph[i]["src"])}" alt="{e(ph[i].get("alt", venue["name"]))}" loading="lazy">'
+    return PHOTO_SLOT.format(label=e(label))
+
+def load_venues(city_slug):
+    vs = []
+    for f in sorted(glob.glob(os.path.join(HERE, "venues", city_slug, "*.json"))):
+        v = json.load(open(f))
+        if v.get("status") == "live" or (PREVIEW and v.get("status") == "example"): vs.append(v)
+    return vs
+
+def starter_layouts(v, outdir):
+    """Generate this venue's starter floor plans with the layout generator (same code as planner PDFs)."""
+    made = []
+    room = os.path.join(LAYOUT_DIR, v["room"])
+    for k, lead in enumerate(v.get("starter_layouts", [])):
+        lp = os.path.join("/tmp", f"bv_lead_{v['slug']}_{k}.json"); json.dump(lead, open(lp, "w"))
+        base = os.path.join(outdir, f"layout-{k+1}")
+        r = subprocess.run([sys.executable, os.path.join(LAYOUT_DIR, "engine3.py"), room, lp, base], capture_output=True, text=True, cwd=LAYOUT_DIR)
+        if r.returncode == 0 and os.path.exists(base + ".png"):
+            from PIL import Image
+            im = Image.open(base + ".png").convert("RGB"); im.thumbnail((1400, 1400)); im.save(base + ".jpg", quality=84, optimize=True); os.remove(base + ".png")
+            made.append((lead["title"], lead["guests"], f"layout-{k+1}.jpg", f"layout-{k+1}.pdf"))
+        else:
+            print("layout skipped:", v["slug"], lead["title"], (r.stdout + r.stderr).strip()[-160:])
+    return made
+
+def build():
+    shutil.rmtree(OUT, ignore_errors=True)
+    base = f"https://{SITE['domain']}/"
+    cities = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "cities", "*.json")))]
+    live = [c for c in cities if c.get("live")]
+    urls = [base]; org = {"@type": "Organization", "name": SITE["brand"], "url": base}
+    cpath = lambda c: f'{c["country"]["slug"]}/{c["state"]["slug"]}/{c["slug"]}/'
+
+    # ---------- homepage ----------
+    city_opts = "".join(f'<option value="{link("", cpath(c) + "start/")}">{e(c["name"])}, {e(c["state"]["name"])}</option>' for c in live)
+    cats = "".join(f'<a class="cat" href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{icon(k)}{e(n)}</a>' for n, k in CATS)
+    cityc = "".join(f'<a class="citycard" href="{link("", cpath(c))}"><div class="img">{art("city", c["name"] + " skyline illustration")}</div><div class="body"><span class="live">Live</span><h3 style="font-size:24px">{e(c["name"])}</h3><p class="sub" style="margin:6px 0 0">{e(c["lede"])}</p></div></a>' for c in live)
+    home_faq = FAQ_COMMON[:4]
+    body = f"""<main>
+<section class="hero"><div class="wrap"><div><h1>Find the right venue for your <em>next event</em>.</h1>
+<p class="lede">Tell us what you're planning. We match you with venues that fit, lay out your event in each one, share catering options where available, and personally introduce you to the right people. Free for planners.</p>
+{search_form("", city_opts)}
+<div class="popular">Popular: {''.join(f'<a href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{e(n)}</a>' for n, _ in CATS[:3])}</div></div>
+{cover_or_collage('')}</div></section>
+<section class="band" id="what"><div class="wrap"><h2>More than a list of venues</h2><p class="sub">Every match comes with everything you need to decide, and a direct line to the people who can say yes.</p>{gets_html()}</div></section>
+{why_ai(link('', 'us/florida/miami/start/'))}
+<section class="band alt"><div class="wrap"><h2>What are you planning?</h2><p class="sub">From a team dinner to a three-day activation.</p><div class="cats">{cats}</div></div></section>
+<section class="band alt" id="how"><div class="wrap"><h2>How it works</h2><p class="sub">Planning help that feels like a concierge, without the back-and-forth.</p>{STEPS_HTML}</div></section>
+<section class="band" id="cities"><div class="wrap"><h2>Cities</h2><p class="sub">More cities are on the way.</p>{cityc}</div></section>
+<section class="band venues" id="venues"><div class="wrap"><h2>Own or manage a space?</h2><p class="sub">Property owners, managers and business tenants with unique concepts (warehouses, galleries, cafés, studios, rooftops, gardens and event venues) partner with {e(SITE['brand'])} to meet planners who have already shared their dates, budget and vision. We offer flexible partnership options built around the events we bring you.</p><a class="btn green" href="{link('', 'partners/')}">List your space</a></div></section>
+<section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(home_faq)}</div></section>
+</main>
+<script>{{document.querySelectorAll('[data-type]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{type:a.dataset.type}}))}}catch(e){{}}}}))}}</script>"""
+    schema = {"@context": "https://schema.org", "@graph": [org, {"@type": "WebSite", "name": SITE["brand"], "url": base}, faq_schema(home_faq)]}
+    write("index.html", page(f"{SITE['brand']} | Find the right venue for your event", "Tell us about your event and get matched venues with floor plans laid out for your guests. Free for planners.", base, body, "", schema))
+
+    # ---------- hubs (noindex until 2+ live cities) ----------
+    by = {}
+    for c in live: by.setdefault((c["country"]["slug"], c["country"]["name"]), {}).setdefault((c["state"]["slug"], c["state"]["name"]), []).append(c)
+    def hub(path, root, title, h1, crumbs, cards, idx, trail):
+        url = base + path
+        body = f'<main><section class="hero" style="padding-bottom:24px"><div class="wrap" style="display:block"><div class="crumbs">{crumbs}</div><h1>{e(h1)}</h1></div></section><section class="band" style="padding-top:12px"><div class="wrap">{cards}</div></section></main>'
+        write(path + "index.html", page(title, h1 + ", matched to your event.", url, body, root, {"@context": "https://schema.org", "@graph": [crumbs_schema(trail)]}, "index,follow" if idx else "noindex,follow"))
+        if idx: urls.append(url)
+    for (cs, cn), states in by.items():
+        n = sum(len(v) for v in states.values())
+        cards = "".join(f'<a class="citycard" style="margin-bottom:16px" href="{link("../", cs + "/" + ss + "/")}"><div class="img">{art("city")}</div><div class="body"><h3 style="font-size:22px">{e(sn)}</h3><p class="sub" style="margin:0">{len(v)} cit{"y" if len(v)==1 else "ies"}</p></div></a>' for (ss, sn), v in states.items())
+        hub(f"{cs}/", "../", f"Event venues in the {cn} | {SITE['brand']}", f"Event venues in the {cn}", f'<a href="{link("../","")}">Home</a> / {e(cn)}', cards, n >= 2, [("Home", base), (cn, f"{base}{cs}/")])
+        for (ss, sn), cl in states.items():
+            cards = "".join(f'<a class="citycard" style="margin-bottom:16px" href="{link("../../", cpath(c))}"><div class="img">{art("city")}</div><div class="body"><span class="live">Live</span><h3 style="font-size:22px">{e(c["name"])}</h3><p class="sub" style="margin:0">{e(c["lede"])}</p></div></a>' for c in cl)
+            hub(f"{cs}/{ss}/", "../../", f"Event venues in {sn} | {SITE['brand']}", f"Event venues in {sn}", f'<a href="{link("../../","")}">Home</a> / <a href="{link("../../", cs + "/")}">{e(cn)}</a> / {e(sn)}', cards, len(cl) >= 2, [("Home", base), (cn, f"{base}{cs}/"), (sn, f"{base}{cs}/{ss}/")])
+
+    # ---------- city pages + quiz ----------
+    quiz_tpl = open(os.path.join(HERE, "templates", "quiz.html")).read()
+    for c in live:
+        cs, ss, path = c["country"]["slug"], c["state"]["slug"], cpath(c); url = base + path; root = "../../../"
+        start = link(root, path + "start/")
+        venues = load_venues(c["slug"])
+        vcards = "".join(f'<a class="vcard" href="{link(root, path + "venues/" + v["slug"] + "/")}"><div class="ph">{photo(v, 0)}</div><div class="body">{'<span class="badge">Template preview</span>' if v.get("status") == "example" else ""}<h3>{e(v["name"])}</h3><p>{e(v["neighborhood"])}</p><p>Up to {v["capacity"].get("seated", "–")} seated · {v["capacity"].get("standing", "–")} standing</p></div></a>' for v in venues)
+        venues_sec = f'<section class="band" id="venues-list"><div class="wrap"><h2>Venues in {e(c["name"])}</h2><p class="sub">A selection of spaces in our network. Tell us about your event and we\'ll match the ones that fit.</p><div class="vcards">{vcards}</div></div></section>' if venues else ""
+        hoods = "".join(f'<div class="tile"><div class="img">{art(HOOD_ART[i % len(HOOD_ART)], h["name"])}</div><div class="body"><h3>{e(h["name"])}</h3><p>{e(h["text"])}</p><span class="for"><b>Good for:</b> {e(h["good_for"])}</span></div></div>' for i, h in enumerate(c["neighborhoods"]))
+        cats = "".join(f'<a class="cat" href="{start}" data-type="{e(QUIZ_TYPES[n])}">{icon(k)}{e(n)}</a>' for n, k in CATS)
+        bands = "".join(f'<div class="bandrow"><b>{e(l)}</b><span>{e(d)}</span></div>' for l, d in BANDS)
+        faqs = FAQ_COMMON + [(f"Which areas of {c['name']} do you cover?", f"We match spaces across {', '.join(c['areas'][:-1])} and {c['areas'][-1]}.")]
+        body = f"""<main>
+<section class="hero"><div class="wrap"><div><div class="crumbs"><a href="{link(root, '')}">Home</a> / <a href="{link(root, cs + '/')}">{e(c['country']['name'])}</a> / <a href="{link(root, cs + '/' + ss + '/')}">{e(c['state']['name'])}</a> / {e(c['name'])}</div>
+<h1>{e(c['headline'])}</h1><p class="lede">{e(c['lede'])}</p>{search_form(start, "")}</div>{collage()}</div></section>
+<section class="band"><div class="wrap"><h2>What you get for your {e(c['name'])} event</h2><p class="sub">Every match comes with everything you need to decide, and a direct line to the people who can say yes.</p>{gets_html()}</div></section>
+{why_ai(start, c['name'])}
+<section class="band alt"><div class="wrap"><h2>What are you planning in {e(c['name'])}?</h2><p class="sub">Pick an event type to start.</p><div class="cats">{cats}</div></div></section>
+{venues_sec}
+<section class="band"><div class="wrap"><h2>Where to host an event in {e(c['name'])}</h2><p class="sub">Every area has its own character. Tell us which ones you like and we'll match within them.</p><div class="tiles">{hoods}</div></div></section>
+<section class="band alt" id="how"><div class="wrap"><h2>How it works</h2>{STEPS_HTML}</div></section>
+<section class="band alt"><div class="wrap" style="max-width:900px"><h2>What your budget gets you</h2><p class="sub">Total event budget: venue, catering, rentals and production together.</p><div class="bandrows">{bands}</div></div></section>
+<section class="band"><div class="wrap" style="max-width:900px"><h2>When to book in {e(c['name'])}</h2><p class="sub">{e(c['timing'])}</p><a class="btn" href="{start}">Find my venue</a></div></section>
+<section class="band alt"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs)}</div></section>
+</main>
+<script>{{document.querySelectorAll('[data-type]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{type:a.dataset.type}}))}}catch(e){{}}}}))}}</script>"""
+        trail = [("Home", base), (c["country"]["name"], f"{base}{cs}/"), (c["state"]["name"], f"{base}{cs}/{ss}/"), (c["name"], url)]
+        service = {"@type": "Service", "name": f"Event venue matching in {c['name']}", "serviceType": "Event venue matching", "provider": org,
+                   "areaServed": {"@type": "City", "name": c["name"], "containedInPlace": {"@type": "State", "name": c["state"]["name"]}}}
+        write(path + "index.html", page(f"Event Venues in {c['name']} | Matched to Your Event | {SITE['brand']}", c["meta_description"], url, body, root,
+              {"@context": "https://schema.org", "@graph": [crumbs_schema(trail), service, faq_schema(faqs)]}, mcta=start))
+        urls.append(url)
+
+        # ---------- venue pages ----------
+        for v in venues:
+            vpath = path + "venues/" + v["slug"] + "/"; vroot = "../../../../../"; vurl = base + vpath
+            outdir = os.path.join(OUT, vpath); os.makedirs(outdir, exist_ok=True)
+            plans = starter_layouts(v, outdir)
+            vstart = link(vroot, path + "start/")
+            gal = "".join(f"<div>{photo(v, k, 'Venue photo' if k else 'Cover photo')}</div>" for k in range(5))
+            facts = f'<div class="facts"><div class="fact"><b>{v["capacity"].get("seated","–")}</b><span>seated (venue-stated)</span></div><div class="fact"><b>{v["capacity"].get("standing","–")}</b><span>standing</span></div><div class="fact"><b>{v["sqft"]:,}</b><span>sq ft</span></div></div>'
+            areas = "".join(f'<span class="{"on" if a == v["neighborhood"] else ""}">{e(a)}</span>' for a in c["areas"])
+            hood = next((h for h in c["neighborhoods"] if h["name"] == v["neighborhood"]), None)
+            plan_html = "".join(f'<figure class="plan"><img src="{e(img)}" alt="Starter floor plan: {e(t)} for {g} guests at {e(v["name"])}" loading="lazy"><figcaption class="cap"><b>{e(t)} · {g} guests</b><a href="{e(pdf)}">Download PDF</a></figcaption></figure>' for t, g, img, pdf in plans)
+            banner = '<p class="badge">Template preview: example content, not a real venue</p>' if v.get("status") == "example" else ""
+            body = f"""<main><div class="wrap" style="padding-top:22px">
+<div class="crumbs"><a href="{link(vroot, '')}">Home</a> / <a href="{link(vroot, path)}">{e(c['name'])}</a> / {e(v['name'])}</div>{banner}
+<div class="gallery">{gal}</div>
+<div class="vhead"><div><h1 style="font-size:clamp(28px,4vw,42px);margin:0">{e(v['name'])}</h1><p class="sub" style="margin:6px 0 0">{e(v['neighborhood'])}, {e(c['name'])}</p></div></div>
+<div class="vlayout"><div>
+<p class="lede" style="max-width:none">{e(v['description'])}</p>{facts}
+<h3 style="margin-top:22px">What's included</h3><ul class="amen">{''.join(f'<li>{e(a)}</li>' for a in v['amenities'])}</ul>
+<h3 style="margin-top:22px">Catering</h3><p class="sub" style="margin:4px 0 0">{e(v['catering'])}</p>
+<h2 style="margin-top:42px">Starter floor plans</h2><p class="sub">Generated from this venue's floor plan. Your version is laid out for your exact guest count and setup.</p>
+<div class="plans">{plan_html}</div>
+<h2 style="margin-top:42px">Location</h2>
+<div class="loc"><b>{e(v['neighborhood'])}</b><p class="sub" style="margin:6px 0 0">{e(hood['text'] if hood else '')} The exact address is shared when we introduce you to the venue.</p><div class="areas">{areas}</div></div>
+</div>
+<aside class="book"><h3 style="font-size:20px">Interested in this space?</h3><p class="sub" style="margin:6px 0 16px">Tell us about your event. We'll lay it out in this venue and introduce you to the right person here.</p>
+<a class="btn" href="{vstart}" data-venue="{e(v['name'])}">Check fit for my event</a><p class="note" style="font-size:13px;color:var(--muted);margin-top:10px">Free for planners.</p></aside>
+</div></div>
+<section class="band"></section></main>
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+            vschema = {"@context": "https://schema.org", "@graph": [crumbs_schema([("Home", base), (c["name"], url), (v["name"], vurl)]),
+                       {"@type": "EventVenue", "name": v["name"], "description": v["description"], "maximumAttendeeCapacity": v["capacity"].get("standing"),
+                        "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"}}]}
+            live_v = v.get("status") == "live"
+            write(vpath + "index.html", page(f"{v['name']} | Event Venue in {v['neighborhood']}, {c['name']} | {SITE['brand']}", v["description"][:155], vurl, body, vroot, vschema,
+                  "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
+            if live_v: urls.append(vurl)
+        cfg = {"name": c["name"], "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
+        write(path + "start/index.html", quiz_tpl.replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
+
+
+    # ---------- venue partner onboarding ----------
+    areas_all = sorted({a for c in live for a in c["areas"]})
+    ob = open(os.path.join(HERE, "templates", "onboard.html")).read()
+    ob = ob.replace("{{CANONICAL}}", base + "partners/").replace("{{HOME}}", link("../", "")).replace("{{AREAS}}", json.dumps(areas_all, ensure_ascii=False)).replace("{{CITIES}}", e(", ".join(c["name"] for c in live))).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";")
+    write("partners/index.html", ob); urls.append(base + "partners/")
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n")
+    print("built", OUT, "| sitemap pages:", len(urls))
+
+build()

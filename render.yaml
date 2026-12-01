@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: bestvenue-site
+    runtime: static
+    buildCommand: echo "prebuilt site in public/"
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+    domains:
+      - bestvenue.ai
+      - www.bestvenue.ai
