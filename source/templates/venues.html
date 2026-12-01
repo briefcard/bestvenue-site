@@ -1,45 +1,226 @@
 <main class="vp">
 <style>
-.vp{min-height:60vh;padding:10px 0 60px}
-.vp #app{max-width:1000px;margin:0 auto}
-.vp #app > div{margin-top:24px !important}
-.vp .vload{max-width:520px;margin:14vh auto;padding:0 20px;color:#6b7280;display:flex;gap:10px;align-items:center}
+.vp{background:#f1f2f4;min-height:70vh;padding:0 0 90px;--ink:#0f1b3d;--mut:#616a7d;--line:#e3e5ea;--acc:#3730a3;--ok:#047857;--warn:#b45309;--bad:#b91c1c}
+.vp .shell{max-width:1040px;margin:0 auto;padding:20px 16px;display:grid;grid-template-columns:210px 1fr;gap:22px}
+.vp .side{position:sticky;top:84px;align-self:start}
+.vp .side .vn{font-weight:700;font-size:15px;margin:2px 10px 12px;line-height:1.3}
+.vp .side button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
+.vp .side button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,27,61,.08)}
+.vp .side button i,.vp .tabs button i{font-style:normal;margin-left:auto;font-size:12px;background:#fde68a;color:#92400e;border-radius:999px;padding:0 7px}
+.vp h1{font-size:22px;margin:4px 0 16px}
+.vp .card{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(15,27,61,.06),0 0 0 1px var(--line);padding:16px 18px;margin:0 0 14px}
+.vp .card h2{font-size:15px;margin:0 0 10px}
+.vp .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+.vp .tile{background:#fff;border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:14px 16px}
+.vp .tile span{display:block;color:var(--mut);font-size:13px}.vp .tile b{display:block;font-size:22px;margin-top:2px}
+.vp .ban{border-radius:12px;padding:13px 16px;margin:0 0 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.vp .ban.warn{background:#fff7e6;box-shadow:0 0 0 1px #fcd9a0}.vp .ban.bad{background:#fdecec;box-shadow:0 0 0 1px #f5c2c2}.vp .ban.info{background:#eef2ff;box-shadow:0 0 0 1px #c7d2fe}
+.vp .btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:9px;border:0;background:var(--ink);color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
+.vp .btn.sec{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}.vp .btn.full{width:100%}
+.vp .btn[disabled]{opacity:.55;cursor:wait}
+.vp .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.vp .row:first-of-type{border-top:0}.vp .row .t{flex:1;min-width:0}.vp .row .t b{display:block;font-size:15px}.vp .row .t span{color:var(--mut);font-size:13px}
+.vp .row .chev{color:#9aa1b0}
+.vp .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eceef2;color:#3f4657;white-space:nowrap}
+.vp .pill.Open{background:#fff1d6;color:#8a5300}.vp .pill.Active,.vp .pill.Quote{background:#e0e7ff;color:#3730a3}.vp .pill.Won{background:#d1fae5;color:#065f46}.vp .pill.Lost{background:#eceef2;color:#6b7280}
+.vp .pill.lock{background:#f3f4f6;color:#6b7280}
+.vp .due{color:var(--warn);font-size:13px;font-weight:600}
+.vp .empty{color:var(--mut);text-align:center;padding:26px 0}
+.vp .kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:14px}.vp .kv span{color:var(--mut)}
+.vp label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.vp input,.vp select,.vp textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #cfd3dc;border-radius:9px;background:#fff;color:var(--ink)}
+.vp .seg{display:flex;flex-wrap:wrap;gap:8px}.vp .seg button{flex:1 1 auto;padding:9px 12px;border-radius:9px;border:1px solid #cfd3dc;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.vp .seg button.on{border-color:var(--acc);background:#eef2ff;color:var(--acc);font-weight:600}
+.vp .back{background:none;border:0;font:inherit;color:var(--acc);font-weight:600;cursor:pointer;padding:0;margin:0 0 10px}
+.vp .line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.vp .line:first-of-type{border-top:0}
+.vp .mut{color:var(--mut);font-size:13px}
+.vp .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:#0f1b3d;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;z-index:60;max-width:90vw}
+.vp .toast.on{opacity:1;transform:translateX(-50%)}
+.vp .tabs{display:none}
+.vp .simple{max-width:520px;margin:0 auto;padding:30px 20px}
+.vp .vload{max-width:520px;margin:14vh auto;padding:0 20px;color:var(--mut);display:flex;gap:10px;align-items:center}
 .vp .vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:#3730a3;border-radius:50%;animation:vspin 1s linear infinite}
 @keyframes vspin{to{transform:rotate(360deg)}}
-.vp button[disabled]{opacity:.6;cursor:wait}
+@media(max-width:760px){
+ .vp .shell{grid-template-columns:1fr;padding:14px 12px}.vp .side{display:none}
+ .vp .tiles{grid-template-columns:1fr 1fr}
+ .vp .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .vp .tabs button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+ .vp .tabs button svg{width:22px;height:22px}.vp .tabs button.on{color:var(--acc);font-weight:600}
+ .vp .tabs button i{position:absolute;top:0;left:55%;margin:0}
+ .vp .kv{grid-template-columns:1fr}.vp .kv span{margin-top:6px}
+}
 </style>
 <div id="app"><div class="vload"><i></i>Loading…</div></div>
+<div class="toast" id="toast"></div>
 </main>
 <script>
 {
 const API = "{{API}}", app = document.getElementById("app");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const day = d => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const when = d => d ? new Date(d).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const ICON = {
+ home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ leads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+ money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+ account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>' };
+let AUTH = null, D = null, TAB = "home", OPEN = null, busy = false;
+
+function hashParams(){ const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); const s = new URLSearchParams(location.search).get("session_id"); if (s) o.session_id = s; return o; }
+async function call(params){ const r = await fetch(API + "?" + new URLSearchParams(params).toString()); return r.json(); }
+function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); }
 const loading = t => app.innerHTML = `<div class="vload"><i></i>${t || "Loading…"}</div>`;
-const fail = m => app.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:0 20px"><h1 style="font-size:24px">We couldn't open this page</h1><p style="color:#6b7280">${m}</p><p><a href="#a=login">Get a new login link</a></p></div>`;
-function hashParams(){ const h = new URLSearchParams(location.hash.slice(1)); const o = Object.fromEntries(h); const s = new URLSearchParams(location.search).get("session_id"); if (s) o.session_id = s; return o; }
-async function call(kind, r, params){
-  const q = new URLSearchParams(Object.assign({}, params, { a: kind, r }));
-  const res = await fetch(API + "?" + q.toString());
-  return res.json();
-}
-function show(res){
-  if (!res.ok) return fail(res.error || "Please try again.");
-  if (res.redirect) { location.href = res.redirect; return; }
-  app.innerHTML = res.html; window.scrollTo(0, 0);
-}
-async function route(){
-  if (!API) return fail("Preview mode: the backend isn't connected in this build.");
-  const p = hashParams(), r = p.a || "login"; delete p.a;
+const fail = m => app.innerHTML = `<div class="simple"><h1>We couldn't open this page</h1><p class="mut">${esc(m)}</p><p><a class="btn" href="#a=login">Get a new login link</a></p></div>`;
+
+/* ---------- simple pages (login, claim, survey, unsubscribe): rendered by the backend ---------- */
+async function simple(r, p){
   loading();
-  try { show(await call("api_v_page", r, p)); } catch (e) { fail("We couldn't reach the server. Please refresh."); }
+  try { const res = await call(Object.assign({}, p, { a: "api_v_page", r }));
+    if (!res.ok) return fail(res.error || "Please try again.");
+    if (res.redirect) { location.href = res.redirect; return; }
+    app.innerHTML = `<div class="simple"><div class="card">${res.html}</div></div>`; scrollTo(0, 0);
+  } catch (e) { fail("We couldn't reach the server. Please refresh."); }
 }
 app.addEventListener("submit", async e => {
-  e.preventDefault();
-  const f = e.target, fd = new FormData(f), params = {};
-  fd.forEach((v, k) => { params[k] = v; });
-  const r = params.a; delete params.a;
-  const btn = f.querySelector("button"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
-  try { show(await call("api_v_form", r, params)); } catch (err) { if (btn) { btn.disabled = false; btn.textContent = "Try again"; } }
+  if (!e.target.closest(".simple")) return;
+  e.preventDefault(); const f = e.target, params = {}; new FormData(f).forEach((v, k) => params[k] = v);
+  const r = params.a; delete params.a; const b = f.querySelector("button"); if (b) { b.disabled = true; b.textContent = "Saving…"; }
+  try { const res = await call(Object.assign(params, { a: "api_v_form", r }));
+    if (res.redirect) { location.href = res.redirect; return; }
+    if (!res.ok) { toast(res.error || "Please try again."); if (b) b.disabled = false; return; }
+    if (res.auth) { location.hash = "a=portal&p=" + encodeURIComponent(res.auth.p) + "&v=" + encodeURIComponent(res.auth.v) + "&t=" + encodeURIComponent(res.auth.t); return; }
+    app.innerHTML = `<div class="simple"><div class="card">${res.html}</div></div>`; scrollTo(0, 0);
+  } catch (err) { toast("Couldn't reach the server."); if (b) b.disabled = false; }
 });
+
+/* ---------- the portal ---------- */
+async function portal(p, msg){
+  AUTH = { p: p.p, v: p.v, t: p.t }; loading();
+  try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); }
+  catch (e) { return fail("We couldn't reach the server. Please refresh."); }
+  if (!D.ok) return D.auth === false ? simple("login", { expired: 1 }) : fail(D.error);
+  draw(); if (msg) toast(msg);
+}
+async function act(r, fields){
+  if (busy) return; busy = true; document.querySelectorAll(".vp .btn").forEach(b => b.disabled = true);
+  try { const res = await call(Object.assign({ a: "api_v_do", r }, AUTH, fields));
+    if (res.redirect) { location.href = res.redirect; return; }
+    if (!res.ok) { toast(res.error || "Please try again."); }
+    else { D = res; if (OPEN && !D.leads.some(l => l.opp_id === OPEN)) OPEN = null; toast(res.msg || "Saved."); }
+  } catch (e) { toast("Couldn't reach the server."); }
+  busy = false; draw();
+}
+const openCount = () => D.leads.filter(l => l.status === "Open" && !l.locked).length + D.leads.filter(l => l.needs_booking).length;
+function nav(){
+  const items = [["home","Home"],["leads","Leads"],["money","Money"],["account","Account"]], n = openCount();
+  const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "account" && (!D.venue.agreement || !D.venue.payment) ? `<i>!</i>` : "";
+  return { side: `<nav class="side"><div class="vn">${esc(D.venue.name)}</div>${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${l}${badge(k)}</button>`).join("")}</nav>`,
+           tabs: `<nav class="tabs">${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>` };
+}
+function leadRow(l){
+  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${esc(l.month)} · details locked</span></div><span class="pill lock">Locked</span><span class="chev">›</span></div>`;
+  const sub = l.needs_booking ? `<span class="due">Add the booking amounts</span>` : l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : `<span>${esc(l.name || "")}${l.company ? " · " + esc(l.company) : ""} · ${esc(l.date || l.month)}</span>`;
+  return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
+}
+function banners(){
+  const b = [], locked = D.leads.filter(l => l.locked).length;
+  if (/paused|ranked|hidden/i.test(D.venue.health)) b.push(`<div class="ban bad"><div><b>Your listing is ${esc(D.venue.health)}.</b><div class="mut">Update the leads waiting on you to lift it.</div></div><button class="btn sec" data-tab="leads">Review leads</button></div>`);
+  if (locked) b.push(`<div class="ban warn"><div><b>${locked} lead${locked === 1 ? " is" : "s are"} locked.</b><div class="mut">Accept the partner terms and add a payment method to see ${locked === 1 ? "it" : "them"}.</div></div><button class="btn" data-tab="account">Unlock</button></div>`);
+  return b.join("");
+}
+function vHome(){
+  const m = D.metrics, todo = D.leads.filter(l => !l.locked && (l.status === "Open" || l.needs_booking));
+  return `<h1>Home</h1>${banners()}
+  <div class="tiles"><div class="tile"><span>Waiting on you</span><b>${todo.length}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div>
+  <div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div></div>
+  <div class="card"><h2>Waiting on you</h2>${todo.length ? todo.map(leadRow).join("") : `<div class="empty">You're all caught up.</div>`}</div>
+  <div class="card"><h2>Planner rating</h2>${D.venue.rating ? `<b style="font-size:20px">${esc(D.venue.rating)} ★</b> <span class="mut">from ${esc(D.venue.ratings)} planner${D.venue.ratings == 1 ? "" : "s"}</span>` : `<span class="mut">No ratings yet. Planners rate you after their event.</span>`}</div>`;
+}
+function vLeads(){
+  if (OPEN) return vLead(D.leads.find(l => l.opp_id === OPEN));
+  const groups = [["Needs a response", l => !l.locked && (l.status === "Open" || l.needs_booking)], ["In progress", l => !l.locked && /Active|Quote/.test(l.status) && !l.needs_booking], ["Locked", l => l.locked], ["Closed", l => !l.locked && /Won|Lost/.test(l.status) && !l.needs_booking]];
+  const body = groups.map(([t, fn]) => { const xs = D.leads.filter(fn); return xs.length ? `<div class="card"><h2>${t} <span class="mut">${xs.length}</span></h2>${xs.map(leadRow).join("")}</div>` : ""; }).join("");
+  return `<h1>Leads</h1>${banners()}${body || `<div class="card"><div class="empty">No leads yet. We'll email you the moment a planner asks to connect.</div></div>`}`;
+}
+function vLead(l){
+  if (!l) { OPEN = null; return vLeads(); }
+  const head = `<button class="back" data-back>‹ All leads</button><h1>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</h1>`;
+  if (l.locked) return head + `<div class="card"><p style="margin:0 0 6px"><b>${esc(l.month)}</b> · ${esc(l.score)}% match</p><p class="mut">Accept the partner terms and add a payment method to see this planner's details and reply.</p><button class="btn" data-tab="account">Unlock leads</button></div>`;
+  const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
+   <div id="lostbox" style="display:none"><label class="f">Why was it lost?</label><select id="reason"><option value="">Choose a reason</option>${D.lost_reasons.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>
+   <p style="margin:14px 0 0"><button class="btn" data-save="${esc(l.opp_id)}">Save</button></p></div>`;
+  const booking = l.needs_booking ? `<div class="card"><h2>Booking amounts</h2><p class="mut" style="margin:0 0 4px">Add everything on the contract, including food and drink.</p>
+   <label class="f">Contract total ($)</label><input id="total" type="number" inputmode="decimal" step="0.01">
+   <label class="f">Deposit ($)</label><input id="deposit" type="number" inputmode="decimal" step="0.01"><label class="f">Deposit date</label><input id="deposit_date" type="date">
+   <label class="f">Other payments, one per line (date, amount)</label><textarea id="schedule" rows="3" placeholder="2027-03-01, 8000"></textarea>
+   <p style="margin:14px 0 0"><button class="btn" data-won="${esc(l.opp_id)}">Save booking</button></p></div>` : "";
+  return head + `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px"><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span>${l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : ""}</div>
+   <div class="kv"><span>Planner</span><div><b>${esc(l.name)}</b>${l.company ? "<br>" + esc(l.company) : ""}</div>
+   <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
+   <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
+   <span>Match</span><div><b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}</div>${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
+   ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${statusCard}`;
+}
+function vMoney(){
+  const m = D.metrics, t = D.terms;
+  const months = m.by_month.length ? m.by_month.map(([k, v]) => `<div class="line"><span>${esc(new Date(k + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" }))}</span><b>${money(v)}</b></div>`).join("") : `<div class="empty">Nothing scheduled yet.</div>`;
+  const st = D.statements.map(s => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h2 style="margin:0">${esc(new Date(s.period + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" }))}</h2><span class="pill ${s.status === "paid" ? "Won" : s.status === "failed" ? "Open" : ""}">${esc(s.status)}</span></div>
+    <p class="mut" style="margin:4px 0 10px">Total ${money(s.total)} · due ${esc(day(s.due))}${s.editable ? ` · check by ${esc(day(s.confirm_by))}` : ""}</p>
+    ${s.lines.map(x => `<div class="line"><span>${esc(x.booking)} · ${esc(x.kind)}<br><span class="mut">${esc(day(x.due))}</span></span>${s.editable ? `<span style="display:flex;gap:6px;align-items:center"><input style="width:110px" type="number" step="0.01" value="${esc(x.amount)}" data-amt="${esc(x.id)}"><button class="btn sec" data-stmt="${esc(x.id)}">Update</button></span>` : `<b>${money(x.amount)}</b>`}</div>`).join("")}
+    <p class="mut" style="margin:10px 0 0">Commission ${money(s.subtotal)}${s.card_fee ? " + card fee " + money(s.card_fee) : ""}.${s.editable ? " Payments you don't change by the date above are taken as received." : ""}</p></div>`).join("");
+  return `<h1>Money</h1><div class="tiles"><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div><div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Lost value</span><b>${money(m.lost)}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div></div>
+   <div class="card"><h2>Estimated commission by month</h2>${months}<p class="mut" style="margin:10px 0 0">${t.pct}% of each payment you collect on a BestVenue.ai booking. Billed on the 1st for the month before, due in 30 days.</p></div>
+   <h2 style="font-size:16px;margin:20px 0 10px">Statements</h2>${st || `<div class="card"><div class="empty">No statements yet.</div></div>`}`;
+}
+function vAccount(){
+  const t = D.terms, v = D.venue;
+  const agree = v.agreement ? `<p style="margin:0"><span class="pill Won">Accepted</span> <span class="mut">Partner agreement ${esc(t.version)}</span></p>` :
+   `<p style="margin:0 0 6px">${t.pct}% of every payment you collect on a booking that came through BestVenue.ai, including food and drink and any deposit you keep. Statement on the 1st, due in 30 days, charged to your payment method on file.</p>
+    ${t.url ? `<p><a href="${esc(t.url)}" target="_blank" rel="noopener">Read the full partner agreement</a></p>` : ""}
+    <label class="f">Your full name</label><input id="signer"><label class="f">Title</label><input id="title">
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px"><input type="checkbox" id="ok" style="width:auto;margin-top:3px"> I accept the BestVenue.ai partner agreement (${esc(t.version)}) on behalf of ${esc(v.name)}.</label>
+    <button class="btn" data-agree>Accept terms</button>`;
+  const pay = v.payment ? `<p style="margin:0"><b>${esc(v.payment)}</b></p><p class="mut">To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
+    `<p class="mut" style="margin:0 0 12px">Bank account (ACH): no fee. Credit card: ${t.card_fee}% card fee added to each charge. Debit card: no fee.</p><button class="btn" data-pay>Add bank account or card</button>`;
+  return `<h1>Account</h1><div class="card"><h2>Partner terms</h2>${agree}</div><div class="card"><h2>Payment method</h2>${pay}</div>
+   <div class="card"><h2>Booking proof</h2><p class="mut" style="margin:0">BCC <b>${esc(t.proof_email)}</b> on the invoice or contract you send a planner, and we'll match it to the booking for you.</p></div>`;
+}
+function draw(){
+  const n = nav(), view = { home: vHome, leads: vLeads, money: vMoney, account: vAccount }[TAB]();
+  app.innerHTML = `<div class="shell">${n.side}<div>${view}</div></div>${n.tabs}`;
+  const seg = document.getElementById("seg");
+  if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("lostbox").style.display = b.dataset.st === "Lost" ? "" : "none"; });
+}
+app.addEventListener("click", e => {
+  if (!D || e.target.closest(".simple")) return;
+  const t = e.target.closest("[data-tab],[data-lead],[data-back],[data-save],[data-won],[data-agree],[data-pay],[data-stmt]"); if (!t) return;
+  if (t.dataset.tab) { TAB = t.dataset.tab; OPEN = null; draw(); scrollTo(0, 0); }
+  else if (t.dataset.lead) { TAB = "leads"; OPEN = t.dataset.lead; draw(); scrollTo(0, 0); }
+  else if ("back" in t.dataset) { OPEN = null; draw(); }
+  else if (t.dataset.save) { const st = document.querySelector("#seg .on")?.dataset.st, reason = document.getElementById("reason")?.value || "";
+    if (st === "Lost" && !reason) return toast("Pick a reason so we can learn from it.");
+    act("status", { m: t.dataset.save, status: st, reason }); }
+  else if (t.dataset.won) { const g = id => document.getElementById(id).value; if (!+g("total")) return toast("Add the contract total.");
+    act("won", { m: t.dataset.won, total: g("total"), deposit: g("deposit"), deposit_date: g("deposit_date"), schedule: g("schedule") }); }
+  else if ("agree" in t.dataset) { const s = document.getElementById("signer").value.trim(); if (!s || !document.getElementById("ok").checked) return toast("Type your name and tick the box.");
+    act("agree", { signer: s, title: document.getElementById("title").value.trim(), ok: "yes" }); }
+  else if ("pay" in t.dataset) { if (!D.terms.stripe) return toast("Online payment setup isn't switched on yet. We'll email you when it is."); act("paymethod", {}); }
+  else if (t.dataset.stmt) { act("stmt", { m: t.dataset.stmt, amount: document.querySelector(`[data-amt="${t.dataset.stmt}"]`).value }); }
+});
+
+function route(){
+  if (!API) return fail("Preview mode: the backend isn't connected in this build.");
+  const p = hashParams(), r = p.a || "login"; delete p.a;
+  if (r === "portal") return portal(p);
+  if (r === "pmdone") { loading("Confirming your payment method…"); return call(Object.assign({ a: "api_v_page", r: "pmdone" }, p)).then(res => {
+      const a = res.ok && res.auth;
+      if (a) { history.replaceState(null, "", location.pathname + "#a=portal&p=" + encodeURIComponent(a.p) + "&v=" + encodeURIComponent(a.v) + "&t=" + encodeURIComponent(a.t)); return portal(a, "Payment method saved."); }
+      fail("We couldn't confirm the payment method. Please try again from your portal."); }).catch(() => fail("We couldn't reach the server.")); }
+  return simple(r, p);
+}
 addEventListener("hashchange", route);
 route();
 }
