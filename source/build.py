@@ -235,6 +235,12 @@ ICONS = {
 }
 CATS = [("Corporate events", "Corporate"), ("Holiday & company parties", "Party"), ("Launches & activations", "Launch"),
         ("Conferences & offsites", "Conference"), ("Gallery & pop-ups", "Gallery"), ("Private celebrations", "Private")]
+US_STATES = {"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"}
+def city_label(c):
+    """Miami, FL · the one way a city is written in data, search and admin."""
+    st = c["state"].get("abbr") or US_STATES.get(c["state"]["name"], c["state"]["name"])
+    return f'{c["name"]}, {st}'
+
 QUIZ_TYPES = {"Corporate events": "Corporate event", "Holiday & company parties": "Company or holiday party", "Launches & activations": "Product launch or brand activation",
               "Conferences & offsites": "Conference, meeting or offsite", "Gallery & pop-ups": "Gallery, pop-up or exhibition", "Private celebrations": "Private celebration"}
 
@@ -559,7 +565,7 @@ def build():
             write(vpath + "index.html", page(f"{v['name']} | Event Venue in {v['neighborhood']}, {c['name']} | {SITE['brand']}", v["description"][:155], vurl, body, vroot, vschema,
                   "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
             if live_v: urls.append(vurl)
-        cfg = {"name": c["name"], "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
+        cfg = {"name": c["name"], "label": city_label(c), "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
         write(path + "start/index.html", quiz_tpl.replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
 
 
@@ -570,7 +576,7 @@ def build():
     write("partners/index.html", ob); urls.append(base + "partners/")
 
     # ---------- venue partner pages: login, portal, claim, survey (signed links; never indexed) ----------
-    vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{CITIES}}", json.dumps([c["name"] for c in live]))
+    vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{CITIES}}", json.dumps([city_label(c) for c in live]))
     write("venues/index.html", vp)
 
     # ---------- team admin (sign-in by emailed link; never indexed) ----------

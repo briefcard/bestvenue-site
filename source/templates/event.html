@@ -54,7 +54,7 @@ function card(v) {
   const act = !v.contacted ? `<label class="pick"><input type="checkbox" data-pick="${esc(v.id)}" ${picked.has(v.id) ? "checked" : ""}> Contact this venue for me</label>` :
     /Open|Active|Quote Sent/.test(v.stage) ? `<button class="lnk" data-stop="${esc(v.id)}">Don't contact this one</button>` : "";
   return `<div class="vc">${gal}<div class="bd"><div class="top"><h2>${esc(v.name)}</h2>${v.score ? `<span class="score">${esc(v.score)}% match</span>` : ""}</div>
-    <p class="area">${esc([v.area, v.city].filter(Boolean).join(", "))}</p>${v.reason ? `<p class="why"><b>Why it fits:</b> ${esc(v.reason)}</p>` : ""}
+    <p class="area">${esc([v.area, v.city].filter(Boolean).join(" · "))}</p>${v.reason ? `<p class="why"><b>Why it fits:</b> ${esc(v.reason)}</p>` : ""}
     ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
     <div class="row">${pill(v)}${(v.floorplans || []).length ? `<button class="lnk" data-fp="${esc(v.floorplans[0].url)}">View floor plan</button>` : ""}${act}</div>
     ${credits ? `<p class="credit">Photos: ${esc(credits)}</p>` : ""}</div></div>`;

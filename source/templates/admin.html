@@ -521,9 +521,10 @@ document.addEventListener("click", e => { if(!e.target.closest(".search,#sbtn"))
 
 let TOKEN = null, timer = null;
 /* city filter: every lead and venue belongs to one city; blank = the launch city */
-const RAW = {}, DEF_CITY = "Miami";
+const RAW = {}, DEF_CITY = "Miami, FL";
+const canonCity = c => { c = String(c || "").trim().replace(/\s*,\s*/g, ", "); if (!c) return DEF_CITY; if (!/,/.test(c) && DEF_CITY.toLowerCase().startsWith(c.toLowerCase() + ",")) return DEF_CITY; return c; };
 let CITY = (() => { try { return localStorage.getItem("bv_admin_city") || ""; } catch (e) { return ""; } })();
-const cityOf = o => String(o.city || o.City || DEF_CITY).trim();
+const cityOf = o => canonCity(o.city || o.City);
 function applyCity(){
  const cities = [...new Set([...(RAW.leads || []), ...(RAW.props || []), ...(RAW.prospects || [])].map(cityOf))].sort();
  const sel = $("cityf"); sel.style.display = cities.length > 1 ? "" : "none";

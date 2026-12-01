@@ -67,7 +67,7 @@ nav.tabs{display:none}
 {
 const API = "{{API}}", CITIES = {{CITIES}}, app = document.getElementById("app");
 const citySelect = (id, sel) => `<select id="${id}" style="margin:0 0 10px">${CITIES.length > 1 ? `<option value="">Choose a city</option>` : ""}${CITIES.map(c => `<option ${c === sel || CITIES.length === 1 ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
-const where = x => [x.area, x.city].filter(Boolean).join(", ");
+const where = x => [x.area, x.city].filter(Boolean).join(" · ");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: (+n || 0) % 1 ? 2 : 0 });
 const day = d => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
