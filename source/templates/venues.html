@@ -41,10 +41,13 @@ input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;b
 .line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}.line:first-of-type{border-top:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--top);color:#fff;padding:11px 18px;border-radius:10px;opacity:0;transition:.3s;z-index:60;max-width:90vw}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.mswitch{display:none}
+@media(max-width:760px){.mswitch{display:block}.mswitch select{margin:0 0 12px}}
+.ban.info{background:#eef0fb}
 nav.tabs{display:none}
 .login{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fc}
 .login form,.login .lcard{background:#fff;border:1px solid #e3e7f1;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,27,61,.1)}
-.lt{margin:0 0 4px;font-weight:800;font-size:20px}.lt span{color:#4f46e5}
+.lcard form{border:0;box-shadow:none;padding:0;max-width:none;background:none}.lt{margin:0 0 4px;font-weight:800;font-size:20px}.lt span{color:#4f46e5}
 .simple{max-width:560px;margin:0 auto;padding:28px 16px}
 .vload{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--mut);min-height:50vh}
 .vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
@@ -64,96 +67,168 @@ nav.tabs{display:none}
 {
 const API = "{{API}}", app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const money = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: (+n || 0) % 1 ? 2 : 0 });
 const day = d => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
 const when = d => d ? new Date(d).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const mon = k => new Date(k + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" });
 const ICON = {
  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
  leads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
  account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>' };
-let AUTH = null, D = null, TAB = "home", OPEN = null, busy = false;
-
+let AUTH = null, D = null, TAB = "home", OPEN = null, VEN = "all", busy = false;
+const saveAuth = a => { AUTH = a; try { a ? localStorage.setItem("bv_vauth", JSON.stringify(a)) : localStorage.removeItem("bv_vauth"); } catch (e) {} };
+const storedAuth = () => { try { const a = JSON.parse(localStorage.getItem("bv_vauth") || "null"); return a && +a.v > Date.now() ? a : null; } catch (e) { return null; } };
 function hashParams(){ const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); const s = new URLSearchParams(location.search).get("session_id"); if (s) o.session_id = s; return o; }
 async function call(params){ const r = await fetch(API + "?" + new URLSearchParams(params).toString()); return r.json(); }
-function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); }
+function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3400); }
 const loading = t => app.innerHTML = `<div class="vload"><i></i>${t || "Loading…"}</div>`;
-const fail = m => app.innerHTML = `<div class="login"><div class="lcard"><p class="lt">BestVenue<span>.ai</span> partners</p><p style="margin:0 0 6px;font-weight:600">We couldn't open this page</p><p class="mut">${esc(m)}</p><a class="btn" href="#a=login">Get a new sign-in link</a></div></div>`;
+const card = inner => `<div class="login"><div class="lcard" style="max-width:460px">${inner}</div></div>`;
+const brand = `<p class="lt">BestVenue<span>.ai</span> partners</p>`;
+const fail = m => app.innerHTML = card(`${brand}<p style="margin:0 0 6px;font-weight:600">We couldn't open this page</p><p class="mut">${esc(m)}</p><a class="btn" href="#a=login">Get a new sign-in link</a>`);
+function topbar(show){ document.getElementById("out").style.display = show ? "" : "none"; if (!show) document.getElementById("vname").textContent = ""; }
 
-/* ---------- simple pages (login, claim, survey, unsubscribe): rendered by the backend ---------- */
+/* ---------- sign in ---------- */
+function login(msg){
+  D = null; topbar(false);
+  app.innerHTML = `<div class="login"><form id="lf">${brand}<p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>
+   <input id="le" type="email" required placeholder="you@yourvenue.com" autocomplete="email"><button class="btn full" style="margin-top:12px">Email me a link</button>
+   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">New to BestVenue.ai? <a href="/partners/">List your space</a></p></form></div>`;
+  document.getElementById("lf").addEventListener("submit", async e => { e.preventDefault(); const m = document.getElementById("lm"); m.textContent = "Sending…";
+    try { const r = await call({ a: "api_v_login", email: document.getElementById("le").value.trim() }); m.textContent = r.msg || "If that email is on file, a sign-in link is on its way."; }
+    catch (err) { m.textContent = "Couldn't reach the server. Try again."; } });
+}
+
+/* ---------- claim a venue ---------- */
+async function claim(p){
+  topbar(false); loading();
+  let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
+  if (!v.ok) return fail(v.error);
+  const me = storedAuth(), lead = v.lead.event_type ? `<div class="card" style="background:#f5f7fc;box-shadow:none;margin:14px 0"><b>${esc(v.lead.event_type)}</b> · ${esc(v.lead.guests)} guests · ${esc(v.lead.month)}<div class="mut" style="font-size:13px">A planner matched with you and asked to connect. Claim your listing to see who they are and reply.</div></div>` : "";
+  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Claim ${esc(v.venue.name)}</h1><p class="mut" style="margin:0">${esc(v.venue.area || "")}</p>${lead}
+   ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
+   <form id="cf">
+   ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
+   <label class="f">Your name</label><input name="name" required><label class="f">Your role</label><input name="title" placeholder="Events manager, owner…">
+   <label class="f">Work email</label><input name="email" type="email" required value="${esc(v.prefill.email)}">
+   <p class="mut" style="font-size:13px;margin:6px 0 0">Using an email at ${esc(v.venue.site || "your venue's website")} or the address we have on file verifies you in a minute. Any other email is checked by our team.</p>
+   <label class="f">Phone</label><input name="phone" type="tel">
+   <label class="f">Your spaces (one per line: name, seated, standing)</label><textarea name="spaces" rows="3" placeholder="Main room, 120, 200">${esc(v.prefill.spaces)}</textarea>
+   <label class="f">Spaces you can combine (optional: space + space, seated, standing)</label><textarea name="combos" rows="2" placeholder="Main room + Courtyard, 180, 350"></textarea>
+   <label class="f">Absolute maximum guests</label><input name="absmax" type="number">
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>If a lead I see through BestVenue.ai books with us, BestVenue.ai is owed ${esc(v.pct)}% of what we collect. My first ${esc(v.free_leads)} leads are free to view, no card needed.</span></label>
+   <button class="btn full">Continue</button></form>`);
+  document.getElementById("cf").addEventListener("submit", async e => {
+    e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Checking…";
+    const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
+    let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = "Continue"; return toast("Couldn't reach the server."); }
+    if (!r.ok) { b.disabled = false; b.textContent = "Continue"; return toast(r.error); }
+    claimNext(r, f.email, v.venue.name);
+  });
+}
+function claimNext(r, email, name){
+  if (r.status === "verified") { saveAuth(r.auth); location.hash = "a=portal&m=" + encodeURIComponent(r.auth.m) + "&p=" + encodeURIComponent(r.auth.p) + "&v=" + r.auth.v + "&t=" + encodeURIComponent(r.auth.t); return; }
+  if (r.status === "code_sent") {
+    app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">Check your email</h1><p class="mut">We sent a 6-digit code to <b>${esc(r.to)}</b>. It expires in 30 minutes.</p>
+     <form id="kf"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px;letter-spacing:.3em;text-align:center"><button class="btn full" style="margin-top:12px">Verify</button></form>`);
+    document.getElementById("kf").addEventListener("submit", async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+      const res = await call({ a: "api_v_claim_code", claim: r.claim_id, email, code: document.getElementById("code").value }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+      if (!res.ok) { b.disabled = false; return toast(res.error); } toast("Verified. Welcome to BestVenue.ai."); claimNext(res, email, name); });
+    return;
+  }
+  // pending
+  const why = r.reason === "taken" ? `${esc(name)} is already managed by another account on BestVenue.ai. We'll confirm with them and with you before anything changes.` :
+    `Your email doesn't match ${esc(name)}'s website or the address we have on file, so our team will confirm you manage it, usually by calling the venue's listed number. You'll get an email as soon as it's done.`;
+  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">We're verifying you</h1><p class="mut">${why}</p>
+   ${r.on_file ? `<div class="card" style="background:#f5f7fc;box-shadow:none;margin:14px 0"><b>Faster option</b><p class="mut" style="margin:4px 0 10px">If you can read email sent to <b>${esc(r.on_file)}</b> (or a colleague can forward it), we'll send a code there.</p><button class="btn sec" id="onfile">Send a code to ${esc(r.on_file)}</button></div>` : ""}
+   <p class="mut" style="font-size:13px">The planner's request stays open while we check, so you won't miss it.</p>`);
+  const of = document.getElementById("onfile"); if (of) of.addEventListener("click", async () => { of.disabled = true;
+    const res = await call({ a: "api_v_claim_onfile", claim: r.claim_id, email }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+    if (!res.ok) { of.disabled = false; return toast(res.error); } claimNext(res, email, name); });
+}
+
+/* ---------- planner survey, unsubscribe, follow-up: rendered by the backend ---------- */
 async function simple(r, p){
-  loading();
+  topbar(false); loading();
   try { const res = await call(Object.assign({}, p, { a: "api_v_page", r }));
     if (!res.ok) return fail(res.error || "Please try again.");
-    if (res.redirect) { location.href = res.redirect; return; }
     app.innerHTML = `<div class="simple"><div class="card pad">${res.html}</div></div>`; scrollTo(0, 0);
   } catch (e) { fail("We couldn't reach the server. Please refresh."); }
 }
 app.addEventListener("submit", async e => {
   if (!e.target.closest(".simple")) return;
   e.preventDefault(); const f = e.target, params = {}; new FormData(f).forEach((v, k) => params[k] = v);
-  const r = params.a; delete params.a; const b = f.querySelector("button"); if (b) { b.disabled = true; b.textContent = "Saving…"; }
+  const r = params.a; delete params.a; const b = f.querySelector("button"); if (b) { b.disabled = true; b.textContent = "Sending…"; }
   try { const res = await call(Object.assign(params, { a: "api_v_form", r }));
-    if (res.redirect) { location.href = res.redirect; return; }
     if (!res.ok) { toast(res.error || "Please try again."); if (b) b.disabled = false; return; }
-    if (res.auth) { location.hash = "a=portal&p=" + encodeURIComponent(res.auth.p) + "&v=" + encodeURIComponent(res.auth.v) + "&t=" + encodeURIComponent(res.auth.t); return; }
     app.innerHTML = `<div class="simple"><div class="card pad">${res.html}</div></div>`; scrollTo(0, 0);
   } catch (err) { toast("Couldn't reach the server."); if (b) b.disabled = false; }
 });
 
 /* ---------- the portal ---------- */
 async function portal(p, msg){
-  AUTH = { p: p.p, v: p.v, t: p.t }; loading();
-  try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); }
-  catch (e) { return fail("We couldn't reach the server. Please refresh."); }
-  if (!D.ok) return D.auth === false ? login("Your sign-in link has expired. Request a new one.") : fail(D.error);
+  saveAuth({ m: p.m, p: p.p, v: p.v, t: p.t }); loading();
+  try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
+  if (!D.ok) { if (D.auth === false) { saveAuth(null); return login("Your sign-in link has expired. Request a new one."); } return fail(D.error); }
+  if (VEN !== "all" && !D.venues.some(v => v.id === VEN)) VEN = "all";
   draw(); if (msg) toast(msg);
 }
 async function act(r, fields){
   if (busy) return; busy = true; document.querySelectorAll(".btn").forEach(b => b.disabled = true);
   try { const res = await call(Object.assign({ a: "api_v_do", r }, AUTH, fields));
     if (res.redirect) { location.href = res.redirect; return; }
-    if (!res.ok) { toast(res.error || "Please try again."); }
+    if (!res.ok) { if (res.auth === false) { busy = false; return login("Your sign-in link has expired. Request a new one."); } toast(res.error || "Please try again."); }
     else { D = res; if (OPEN && !D.leads.some(l => l.opp_id === OPEN)) OPEN = null; toast(res.msg || "Saved."); }
   } catch (e) { toast("Couldn't reach the server."); }
   busy = false; draw();
 }
-const openCount = () => D.leads.filter(l => l.status === "Open" && !l.locked).length + D.leads.filter(l => l.needs_booking).length;
+const admin = () => D.me.role !== "staff", multi = () => D.venues.length > 1;
+const LEADS = () => D.leads.filter(l => VEN === "all" || l.venue_id === VEN);
+const M = () => VEN === "all" ? D.metrics : (D.venues.find(v => v.id === VEN) || {}).metrics || D.metrics;
+const openCount = () => LEADS().filter(l => (l.status === "Open" && !l.locked) || l.needs_booking).length;
 function nav(){
-  const items = [["home","Home"],["leads","Leads"],["money","Money"],["account","Account"]], n = openCount();
-  const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "account" && (!D.venue.agreement || !D.venue.payment) ? `<i>!</i>` : "";
-  return { side: `<nav class="side">${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>`,
+  const items = [["home","Home"],["leads","Leads"]].concat(admin() ? [["money","Money"]] : []).concat([["account","Account"]]), n = openCount();
+  const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "account" && admin() && (!D.account.agreement || !D.account.payment) ? `<i>!</i>` : "";
+  const sw = multi() ? `<select id="vsw" style="margin:0 0 12px;font-size:14px;padding:8px 10px"><option value="all">All venues (${D.venues.length})</option>${D.venues.map(v => `<option value="${esc(v.id)}" ${VEN === v.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : "";
+  return { side: `<nav class="side">${sw}${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>`,
+           sw: multi() ? `<div class="mswitch">${sw}</div>` : "",
            tabs: `<nav class="tabs">${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>` };
 }
+const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc(l.venue_name)}</span>` : "";
 function leadRow(l){
-  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${esc(l.month)} · details locked</span></div><span class="pill lock">Locked</span><span class="chev">›</span></div>`;
+  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(l.month)} · details locked</span></div><span class="pill lock">Locked</span><span class="chev">›</span></div>`;
   const sub = l.needs_booking ? `<span class="due">Add the booking amounts</span>` : l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : `<span>${esc(l.name || "")}${l.company ? " · " + esc(l.company) : ""} · ${esc(l.date || l.month)}</span>`;
-  return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
+  return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}</span>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
 }
 function banners(){
-  const b = [], locked = D.leads.filter(l => l.locked).length;
-  if (/paused|ranked|hidden/i.test(D.venue.health)) b.push(`<div class="ban bad"><div><b>Your listing is ${esc(D.venue.health)}.</b><div class="mut">Update the leads waiting on you to lift it.</div></div><button class="btn sec" data-tab="leads">Review leads</button></div>`);
-  if (locked) b.push(`<div class="ban warn"><div><b>${locked} lead${locked === 1 ? " is" : "s are"} locked.</b><div class="mut">Accept the partner terms and add a payment method to see ${locked === 1 ? "it" : "them"}.</div></div><button class="btn" data-tab="account">Unlock</button></div>`);
+  const b = [], locked = LEADS().filter(l => l.locked).length;
+  const bad = D.venues.filter(v => (VEN === "all" || v.id === VEN) && /paused|ranked|hidden/i.test(v.health));
+  bad.forEach(v => b.push(`<div class="ban bad"><div><b>${esc(v.name)} is ${esc(v.health)}.</b><div class="mut">Update the leads waiting on you to lift it.</div></div><button class="btn sec" data-tab="leads">Review leads</button></div>`));
+  if (locked) b.push(`<div class="ban warn"><div><b>${locked} lead${locked === 1 ? " is" : "s are"} locked.</b><div class="mut">${admin() ? "Accept the partner terms and add a payment method to see " + (locked === 1 ? "it" : "them") + "." : "Ask an owner or manager on your account to unlock them."}</div></div>${admin() ? `<button class="btn" data-tab="account">Unlock</button>` : ""}</div>`);
+  (D.claims || []).forEach(c => b.push(`<div class="ban info" style="background:#eef0fb"><div><b>We're verifying ${esc(c.venue)}.</b><div class="mut">You'll get an email once it's added to your account.</div></div></div>`));
   return b.join("");
 }
 function vHome(){
-  const m = D.metrics, todo = D.leads.filter(l => !l.locked && (l.status === "Open" || l.needs_booking));
-  return `<h1>Home</h1>${banners()}
+  const m = M(), todo = LEADS().filter(l => !l.locked && (l.status === "Open" || l.needs_booking));
+  const vsel = VEN === "all" ? null : D.venues.find(v => v.id === VEN);
+  const rating = vsel ? (vsel.rating ? `<b style="font-size:20px">${esc(vsel.rating)} ★</b> <span class="mut">from ${esc(vsel.ratings)} planner${vsel.ratings == 1 ? "" : "s"}</span>` : `<span class="mut">No ratings yet.</span>`) :
+    D.venues.map(v => `<div class="line"><span>${esc(v.name)}</span><span>${v.rating ? esc(v.rating) + " ★ <span class='mut'>(" + esc(v.ratings) + ")</span>" : "<span class='mut'>No ratings yet</span>"}</span></div>`).join("");
+  return `<h1>${vsel ? esc(vsel.name) : multi() ? "All venues" : "Home"}</h1>${banners()}
   <div class="tiles"><div class="tile"><span>Waiting on you</span><b>${todo.length}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div>
   <div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div></div>
   <div class="card"><h2>Waiting on you</h2>${todo.length ? todo.map(leadRow).join("") : `<div class="empty">You're all caught up.</div>`}</div>
-  <div class="card"><h2>Planner rating</h2>${D.venue.rating ? `<b style="font-size:20px">${esc(D.venue.rating)} ★</b> <span class="mut">from ${esc(D.venue.ratings)} planner${D.venue.ratings == 1 ? "" : "s"}</span>` : `<span class="mut">No ratings yet. Planners rate you after their event.</span>`}</div>`;
+  <div class="card"><h2>Planner ratings</h2>${rating}<p class="mut" style="margin:8px 0 0;font-size:13px">Planners rate you after their event.</p></div>`;
 }
 function vLeads(){
   if (OPEN) return vLead(D.leads.find(l => l.opp_id === OPEN));
   const groups = [["Needs a response", l => !l.locked && (l.status === "Open" || l.needs_booking)], ["In progress", l => !l.locked && /Active|Quote/.test(l.status) && !l.needs_booking], ["Locked", l => l.locked], ["Closed", l => !l.locked && /Won|Lost/.test(l.status) && !l.needs_booking]];
-  const body = groups.map(([t, fn]) => { const xs = D.leads.filter(fn); return xs.length ? `<div class="card"><h2>${t} <span class="mut">${xs.length}</span></h2>${xs.map(leadRow).join("")}</div>` : ""; }).join("");
+  const body = groups.map(([t, fn]) => { const xs = LEADS().filter(fn); return xs.length ? `<div class="card"><h2>${t} <span class="mut">${xs.length}</span></h2>${xs.map(leadRow).join("")}</div>` : ""; }).join("");
   return `<h1>Leads</h1>${banners()}${body || `<div class="card"><div class="empty">No leads yet. We'll email you the moment a planner asks to connect.</div></div>`}`;
 }
 function vLead(l){
   if (!l) { OPEN = null; return vLeads(); }
-  const head = `<button class="back" data-back>‹ All leads</button><h1>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</h1>`;
-  if (l.locked) return head + `<div class="card"><p style="margin:0 0 6px"><b>${esc(l.month)}</b> · ${esc(l.score)}% match</p><p class="mut">Accept the partner terms and add a payment method to see this planner's details and reply.</p><button class="btn" data-tab="account">Unlock leads</button></div>`;
+  const head = `<button class="back" data-back>‹ All leads</button><h1>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</h1>${multi() ? `<p class="mut" style="margin:-8px 0 12px">${esc(l.venue_name)}</p>` : ""}`;
+  if (l.locked) return head + `<div class="card"><p style="margin:0 0 6px"><b>${esc(l.month)}</b> · ${esc(l.score)}% match</p><p class="mut">${admin() ? "Accept the partner terms and add a payment method to see this planner's details and reply." : "Ask an owner or manager on your account to unlock leads."}</p>${admin() ? `<button class="btn" data-tab="account">Unlock leads</button>` : ""}</div>`;
   const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
    <div id="lostbox" style="display:none"><label class="f">Why was it lost?</label><select id="reason"><option value="">Choose a reason</option>${D.lost_reasons.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>
    <p style="margin:14px 0 0"><button class="btn" data-save="${esc(l.opp_id)}">Save</button></p></div>`;
@@ -161,6 +236,7 @@ function vLead(l){
    <label class="f">Contract total ($)</label><input id="total" type="number" inputmode="decimal" step="0.01">
    <label class="f">Deposit ($)</label><input id="deposit" type="number" inputmode="decimal" step="0.01"><label class="f">Deposit date</label><input id="deposit_date" type="date">
    <label class="f">Other payments, one per line (date, amount)</label><textarea id="schedule" rows="3" placeholder="2027-03-01, 8000"></textarea>
+   <p class="mut" style="font-size:13px">Tip: BCC ${esc(D.terms.proof_email)} on the invoice you send the planner and we'll match it for you.</p>
    <p style="margin:14px 0 0"><button class="btn" data-won="${esc(l.opp_id)}">Save booking</button></p></div>` : "";
   return head + `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px"><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span>${l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : ""}</div>
    <div class="kv"><span>Planner</span><div><b>${esc(l.name)}</b>${l.company ? "<br>" + esc(l.company) : ""}</div>
@@ -170,73 +246,89 @@ function vLead(l){
    ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${statusCard}`;
 }
 function vMoney(){
-  const m = D.metrics, t = D.terms;
-  const months = m.by_month.length ? m.by_month.map(([k, v]) => `<div class="line"><span>${esc(new Date(k + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" }))}</span><b>${money(v)}</b></div>`).join("") : `<div class="empty">Nothing scheduled yet.</div>`;
-  const st = D.statements.map(s => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h2 style="margin:0">${esc(new Date(s.period + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" }))}</h2><span class="pill ${s.status === "paid" ? "Won" : s.status === "failed" ? "Open" : ""}">${esc(s.status)}</span></div>
+  const m = M(), t = D.terms;
+  const months = m.by_month.length ? m.by_month.map(([k, v]) => `<div class="line"><span>${esc(mon(k))}</span><b>${money(v)}</b></div>`).join("") : `<div class="empty">Nothing scheduled yet.</div>`;
+  const st = D.statements.map(s => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h2 style="margin:0">${esc(mon(s.period))}</h2><span class="pill ${s.status === "paid" ? "Won" : s.status === "failed" ? "Open" : ""}">${esc(s.status)}</span></div>
     <p class="mut" style="margin:4px 0 10px">Total ${money(s.total)} · due ${esc(day(s.due))}${s.editable ? ` · check by ${esc(day(s.confirm_by))}` : ""}</p>
-    ${s.lines.map(x => `<div class="line"><span>${esc(x.booking)} · ${esc(x.kind)}<br><span class="mut">${esc(day(x.due))}</span></span>${s.editable ? `<span style="display:flex;gap:6px;align-items:center"><input style="width:110px" type="number" step="0.01" value="${esc(x.amount)}" data-amt="${esc(x.id)}"><button class="btn sec" data-stmt="${esc(x.id)}">Update</button></span>` : `<b>${money(x.amount)}</b>`}</div>`).join("")}
+    ${s.lines.map(x => `<div class="line"><span>${multi() ? esc(x.venue) + " · " : ""}${esc(x.kind)}<br><span class="mut">${esc(x.booking)} · ${esc(day(x.due))}</span></span>${s.editable ? `<span style="display:flex;gap:6px;align-items:center"><input style="width:110px" type="number" step="0.01" value="${esc(x.amount)}" data-amt="${esc(x.id)}"><button class="btn sec" data-stmt="${esc(x.id)}">Update</button></span>` : `<b>${money(x.amount)}</b>`}</div>`).join("")}
     <p class="mut" style="margin:10px 0 0">Commission ${money(s.subtotal)}${s.card_fee ? " + card fee " + money(s.card_fee) : ""}.${s.editable ? " Payments you don't change by the date above are taken as received." : ""}</p></div>`).join("");
   return `<h1>Money</h1><div class="tiles"><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div><div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Lost value</span><b>${money(m.lost)}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div></div>
-   <div class="card"><h2>Estimated commission by month</h2>${months}<p class="mut" style="margin:10px 0 0">${t.pct}% of each payment you collect on a BestVenue.ai booking. Billed on the 1st for the month before, due in 30 days.</p></div>
-   <h2 style="font-size:16px;margin:20px 0 10px">Statements</h2>${st || `<div class="card"><div class="empty">No statements yet.</div></div>`}`;
+   <div class="card"><h2>Estimated commission by month</h2>${months}<p class="mut" style="margin:10px 0 0">${t.pct}% of each payment you collect on a BestVenue.ai booking. One statement for ${multi() ? "all your venues" : "your account"} on the 1st, due in 30 days.</p></div>
+   <h2 style="font-size:15px;margin:20px 0 10px">Statements</h2>${st || `<div class="card"><div class="empty">No statements yet.</div></div>`}`;
 }
 function vAccount(){
-  const t = D.terms, v = D.venue;
-  const agree = v.agreement ? `<p style="margin:0"><span class="pill Won">Accepted</span> <span class="mut">Partner agreement ${esc(t.version)}</span></p>` :
-   `<p style="margin:0 0 6px">${t.pct}% of every payment you collect on a booking that came through BestVenue.ai, including food and drink and any deposit you keep. Statement on the 1st, due in 30 days, charged to your payment method on file.</p>
+  const t = D.terms, a = D.account;
+  if (!admin()) return `<h1>Account</h1><div class="card"><h2>Your access</h2><p style="margin:0">${esc(D.me.email)} · staff</p><p class="mut">You can see and update leads for ${D.venues.map(v => esc(v.name)).join(", ")}. An owner or manager handles terms, payment and team.</p></div>`;
+  const agree = a.agreement ? `<p style="margin:0"><span class="pill Won">Accepted</span> <span class="mut">Partner agreement ${esc(t.version)} · covers every venue on this account</span></p>` :
+   `<p style="margin:0 0 6px">${t.pct}% of every payment you collect on a booking that came through BestVenue.ai, including food and drink and any deposit you keep. One statement on the 1st for all your venues, due in 30 days, charged to your payment method on file.</p>
     ${t.url ? `<p><a href="${esc(t.url)}" target="_blank" rel="noopener">Read the full partner agreement</a></p>` : ""}
     <label class="f">Your full name</label><input id="signer"><label class="f">Title</label><input id="title">
-    <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px"><input type="checkbox" id="ok" style="width:auto;margin-top:3px"> I accept the BestVenue.ai partner agreement (${esc(t.version)}) on behalf of ${esc(v.name)}.</label>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px"><input type="checkbox" id="ok" style="width:auto;margin-top:3px"> I accept the BestVenue.ai partner agreement (${esc(t.version)}) on behalf of ${esc(a.name)} and all its venues.</label>
     <button class="btn" data-agree>Accept terms</button>`;
-  const pay = v.payment ? `<p style="margin:0"><b>${esc(v.payment)}</b></p><p class="mut">To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
+  const pay = a.payment ? `<p style="margin:0"><b>${esc(a.payment)}</b></p><p class="mut">Used for all your venues. To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
     `<p class="mut" style="margin:0 0 12px">Bank account (ACH): no fee. Credit card: ${t.card_fee}% card fee added to each charge. Debit card: no fee.</p><button class="btn" data-pay>Add bank account or card</button>`;
-  return `<h1>Account</h1><div class="card"><h2>Partner terms</h2>${agree}</div><div class="card"><h2>Payment method</h2>${pay}</div>
+  const team = D.team.map(m => `<div class="line"><span><b>${esc(m.name || m.email)}</b>${m.you ? " <span class='mut'>(you)</span>" : ""}<br><span class="mut">${esc(m.email)} · ${esc(m.role)}${m.role === "staff" && m.venues !== "*" ? " · " + esc(m.venues.split(",").map(id => (D.venues.find(v => v.id === id) || {}).name || id).join(", ")) : ""}</span></span>${m.you ? "" : `<button class="btn sec" data-rm="${esc(m.id)}">Remove</button>`}</div>`).join("");
+  const venueChecks = D.venues.map(v => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><input type="checkbox" class="vchk" value="${esc(v.id)}" style="width:auto"> ${esc(v.name)}</label>`).join("");
+  return `<h1>Account</h1>
+   <div class="card"><h2>${esc(a.name)}</h2>${D.venues.map(v => `<div class="line"><span>${esc(v.name)}</span><span class="pill ${/paused|hidden|ranked/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health)}</span></div>`).join("")}
+    <div style="margin-top:12px"><label class="f">Add another venue you manage</label><input id="vfind" placeholder="Search by venue name"><div id="vres"></div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Not listed? <a href="/partners/">List a new space</a>.</p></div></div>
+   <div class="card"><h2>Partner terms</h2>${agree}</div>
+   <div class="card"><h2>Payment method</h2>${pay}</div>
+   <div class="card"><h2>Team</h2>${team}
+    <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><b style="font-size:14px">Invite someone</b>
+    <label class="f">Email</label><input id="iemail" type="email"><label class="f">Name</label><input id="iname">
+    <label class="f">Role</label><select id="irole"><option value="staff">Staff: leads for chosen venues</option><option value="manager">Manager: everything except removing owners</option>${D.me.role === "owner" ? `<option value="owner">Owner: full access</option>` : ""}</select>
+    <div id="ivenues"><label class="f">Venues they can see</label>${venueChecks}</div>
+    <p style="margin:12px 0 0"><button class="btn" data-invite>Send invite</button></p></div></div>
    <div class="card"><h2>Booking proof</h2><p class="mut" style="margin:0">BCC <b>${esc(t.proof_email)}</b> on the invoice or contract you send a planner, and we'll match it to the booking for you.</p></div>`;
 }
-function draw(){ document.getElementById("out").style.display = "";
+function draw(){
+  topbar(true); document.getElementById("vname").textContent = D.account.name;
+  if (!admin() && (TAB === "money")) TAB = "home";
   const n = nav(), view = { home: vHome, leads: vLeads, money: vMoney, account: vAccount }[TAB]();
-  document.getElementById("vname").textContent = D.venue.name;
-  app.innerHTML = `<div class="shell">${n.side}<main>${view}</main></div>${n.tabs}`;
+  app.innerHTML = `<div class="shell">${n.side}<main>${n.sw}${view}</main></div>${n.tabs}`;
   const seg = document.getElementById("seg");
   if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("lostbox").style.display = b.dataset.st === "Lost" ? "" : "none"; });
+  document.querySelectorAll("#vsw").forEach(s => s.addEventListener("change", () => { VEN = s.value; OPEN = null; draw(); }));
+  const ir = document.getElementById("irole"); if (ir) ir.addEventListener("change", () => document.getElementById("ivenues").style.display = ir.value === "staff" ? "" : "none");
+  const vf = document.getElementById("vfind"); if (vf) { let h; vf.addEventListener("input", () => { clearTimeout(h); h = setTimeout(async () => {
+    const q = vf.value.trim(), box = document.getElementById("vres"); if (q.length < 3) { box.innerHTML = ""; return; }
+    const r = await call({ a: "api_v_find", q, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }).catch(() => ({ ok: false }));
+    box.innerHTML = r.ok && r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(x.area)}${x.claimed ? " · managed by another account" : ""}</span></span><a class="btn sec" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">No match in our list.</p>`;
+  }, 300); }); }
 }
 app.addEventListener("click", e => {
-  if (!D || e.target.closest(".simple")) return;
-  const t = e.target.closest("[data-tab],[data-lead],[data-back],[data-save],[data-won],[data-agree],[data-pay],[data-stmt]"); if (!t) return;
+  if (!D || e.target.closest(".simple,.login")) return;
+  const t = e.target.closest("[data-tab],[data-lead],[data-back],[data-save],[data-won],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
   if (t.dataset.tab) { TAB = t.dataset.tab; OPEN = null; draw(); scrollTo(0, 0); }
   else if (t.dataset.lead) { TAB = "leads"; OPEN = t.dataset.lead; draw(); scrollTo(0, 0); }
   else if ("back" in t.dataset) { OPEN = null; draw(); }
   else if (t.dataset.save) { const st = document.querySelector("#seg .on")?.dataset.st, reason = document.getElementById("reason")?.value || "";
     if (st === "Lost" && !reason) return toast("Pick a reason so we can learn from it.");
-    act("status", { m: t.dataset.save, status: st, reason }); }
+    act("status", { id: t.dataset.save, status: st, reason }); }
   else if (t.dataset.won) { const g = id => document.getElementById(id).value; if (!+g("total")) return toast("Add the contract total.");
-    act("won", { m: t.dataset.won, total: g("total"), deposit: g("deposit"), deposit_date: g("deposit_date"), schedule: g("schedule") }); }
+    act("won", { id: t.dataset.won, total: g("total"), deposit: g("deposit"), deposit_date: g("deposit_date"), schedule: g("schedule") }); }
   else if ("agree" in t.dataset) { const s = document.getElementById("signer").value.trim(); if (!s || !document.getElementById("ok").checked) return toast("Type your name and tick the box.");
     act("agree", { signer: s, title: document.getElementById("title").value.trim(), ok: "yes" }); }
   else if ("pay" in t.dataset) { if (!D.terms.stripe) return toast("Online payment setup isn't switched on yet. We'll email you when it is."); act("paymethod", {}); }
-  else if (t.dataset.stmt) { act("stmt", { m: t.dataset.stmt, amount: document.querySelector(`[data-amt="${t.dataset.stmt}"]`).value }); }
+  else if (t.dataset.stmt) { act("stmt", { id: t.dataset.stmt, amount: document.querySelector(`[data-amt="${t.dataset.stmt}"]`).value }); }
+  else if ("invite" in t.dataset) { const em = document.getElementById("iemail").value.trim(); if (!em) return toast("Add their email.");
+    act("invite", { email: em, name: document.getElementById("iname").value.trim(), role: document.getElementById("irole").value, venues: [...document.querySelectorAll(".vchk:checked")].map(x => x.value).join(",") }); }
+  else if (t.dataset.rm) { if (confirm("Remove this person from your account?")) act("remove", { id: t.dataset.rm }); }
 });
+document.getElementById("out").addEventListener("click", () => { D = null; saveAuth(null); history.replaceState(null, "", location.pathname); login("You're signed out."); });
 
-function login(msg){
-  D = null; document.getElementById("out").style.display = "none"; document.getElementById("vname").textContent = ""; app.innerHTML = `<div class="login"><form id="lf"><p class="lt">BestVenue<span>.ai</span> partners</p><p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>
-   <input id="le" type="email" required placeholder="you@yourvenue.com" autocomplete="email"><button class="btn full" style="margin-top:12px">Email me a link</button>
-   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">New to BestVenue.ai? <a href="/partners/">List your space</a></p></form></div>`;
-  document.getElementById("lf").addEventListener("submit", async e => { e.preventDefault(); const m = document.getElementById("lm"); m.textContent = "Sending…";
-    try { await call({ a: "api_v_form", r: "login", email: document.getElementById("le").value.trim() }); m.textContent = "If that email is on file, a sign-in link is on its way."; }
-    catch (err) { m.textContent = "Couldn't reach the server. Try again."; } });
-}
 function route(){
   if (!API) return fail("Preview mode: the backend isn't connected in this build.");
   const p = hashParams(), r = p.a || "login"; delete p.a;
-  if (r === "login") return login(p.expired ? "That link has expired. Request a new one." : "");
   if (r === "portal") return portal(p);
-  if (r === "pmdone") { loading("Confirming your payment method…"); return call(Object.assign({ a: "api_v_page", r: "pmdone" }, p)).then(res => {
-      const a = res.ok && res.auth;
-      if (a) { history.replaceState(null, "", location.pathname + "#a=portal&p=" + encodeURIComponent(a.p) + "&v=" + encodeURIComponent(a.v) + "&t=" + encodeURIComponent(a.t)); return portal(a, "Payment method saved."); }
-      fail("We couldn't confirm the payment method. Please try again from your portal."); }).catch(() => fail("We couldn't reach the server.")); }
+  if (r === "claim") return claim(p);
+  if (r === "pmdone") { const a = storedAuth(); if (!a) return login("Sign in to finish adding your payment method."); AUTH = a; loading("Confirming your payment method…");
+    return act("pmdone", { session_id: p.session_id }).then(() => { history.replaceState(null, "", location.pathname + "#a=portal&m=" + encodeURIComponent(a.m) + "&p=" + encodeURIComponent(a.p) + "&v=" + a.v + "&t=" + encodeURIComponent(a.t)); }); }
+  if (r === "login") { const a = storedAuth(); if (a && !p.expired) return portal(a); return login(p.expired ? "That link has expired. Request a new one." : ""); }
   return simple(r, p);
 }
-document.getElementById("out").addEventListener("click", () => { D = null; document.getElementById("vname").textContent = ""; history.replaceState(null, "", location.pathname); login("You're signed out."); });
 addEventListener("hashchange", route);
 route();
 }
