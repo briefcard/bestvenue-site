@@ -449,7 +449,7 @@ function matchCard(v,k){
  const fx = [v.seated?"Up to "+v.seated+" seated":"", v.standing?v.standing+" standing":"", v.food].filter(Boolean).join(" · ");
  const cr = [...new Set(p.map(x=>x.credit).filter(Boolean))].join(", ");
  return `<div class="mv" style="animation-delay:${k*180}ms">${g}<div class="b"><div class="t"><h3>${esc(v.name)}</h3>${v.score?`<span class="sc">${esc(v.score)}% match</span>`:""}</div>
-  <p class="ar">${esc(v.area||CITY.name)}</p>${v.reason?`<p class="wy"><b>Why it fits:</b> ${esc(v.reason)}</p>`:""}${fx?`<p class="fx">${esc(fx)}</p>`:""}
+  <p class="ar">${esc([v.area, v.city||CITY.name].filter(Boolean).join(", "))}</p>${v.reason?`<p class="wy"><b>Why it fits:</b> ${esc(v.reason)}</p>`:""}${fx?`<p class="fx">${esc(fx)}</p>`:""}
   ${v.has_floorplan?`<span class="fp">Floor plan coming by email</span>`:""}${cr?`<p class="cr">Photos: ${esc(cr)}</p>`:""}</div></div>`;
 }
 function pick(k){

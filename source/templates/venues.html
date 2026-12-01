@@ -65,7 +65,9 @@ nav.tabs{display:none}
 <div class="toast" id="toast"></div>
 <script>
 {
-const API = "{{API}}", app = document.getElementById("app");
+const API = "{{API}}", CITIES = {{CITIES}}, app = document.getElementById("app");
+const citySelect = (id, sel) => `<select id="${id}" style="margin:0 0 10px">${CITIES.length > 1 ? `<option value="">Choose a city</option>` : ""}${CITIES.map(c => `<option ${c === sel || CITIES.length === 1 ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+const where = x => [x.area, x.city].filter(Boolean).join(", ");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: (+n || 0) % 1 ? 2 : 0 });
 const day = d => d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
@@ -105,7 +107,7 @@ async function claim(p){
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!v.ok) return fail(v.error);
   const me = storedAuth(), lead = v.lead.event_type ? `<div class="card" style="background:#f5f7fc;box-shadow:none;margin:14px 0"><b>${esc(v.lead.event_type)}</b> · ${esc(v.lead.guests)} guests · ${esc(v.lead.month)}<div class="mut" style="font-size:13px">A planner matched with you and asked to connect. Claim your listing to see who they are and reply.</div></div>` : "";
-  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Claim ${esc(v.venue.name)}</h1><p class="mut" style="margin:0">${esc(v.venue.area || "")}</p>${lead}
+  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Claim ${esc(v.venue.name)}</h1><p class="mut" style="margin:0">${esc(where(v.venue))}</p>${lead}
    ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
    <form id="cf">
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
@@ -150,18 +152,20 @@ function claimNext(r, email, name){
 /* ---------- find your venue (no lead needed) ---------- */
 function find(){
   topbar(false);
-  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Find your venue</h1><p class="mut" style="margin:0 0 14px">Many Miami spaces are already in our network. Find yours to claim it, set up your spaces and start getting matched planners. Free to claim.</p>
-   <input id="fq" placeholder="Venue name" autocomplete="off"><div id="fres" style="margin-top:6px"></div>
+  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Find your venue</h1><p class="mut" style="margin:0 0 14px">Many spaces are already in our network. Find yours to claim it, set up your spaces and start getting matched planners. Free to claim.</p>
+   <label class="f" style="margin-top:0">City</label>${citySelect("fcity")}<label class="f" style="margin-top:0">Venue name</label><input id="fq" placeholder="Start typing your venue's name" autocomplete="off"><div id="fres" style="margin-top:6px"></div>
    <p class="mut" style="margin:16px 0 0;font-size:13px">Already have a login? <a href="#a=login">Sign in</a></p>`);
-  const q = document.getElementById("fq"), box = document.getElementById("fres"); let h; q.focus();
-  q.addEventListener("input", () => { clearTimeout(h); h = setTimeout(async () => {
-    const s = q.value.trim(); if (s.length < 3) { box.innerHTML = ""; return; }
+  const q = document.getElementById("fq"), cs = document.getElementById("fcity"), box = document.getElementById("fres"); let h; q.focus();
+  const run = () => { clearTimeout(h); h = setTimeout(async () => {
+    const s = q.value.trim(), city = cs.value; if (s.length < 3) { box.innerHTML = ""; return; }
+    if (!city) { box.innerHTML = `<p class="mut">Choose your city first.</p>`; return; }
     box.innerHTML = `<p class="mut">Searching…</p>`;
-    const r = await call({ a: "api_v_search", q: s }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+    const r = await call({ a: "api_v_search", q: s, city }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
     if (!r.ok) { box.innerHTML = `<p class="mut">${esc(r.error)}</p>`; return; }
-    box.innerHTML = (r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(x.area)}${x.claimed ? " · already managed on BestVenue.ai" : ""}</span></span><a class="btn ${x.claimed ? "sec" : ""}" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">We don't have "${esc(s)}" yet.</p>`) +
+    box.innerHTML = (r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(where(x))}${x.claimed ? " · already managed on BestVenue.ai" : ""}</span></span><a class="btn ${x.claimed ? "sec" : ""}" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">We don't have "${esc(s)}" in ${esc(city)} yet.</p>`) +
       `<p class="mut" style="margin:12px 0 0;font-size:13px">Not listed? <a href="/partners/">Add your space</a> and we'll set it up with you.</p>`;
-  }, 300); });
+  }, 300); };
+  q.addEventListener("input", run); cs.addEventListener("change", run);
 }
 
 /* ---------- planner survey, unsubscribe, follow-up: rendered by the backend ---------- */
@@ -288,7 +292,7 @@ function vAccount(){
   const venueChecks = D.venues.map(v => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><input type="checkbox" class="vchk" value="${esc(v.id)}" style="width:auto"> ${esc(v.name)}</label>`).join("");
   return `<h1>Account</h1>
    <div class="card"><h2>${esc(a.name)}</h2>${D.venues.map(v => `<div class="line"><span>${esc(v.name)}</span><span class="pill ${/paused|hidden|ranked/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health)}</span></div>`).join("")}
-    <div style="margin-top:12px"><label class="f">Add another venue you manage</label><input id="vfind" placeholder="Search by venue name"><div id="vres"></div>
+    <div style="margin-top:12px"><label class="f">Add another venue you manage</label>${citySelect("vcity", (D.venues[0] || {}).city)}<input id="vfind" placeholder="Search by venue name"><div id="vres"></div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">Not listed? <a href="/partners/">List a new space</a>.</p></div></div>
    <div class="card"><h2>Partner terms</h2>${agree}</div>
    <div class="card"><h2>Payment method</h2>${pay}</div>
@@ -309,11 +313,12 @@ function draw(){
   if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("lostbox").style.display = b.dataset.st === "Lost" ? "" : "none"; });
   document.querySelectorAll("#vsw").forEach(s => s.addEventListener("change", () => { VEN = s.value; OPEN = null; draw(); }));
   const ir = document.getElementById("irole"); if (ir) ir.addEventListener("change", () => document.getElementById("ivenues").style.display = ir.value === "staff" ? "" : "none");
-  const vf = document.getElementById("vfind"); if (vf) { let h; vf.addEventListener("input", () => { clearTimeout(h); h = setTimeout(async () => {
+  const vf = document.getElementById("vfind"), vc = document.getElementById("vcity"); if (vf) { let h; const go = () => { clearTimeout(h); h = setTimeout(async () => {
     const q = vf.value.trim(), box = document.getElementById("vres"); if (q.length < 3) { box.innerHTML = ""; return; }
-    const r = await call({ a: "api_v_find", q, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }).catch(() => ({ ok: false }));
-    box.innerHTML = r.ok && r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(x.area)}${x.claimed ? " · managed by another account" : ""}</span></span><a class="btn sec" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">No match in our list.</p>`;
-  }, 300); }); }
+    if (!vc.value) { box.innerHTML = `<p class="mut">Choose the venue's city first.</p>`; return; }
+    const r = await call({ a: "api_v_find", q, city: vc.value, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }).catch(() => ({ ok: false }));
+    box.innerHTML = r.ok && r.results.length ? r.results.map(x => `<div class="line"><span><b>${esc(x.name)}</b><br><span class="mut">${esc(where(x))}${x.claimed ? " · managed by another account" : ""}</span></span><a class="btn sec" href="#a=claim&m=&p=${encodeURIComponent(x.link.p)}&v=&t=${encodeURIComponent(x.link.t)}">${x.claimed ? "Request access" : "Claim"}</a></div>`).join("") : `<p class="mut" style="margin:8px 0 0">No match in ${esc(vc.value)}.</p>`;
+  }, 300); }; vf.addEventListener("input", go); vc.addEventListener("change", go); }
 }
 app.addEventListener("click", e => {
   if (!D || e.target.closest(".simple,.login")) return;

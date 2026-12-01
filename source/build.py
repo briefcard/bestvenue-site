@@ -570,7 +570,7 @@ def build():
     write("partners/index.html", ob); urls.append(base + "partners/")
 
     # ---------- venue partner pages: login, portal, claim, survey (signed links; never indexed) ----------
-    vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"])
+    vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{CITIES}}", json.dumps([c["name"] for c in live]))
     write("venues/index.html", vp)
 
     # ---------- team admin (sign-in by emailed link; never indexed) ----------
