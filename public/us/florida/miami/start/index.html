@@ -83,7 +83,8 @@ footer{max-width:760px;margin:-90px auto 0;padding:0 max(5vw,18px) 28px;font-siz
 .vc{width:var(--cw,200px);margin:0 7px;flex:none;border-radius:16px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(15,27,61,.10);opacity:0;transform:translateY(16px);transition:opacity .9s,transform .9s,width 1.1s cubic-bezier(.65,0,.35,1),margin 1.1s cubic-bezier(.65,0,.35,1)}
 .vc.on{opacity:1;transform:none}.vc.out{opacity:0;width:0;margin:0;visibility:hidden;transition:opacity .6s,width 1.1s cubic-bezier(.65,0,.35,1),margin 1.1s cubic-bezier(.65,0,.35,1),visibility 0s linear 1.1s}
 .vc.win{box-shadow:0 14px 36px rgba(15,27,61,.16)}
-.vc svg{display:block;width:100%;aspect-ratio:16/10}
+.vc svg,.vc img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.vc .sc{display:inline-block;margin-top:4px;color:var(--accent);font-weight:700}
 .vc div{padding:10px 12px 12px;font-size:13px;line-height:1.35;color:var(--muted)}
 .vc b{display:block;color:var(--ink);font-size:14px}
 .tag{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink)}
@@ -241,11 +242,30 @@ function runFlow(){
   T(3600+n*3000,()=>go(k));
   T(3600+n*3000+1700,()=>sts[k].querySelector(".gate")?.classList.add("ok"));
  });
- T(12600,()=>go(4));
- const cards = [...sts[4].querySelectorAll(".vc")];
- cards.forEach((c,j)=>T(14000+j*260,()=>c.classList.add("on")));
- T(16200,()=>cards.forEach(c=>c.dataset.win==="1"?c.classList.add("win"):c.classList.add("out")));
- T(17400,()=>document.getElementById("endbtn").classList.add("show"));
+ T(12600,()=>{ go(4); waitForResults(); });
+ function waitForResults(){
+  const started = Date.now();
+  const tick = ()=>{
+   if(RESULT || !SUBMIT_URL || Date.now()-started > 45000){ reveal(); return; }
+   capT.textContent = "Scoring every space"; capD.textContent = "Reading each venue against your brief…";
+   flowTimers.push(setTimeout(tick, 400));
+  };
+  T(1400, tick);
+ }
+ function reveal(){
+  const M = (RESULT && RESULT.matches) || [];
+  const box = sts[4].querySelector(".cards");
+  if(M.length && box){
+   box.innerHTML = M.slice(0,3).map(v=>`<div class="vc" data-win="1">${v.photos&&v.photos[0]?`<img src="${esc(v.photos[0].url)}" alt="${esc(v.name)}">`:art("hall")}<div><b>${esc(v.name)}</b>${esc(v.area||"")}<br><span class="sc">${esc(v.score)}% match</span></div></div>`).join("");
+   capT.textContent = "Your top " + Math.min(3,M.length) + " match" + (M.length===1?"":"es"); capD.textContent = M.length>3 ? "Plus " + (M.length-3) + " more on the next screen" : "Scored against everything you told us";
+  } else if(SUBMIT_URL){
+   box.innerHTML = ""; capT.textContent = "We're hand-picking yours"; capD.textContent = "Your event needs a closer look than the automatic match";
+  }
+  const cards = [...box.querySelectorAll(".vc")];
+  cards.forEach((c,j)=>T(300+j*260,()=>c.classList.add("on")));
+  T(1800,()=>cards.forEach(c=>c.dataset.win==="1"?c.classList.add("win"):c.classList.add("out")));
+  T(2600,()=>{ document.getElementById("seeSummary").textContent = M.length ? "See my matches" : "See what happens next"; document.getElementById("endbtn").classList.add("show"); });
+ }
 }
 function demo(){
  Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
@@ -356,7 +376,7 @@ function render(){
    <div class="dot"></div>
    <div class="cap"><b id="capT"></b><span id="capD"></span></div>
   </div>
-  ${PROPERTIES.length?"":`<p class="sample">Preview: sample spaces shown as illustrations. Real matches use photos from venues in the network.</p>`}
+  ${(PROPERTIES.length||SUBMIT_URL)?"":`<p class="sample">Preview: sample spaces shown as illustrations. Real matches use photos from venues in the network.</p>`}
   <div class="endbtn" id="endbtn"><button class="go" id="seeSummary" data-next>See my summary</button></div>`;
   STEPS[i]._st = st;
  }
@@ -368,8 +388,7 @@ function render(){
    <li>Our team double-checks each match against your brief${t===1?" today":" within one business day"}.</li>
    <li>You get an email with floor plans where available, full venue details and a private page to track everything.</li>
    <li>${auto?"We contact these venues for you with your event details (never your phone or email) and introduce you as soon as one confirms.":"You pick the venues you like from that email and we contact them for you."}</li></ol></div>`;
-  if(SUBMIT_URL && !RESULT) h+=`<h1>Almost there${fn}.</h1><p class="hint">Pulling up your matches…</p><div class="wait"><i></i>Scoring spaces against your brief</div>`;
-  else if(M.length) h+=`<h1>Your top ${M.length} match${M.length===1?"":"es"}${fn}.</h1><p class="hint">These ${esc(CITY.name)} spaces fit your event best, scored against everything you told us.</p>${steps}<div class="mres">${M.map(matchCard).join("")}</div>`;
+  if(M.length) h+=`<h1>Your top ${M.length} match${M.length===1?"":"es"}${fn}.</h1><p class="hint">These ${esc(CITY.name)} spaces fit your event best, scored against everything you told us.</p>${steps}<div class="mres">${M.map(matchCard).join("")}</div>`;
   else h+=`<h1>Thank you${fn}.</h1><p class="hint">Your event needs a closer look, so our team is hand-picking spaces for it rather than relying on the automatic match. You'll get them by email${t===1?" today":" within one business day"}.</p>${steps}`;
   h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
