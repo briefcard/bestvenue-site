@@ -571,7 +571,7 @@ def build():
 
     # ---------- venue partner pages: login, portal, claim, survey (signed links; never indexed) ----------
     vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"])
-    write("venues/index.html", page(f"Venue partners | {SITE['brand']}", "Venue partner portal.", base + "venues/", vp, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
+    write("venues/index.html", vp)
 
     # ---------- team admin (sign-in by emailed link; never indexed) ----------
     write("admin/index.html", open(os.path.join(HERE, "templates", "admin.html")).read().replace("{{API}}", SITE["submit_url"]))

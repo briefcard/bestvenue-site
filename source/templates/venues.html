@@ -1,60 +1,65 @@
-<main class="vp">
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BestVenue.ai Partners</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0f1b3d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-.vp{background:#f1f2f4;min-height:70vh;padding:0 0 90px;--ink:#0f1b3d;--mut:#616a7d;--line:#e3e5ea;--acc:#3730a3;--ok:#047857;--warn:#b45309;--bad:#b91c1c}
-.vp .shell{max-width:1040px;margin:0 auto;padding:20px 16px;display:grid;grid-template-columns:210px 1fr;gap:22px}
-.vp .side{position:sticky;top:84px;align-self:start}
-.vp .side .vn{font-weight:700;font-size:15px;margin:2px 10px 12px;line-height:1.3}
-.vp .side button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
-.vp .side button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,27,61,.08)}
-.vp .side button i,.vp .tabs button i{font-style:normal;margin-left:auto;font-size:12px;background:#fde68a;color:#92400e;border-radius:999px;padding:0 7px}
-.vp h1{font-size:22px;margin:4px 0 16px}
-.vp .card{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(15,27,61,.06),0 0 0 1px var(--line);padding:16px 18px;margin:0 0 14px}
-.vp .card h2{font-size:15px;margin:0 0 10px}
-.vp .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
-.vp .tile{background:#fff;border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:14px 16px}
-.vp .tile span{display:block;color:var(--mut);font-size:13px}.vp .tile b{display:block;font-size:22px;margin-top:2px}
-.vp .ban{border-radius:12px;padding:13px 16px;margin:0 0 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.vp .ban.warn{background:#fff7e6;box-shadow:0 0 0 1px #fcd9a0}.vp .ban.bad{background:#fdecec;box-shadow:0 0 0 1px #f5c2c2}.vp .ban.info{background:#eef2ff;box-shadow:0 0 0 1px #c7d2fe}
-.vp .btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:9px;border:0;background:var(--ink);color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
-.vp .btn.sec{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}.vp .btn.full{width:100%}
-.vp .btn[disabled]{opacity:.55;cursor:wait}
-.vp .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
-.vp .row:first-of-type{border-top:0}.vp .row .t{flex:1;min-width:0}.vp .row .t b{display:block;font-size:15px}.vp .row .t span{color:var(--mut);font-size:13px}
-.vp .row .chev{color:#9aa1b0}
-.vp .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eceef2;color:#3f4657;white-space:nowrap}
-.vp .pill.Open{background:#fff1d6;color:#8a5300}.vp .pill.Active,.vp .pill.Quote{background:#e0e7ff;color:#3730a3}.vp .pill.Won{background:#d1fae5;color:#065f46}.vp .pill.Lost{background:#eceef2;color:#6b7280}
-.vp .pill.lock{background:#f3f4f6;color:#6b7280}
-.vp .due{color:var(--warn);font-size:13px;font-weight:600}
-.vp .empty{color:var(--mut);text-align:center;padding:26px 0}
-.vp .kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:14px}.vp .kv span{color:var(--mut)}
-.vp label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
-.vp input,.vp select,.vp textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #cfd3dc;border-radius:9px;background:#fff;color:var(--ink)}
-.vp .seg{display:flex;flex-wrap:wrap;gap:8px}.vp .seg button{flex:1 1 auto;padding:9px 12px;border-radius:9px;border:1px solid #cfd3dc;background:#fff;font:inherit;font-size:14px;cursor:pointer}
-.vp .seg button.on{border-color:var(--acc);background:#eef2ff;color:var(--acc);font-weight:600}
-.vp .back{background:none;border:0;font:inherit;color:var(--acc);font-weight:600;cursor:pointer;padding:0;margin:0 0 10px}
-.vp .line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
-.vp .line:first-of-type{border-top:0}
-.vp .mut{color:var(--mut);font-size:13px}
-.vp .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:#0f1b3d;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;z-index:60;max-width:90vw}
-.vp .toast.on{opacity:1;transform:translateX(-50%)}
-.vp .tabs{display:none}
-.vp .simple{max-width:520px;margin:0 auto;padding:30px 20px}
-.vp .vload{max-width:520px;margin:14vh auto;padding:0 20px;color:var(--mut);display:flex;gap:10px;align-items:center}
-.vp .vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:#3730a3;border-radius:50%;animation:vspin 1s linear infinite}
-@keyframes vspin{to{transform:rotate(360deg)}}
+:root{--bg:#f1f2f4;--ink:#1a1c23;--mut:#6b7280;--line:#e5e7eb;--top:#0f1b3d;--acc:#3730a3;--warn:#8a4b00}
+*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--acc)}button{font:inherit;color:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:30;height:56px;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
+.brand{font-weight:700;white-space:nowrap}.brand span{color:#9fb0ff}.brand small{font-weight:500;color:#a9b4d6;margin-left:6px}
+#vname{margin-left:auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
+#out{background:#24346a;border:0;color:#fff;border-radius:9px;height:34px;padding:0 12px}
+.shell{display:grid;grid-template-columns:216px 1fr;min-height:calc(100vh - 56px)}
+nav.side{padding:12px 10px;border-right:1px solid var(--line);background:#ebedf0}
+nav.side button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:none;border-radius:8px;font-weight:500;text-align:left;margin-bottom:2px}
+nav.side button svg{width:18px;height:18px;color:var(--mut)}
+nav.side button:hover{background:#e0e3e8}nav.side button.on{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+nav.side button i,nav.tabs button i{font-style:normal;margin-left:auto;font-size:11px;font-weight:600;background:#fde68a;color:#8a4b00;border-radius:999px;padding:0 7px}
+main{padding:20px 28px 60px;max-width:1100px;width:100%;min-width:0}
+h1{font-size:20px;margin:2px 0 14px;letter-spacing:-.01em}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);padding:16px 18px;margin:0 0 16px}
+.card h2{font-size:14px;margin:0 0 10px}.card.pad{padding:24px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+.tile{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);padding:14px 16px}
+.tile span{display:block;color:var(--mut);font-size:13px}.tile b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
+.ban{border-radius:12px;padding:13px 16px;margin:0 0 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ban.warn{background:#fff1d6}.ban.bad{background:#fde6df}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:9px;border:0;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
+.btn.sec{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}.btn.full{width:100%;height:44px}.btn[disabled]{opacity:.55;cursor:wait}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:600}.row .t span{color:var(--mut);font-size:13px}.row .chev{color:#9aa1b0}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#eceef1;color:#3f4657;white-space:nowrap}
+.pill.Open{background:#fff1d6;color:#8a4b00}.pill.Active,.pill.Quote{background:#e3e8ff;color:#2c2a8a}.pill.Won{background:#dff5ea;color:#0b6e4d}.pill.Lost,.pill.lock{background:#eceef1;color:#6b7280}
+.due{color:var(--warn);font-size:13px;font-weight:600}.empty{color:var(--mut);text-align:center;padding:26px 0}.mut{color:var(--mut)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px}.kv span{color:var(--mut)}
+label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 auto;padding:9px 12px;border-radius:9px;border:1px solid #d1d5db;background:#fff}
+.seg button.on{border-color:var(--acc);background:#eef0fb;color:var(--acc);font-weight:600}
+.back{background:none;border:0;color:var(--acc);font-weight:600;padding:0;margin:0 0 10px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}.line:first-of-type{border-top:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--top);color:#fff;padding:11px 18px;border-radius:10px;opacity:0;transition:.3s;z-index:60;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+nav.tabs{display:none}
+.login{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fc}
+.login form,.login .lcard{background:#fff;border:1px solid #e3e7f1;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,27,61,.1)}
+.lt{margin:0 0 4px;font-weight:800;font-size:20px}.lt span{color:#4f46e5}
+.simple{max-width:560px;margin:0 auto;padding:28px 16px}
+.vload{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--mut);min-height:50vh}
+.vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:760px){
- .vp .shell{grid-template-columns:1fr;padding:14px 12px}.vp .side{display:none}
- .vp .tiles{grid-template-columns:1fr 1fr}
- .vp .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
- .vp .tabs button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
- .vp .tabs button svg{width:22px;height:22px}.vp .tabs button.on{color:var(--acc);font-weight:600}
- .vp .tabs button i{position:absolute;top:0;left:55%;margin:0}
- .vp .kv{grid-template-columns:1fr}.vp .kv span{margin-top:6px}
+ .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles{grid-template-columns:1fr 1fr}
+ .kv{grid-template-columns:1fr}.kv span{margin-top:6px}.brand small{display:none}
+ nav.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ nav.tabs button{flex:1;border:0;background:none;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+ nav.tabs button svg{width:22px;height:22px}nav.tabs button.on{color:var(--acc);font-weight:600}nav.tabs button i{position:absolute;top:0;left:55%;margin:0}
+ .toast{bottom:84px}
 }
-</style>
+</style></head><body>
+<header class="top"><span class="brand">BestVenue<span>.ai</span><small>Partners</small></span><span id="vname"></span><button id="out" style="display:none">Sign out</button></header>
 <div id="app"><div class="vload"><i></i>Loading…</div></div>
 <div class="toast" id="toast"></div>
-</main>
 <script>
 {
 const API = "{{API}}", app = document.getElementById("app");
@@ -73,7 +78,7 @@ function hashParams(){ const o = Object.fromEntries(new URLSearchParams(location
 async function call(params){ const r = await fetch(API + "?" + new URLSearchParams(params).toString()); return r.json(); }
 function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); }
 const loading = t => app.innerHTML = `<div class="vload"><i></i>${t || "Loading…"}</div>`;
-const fail = m => app.innerHTML = `<div class="simple"><h1>We couldn't open this page</h1><p class="mut">${esc(m)}</p><p><a class="btn" href="#a=login">Get a new login link</a></p></div>`;
+const fail = m => app.innerHTML = `<div class="login"><div class="lcard"><p class="lt">BestVenue<span>.ai</span> partners</p><p style="margin:0 0 6px;font-weight:600">We couldn't open this page</p><p class="mut">${esc(m)}</p><a class="btn" href="#a=login">Get a new sign-in link</a></div></div>`;
 
 /* ---------- simple pages (login, claim, survey, unsubscribe): rendered by the backend ---------- */
 async function simple(r, p){
@@ -81,7 +86,7 @@ async function simple(r, p){
   try { const res = await call(Object.assign({}, p, { a: "api_v_page", r }));
     if (!res.ok) return fail(res.error || "Please try again.");
     if (res.redirect) { location.href = res.redirect; return; }
-    app.innerHTML = `<div class="simple"><div class="card">${res.html}</div></div>`; scrollTo(0, 0);
+    app.innerHTML = `<div class="simple"><div class="card pad">${res.html}</div></div>`; scrollTo(0, 0);
   } catch (e) { fail("We couldn't reach the server. Please refresh."); }
 }
 app.addEventListener("submit", async e => {
@@ -92,7 +97,7 @@ app.addEventListener("submit", async e => {
     if (res.redirect) { location.href = res.redirect; return; }
     if (!res.ok) { toast(res.error || "Please try again."); if (b) b.disabled = false; return; }
     if (res.auth) { location.hash = "a=portal&p=" + encodeURIComponent(res.auth.p) + "&v=" + encodeURIComponent(res.auth.v) + "&t=" + encodeURIComponent(res.auth.t); return; }
-    app.innerHTML = `<div class="simple"><div class="card">${res.html}</div></div>`; scrollTo(0, 0);
+    app.innerHTML = `<div class="simple"><div class="card pad">${res.html}</div></div>`; scrollTo(0, 0);
   } catch (err) { toast("Couldn't reach the server."); if (b) b.disabled = false; }
 });
 
@@ -101,11 +106,11 @@ async function portal(p, msg){
   AUTH = { p: p.p, v: p.v, t: p.t }; loading();
   try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); }
   catch (e) { return fail("We couldn't reach the server. Please refresh."); }
-  if (!D.ok) return D.auth === false ? simple("login", { expired: 1 }) : fail(D.error);
+  if (!D.ok) return D.auth === false ? login("Your sign-in link has expired. Request a new one.") : fail(D.error);
   draw(); if (msg) toast(msg);
 }
 async function act(r, fields){
-  if (busy) return; busy = true; document.querySelectorAll(".vp .btn").forEach(b => b.disabled = true);
+  if (busy) return; busy = true; document.querySelectorAll(".btn").forEach(b => b.disabled = true);
   try { const res = await call(Object.assign({ a: "api_v_do", r }, AUTH, fields));
     if (res.redirect) { location.href = res.redirect; return; }
     if (!res.ok) { toast(res.error || "Please try again."); }
@@ -117,7 +122,7 @@ const openCount = () => D.leads.filter(l => l.status === "Open" && !l.locked).le
 function nav(){
   const items = [["home","Home"],["leads","Leads"],["money","Money"],["account","Account"]], n = openCount();
   const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "account" && (!D.venue.agreement || !D.venue.payment) ? `<i>!</i>` : "";
-  return { side: `<nav class="side"><div class="vn">${esc(D.venue.name)}</div>${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${l}${badge(k)}</button>`).join("")}</nav>`,
+  return { side: `<nav class="side">${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>`,
            tabs: `<nav class="tabs">${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>` };
 }
 function leadRow(l){
@@ -188,9 +193,10 @@ function vAccount(){
   return `<h1>Account</h1><div class="card"><h2>Partner terms</h2>${agree}</div><div class="card"><h2>Payment method</h2>${pay}</div>
    <div class="card"><h2>Booking proof</h2><p class="mut" style="margin:0">BCC <b>${esc(t.proof_email)}</b> on the invoice or contract you send a planner, and we'll match it to the booking for you.</p></div>`;
 }
-function draw(){
+function draw(){ document.getElementById("out").style.display = "";
   const n = nav(), view = { home: vHome, leads: vLeads, money: vMoney, account: vAccount }[TAB]();
-  app.innerHTML = `<div class="shell">${n.side}<div>${view}</div></div>${n.tabs}`;
+  document.getElementById("vname").textContent = D.venue.name;
+  app.innerHTML = `<div class="shell">${n.side}<main>${view}</main></div>${n.tabs}`;
   const seg = document.getElementById("seg");
   if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("lostbox").style.display = b.dataset.st === "Lost" ? "" : "none"; });
 }
@@ -211,9 +217,18 @@ app.addEventListener("click", e => {
   else if (t.dataset.stmt) { act("stmt", { m: t.dataset.stmt, amount: document.querySelector(`[data-amt="${t.dataset.stmt}"]`).value }); }
 });
 
+function login(msg){
+  D = null; document.getElementById("out").style.display = "none"; document.getElementById("vname").textContent = ""; app.innerHTML = `<div class="login"><form id="lf"><p class="lt">BestVenue<span>.ai</span> partners</p><p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>
+   <input id="le" type="email" required placeholder="you@yourvenue.com" autocomplete="email"><button class="btn full" style="margin-top:12px">Email me a link</button>
+   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">New to BestVenue.ai? <a href="/partners/">List your space</a></p></form></div>`;
+  document.getElementById("lf").addEventListener("submit", async e => { e.preventDefault(); const m = document.getElementById("lm"); m.textContent = "Sending…";
+    try { await call({ a: "api_v_form", r: "login", email: document.getElementById("le").value.trim() }); m.textContent = "If that email is on file, a sign-in link is on its way."; }
+    catch (err) { m.textContent = "Couldn't reach the server. Try again."; } });
+}
 function route(){
   if (!API) return fail("Preview mode: the backend isn't connected in this build.");
   const p = hashParams(), r = p.a || "login"; delete p.a;
+  if (r === "login") return login(p.expired ? "That link has expired. Request a new one." : "");
   if (r === "portal") return portal(p);
   if (r === "pmdone") { loading("Confirming your payment method…"); return call(Object.assign({ a: "api_v_page", r: "pmdone" }, p)).then(res => {
       const a = res.ok && res.auth;
@@ -221,7 +236,8 @@ function route(){
       fail("We couldn't confirm the payment method. Please try again from your portal."); }).catch(() => fail("We couldn't reach the server.")); }
   return simple(r, p);
 }
+document.getElementById("out").addEventListener("click", () => { D = null; document.getElementById("vname").textContent = ""; history.replaceState(null, "", location.pathname); login("You're signed out."); });
 addEventListener("hashchange", route);
 route();
 }
-</script>
+</script></body></html>
