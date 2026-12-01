@@ -1,0 +1,37 @@
+{
+  "slug": "miami",
+  "name": "Miami",
+  "country": {"slug": "us", "name": "United States"},
+  "state": {"slug": "florida", "name": "Florida"},
+  "live": true,
+  "headline": "Event venues in Miami, matched to your event",
+  "lede": "Tell us what you're planning. We match you with Miami spaces that fit and send floor plans laid out for your guest count, free for planners.",
+  "meta_description": "Find an event venue in Miami for corporate events, launches, holiday parties and private celebrations. Answer a few questions and get matched spaces with floor-plan layouts. Free for planners.",
+  "areas": ["Little River / Upper East Side", "Wynwood / Design District", "Downtown / Brickell", "Miami Beach", "Coconut Grove / Coral Gables"],
+  "neighborhoods": [
+    {"name": "Little River / Upper East Side", "text": "Converted warehouses, creative studios and garden spaces in one of the city's fastest-changing areas. Easy to reach by car from both the north and the south.", "good_for": "Launches, team events, gallery-style evenings"},
+    {"name": "Wynwood / Design District", "text": "Murals, galleries, industrial lofts and design showrooms. Spaces here lean creative and photogenic.", "good_for": "Brand activations, pop-ups, cocktail receptions"},
+    {"name": "Downtown / Brickell", "text": "High-rises, rooftops and hotel event floors close to most offices in the city's business district.", "good_for": "Corporate dinners, conferences, after-work events"},
+    {"name": "Miami Beach", "text": "Waterfront settings, Art Deco landmarks and hotel ballrooms by the ocean.", "good_for": "Client entertainment, incentive trips, galas"},
+    {"name": "Coconut Grove / Coral Gables", "text": "Leafy streets, bayfront views and historic buildings in quieter, residential surroundings.", "good_for": "Offsites, seated dinners, private celebrations"}
+  ],
+  "event_types": [
+    {"name": "Corporate events", "text": "Company milestones, client evenings and leadership dinners."},
+    {"name": "Holiday and company parties", "text": "Seasonal parties that need room for food, music and a crowd."},
+    {"name": "Product launches and brand activations", "text": "Spaces you can build out, light and brand for a day or a week."},
+    {"name": "Conferences, meetings and offsites", "text": "Presentation setups with screens, sound and breakout areas."},
+    {"name": "Gallery, pop-up and exhibition", "text": "Blank-canvas rooms with clean walls and flexible floors."},
+    {"name": "Private celebrations", "text": "Milestone birthdays, rehearsal dinners and family gatherings."}
+  ],
+  "timing": "Winter and spring are the busiest months for events in Miami, so the best spaces book early. Flexible dates and weekdays open up more options at the same budget.",
+  "sample": [
+    {"name": "Industrial warehouse", "area": "Little River / Upper East Side", "art": "warehouse", "min": 80, "max": 600, "bands": ["5-20", "20-100", "100-500"], "style": ["Industrial / warehouse", "Blank canvas"]},
+    {"name": "Rooftop terrace", "area": "Downtown / Brickell", "art": "rooftop", "min": 40, "max": 180, "bands": ["5-20", "20-100"], "style": ["Rooftop / views", "Upscale / luxury"]},
+    {"name": "Garden courtyard", "area": "Little River / Upper East Side", "art": "garden", "min": 30, "max": 150, "bands": ["lt5", "5-20", "20-100"], "style": ["Garden / outdoor"]},
+    {"name": "Gallery loft", "area": "Wynwood / Design District", "art": "gallery", "min": 50, "max": 300, "bands": ["5-20", "20-100"], "style": ["Gallery / creative", "Blank canvas"]},
+    {"name": "Waterfront deck", "area": "Miami Beach", "art": "water", "min": 60, "max": 250, "bands": ["20-100", "100-500"], "style": ["Waterfront", "Upscale / luxury"]},
+    {"name": "Raw warehouse", "area": "Wynwood / Design District", "art": "warehouse2", "min": 200, "max": 1500, "bands": ["20-100", "100-500", "500+"], "style": ["Industrial / warehouse", "Blank canvas"]},
+    {"name": "Studio loft", "area": "Wynwood / Design District", "art": "loft", "min": 15, "max": 80, "bands": ["lt5", "5-20"], "style": ["Gallery / creative", "Industrial / warehouse"]},
+    {"name": "Event hall", "area": "Downtown / Brickell", "art": "hall", "min": 150, "max": 800, "bands": ["20-100", "100-500", "500+"], "style": ["Upscale / luxury", "Blank canvas"]}
+  ]
+}

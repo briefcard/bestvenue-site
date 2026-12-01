@@ -1,0 +1,20 @@
+{
+  "slug": "example-warehouse",
+  "status": "example",
+  "name": "Example: Converted Warehouse",
+  "city": "miami",
+  "neighborhood": "Little River / Upper East Side",
+  "tagline": "Template preview of a venue page. Replace with a signed venue's details and real photos.",
+  "description": "A converted warehouse with high ceilings, polished concrete floors and an open plan that works as one large room or several zones. A fixed bar, restrooms and a catering prep area sit along the edges, leaving the center free for dinners, launches and presentations.",
+  "room": "demo_loft.json",
+  "sqft": 7040,
+  "capacity": {"seated": 300, "standing": 450, "theater": 360},
+  "amenities": ["Fixed bar", "Catering prep area", "Restrooms on site", "Natural light", "Step-free access"],
+  "catering": "Approved caterers list; outside catering by arrangement",
+  "photos": [],
+  "starter_layouts": [
+    {"title": "Seated dinner", "event_type": "Corporate event", "guests": 120, "seating": "seated", "must": ["Stage or screen", "In-house catering"], "vision": ""},
+    {"title": "Cocktail reception", "event_type": "Product launch or brand activation", "guests": 220, "seating": "standing", "must": ["Full bar"], "vision": "dancing"},
+    {"title": "Presentation", "event_type": "Conference, meeting or offsite", "guests": 180, "seating": "theater", "must": ["Stage or screen"], "vision": ""}
+  ]
+}
