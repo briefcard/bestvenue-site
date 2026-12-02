@@ -338,7 +338,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 <style>{CSS}</style>
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
 </head><body class="{'has-mcta' if mcta else ''}">
-<header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, '') + '#cities'}">Find a venue</a></div></header>
+<header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, 'us/florida/miami/start/')}">Find a venue</a></div></header>
 {body}{sticky}
 <footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}">BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a></div></footer>
 {SEARCH_JS}{ANIM_JS}</body></html>"""
@@ -407,7 +407,7 @@ def race_html():
 <p style="margin:0 0 4px"><button class="replay" data-replay="race">↻ Replay</button> <span style="color:var(--muted);font-size:13px">Illustration</span></p>"""
 
 def why_ai(start_href, city=""):
-    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{race_html()}{WHY_AI_HTML}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
+    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{race_html()}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
 
 STEPS_HTML = """<div class="steps">
 <div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>

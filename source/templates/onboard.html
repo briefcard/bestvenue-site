@@ -99,6 +99,9 @@ const STEPS = [
 const A = {properties:[]}; let i = 0, last = -1;
 const PROP_FIELDS = ["link","concept","photo_ok","space_type","events_ok","buyout","cap_standing","cap_seated","max_occ","when","lease_ok","price","food","plan","no_plan","rules"];
 const idx = id => STEPS.findIndex(x=>x.id===id);
+/** A partner already signed in on this device (same login the dashboard keeps) adds venues from the dashboard, not here. */
+let NEWP = false;
+function signedIn(){ try { const a = JSON.parse(localStorage.getItem("bv_vauth") || "null"); return a && +a.v > Date.now() && a.m ? decodeURIComponent(a.m) : ""; } catch(e){ return ""; } }
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const visible = f => !f.showIf || f.showIf(A);
@@ -123,7 +126,12 @@ function render(){
  const s = STEPS[i], entering = i !== last; last = i;
  document.getElementById("prog").style.width = (i/(STEPS.length-1)*100)+"%";
  let h = `<div class="step${entering?" enter":""}">`;
- if(s.intro){
+ const me = signedIn();
+ if(s.intro && me && !NEWP){
+  h += `<h1>Add a venue to your account</h1><p class="hint">You're signed in as <b>${esc(me)}</b>. Find your venue in our list or add a new one from your dashboard.</p>
+   <a class="go" href="/venues/#a=add" style="text-decoration:none">Add a venue</a>
+   <p class="hint" style="margin-top:18px;font-size:14px">Not you? <button type="button" data-newpartner style="background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer">Continue as a new partner</button>.</p>`;
+ } else if(s.intro){
   h += `<h1>${esc(s.title)}</h1><p class="hint">${esc(s.hint)}</p><div class="perks">
    <div class="perk"><i>1</i><div><b>Takes about 3 minutes</b><span>Share a link and a few private details. We pull the rest from your website and listings.</span></div></div>
    <div class="perk"><i>2</i><div><b>No calendar to manage</b><span>When a planner fits your space, we ask you first. You say yes or no.</span></div></div>
@@ -193,6 +201,7 @@ function next(){
 app.addEventListener("click", ev=>{
  const t = ev.target.closest("button"); if(!t) return;
  if(t.dataset.next!==undefined) return next();
+ if(t.dataset.newpartner!==undefined){ NEWP = true; return render(); }
  if(t.dataset.back!==undefined){
   if(STEPS[i].list){ const p = A.properties.pop(); if(p) Object.assign(A, p); i = idx("private"); return render(); }
   collect(); i=Math.max(0,i-1); return render(); }
