@@ -118,7 +118,7 @@ async function claim(p){
    <label class="f">Your spaces (one per line: name, seated, standing)</label><textarea name="spaces" rows="3" placeholder="Main room, 120, 200">${esc(v.prefill.spaces)}</textarea>
    <label class="f">Spaces you can combine (optional: space + space, seated, standing)</label><textarea name="combos" rows="2" placeholder="Main room + Courtyard, 180, 350"></textarea>
    <label class="f">Absolute maximum guests</label><input name="absmax" type="number">
-   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>If a lead I see through BestVenue.ai books with us, BestVenue.ai is owed ${esc(v.pct)}% of what we collect. My first ${esc(v.free_leads)} leads are free to view, no card needed.</span></label>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free: no card needed, and no commission even if they book. From lead ${esc(+v.free_leads + 1)} on, once I accept the partner terms, BestVenue.ai is owed ${esc(v.pct)}% of what we collect on leads that book.</span></label>
    <button class="btn full">Continue</button></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Checking…";
@@ -238,7 +238,7 @@ function vHome(){
   <div class="tiles"><div class="tile"><span>Waiting on you</span><b>${todo.length}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div>
   <div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div></div>
   <div class="card"><h2>Waiting on you</h2>${todo.length ? todo.map(leadRow).join("") : `<div class="empty">You're all caught up.</div>`}</div>
-  <div class="card"><h2>Planner ratings</h2>${rating}<p class="mut" style="margin:8px 0 0;font-size:13px">Planners rate you after their event.</p></div>`;
+  <div class="card"><h2>Planner ratings</h2>${rating}<p class="mut" style="margin:8px 0 0;font-size:13px">Planners rate you after their event. Your rating shows to planners once 3 have rated you.</p></div>`;
 }
 function vLeads(){
   if (OPEN) return vLead(D.leads.find(l => l.opp_id === OPEN));
@@ -263,7 +263,7 @@ function vLead(l){
    <div class="kv"><span>Planner</span><div><b>${esc(l.name)}</b>${l.company ? "<br>" + esc(l.company) : ""}</div>
    <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
    <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
-   <span>Match</span><div><b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}</div>${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
+   <span>Match</span><div><b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}</div>${l.free ? `<span>Commission</span><div><span class="pill Won">Free lead</span> <span class="mut">No commission, even if it books</span></div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
    ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${statusCard}`;
 }
 function vMoney(){
