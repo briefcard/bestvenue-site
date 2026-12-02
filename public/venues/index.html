@@ -32,6 +32,7 @@ h1{font-size:20px;margin:2px 0 14px;letter-spacing:-.01em}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#eceef1;color:#3f4657;white-space:nowrap}
 .pill.Open{background:#fff1d6;color:#8a4b00}.pill.Active,.pill.Quote{background:#e3e8ff;color:#2c2a8a}.pill.Won{background:#dff5ea;color:#0b6e4d}.pill.Lost,.pill.lock{background:#eceef1;color:#6b7280}
 .due{color:var(--warn);font-size:13px;font-weight:600}.empty{color:var(--mut);text-align:center;padding:26px 0}.mut{color:var(--mut)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.plan{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.plan.on{border-color:var(--ink,#0f1b3d);box-shadow:0 0 0 1px var(--ink,#0f1b3d)}.plan .price{font-size:22px;font-weight:700}.plan .price span{font-size:13px;font-weight:400;color:var(--mut)}.plan .mut{font-size:13px}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px}.kv span{color:var(--mut)}
 label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:var(--ink)}
@@ -53,7 +54,7 @@ nav.tabs{display:none}
 .vload i{width:16px;height:16px;border:2px solid #c7d2fe;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:760px){
  .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles{grid-template-columns:1fr 1fr}
- .kv{grid-template-columns:1fr}.kv span{margin-top:6px}.brand small{display:none}
+ .plans{grid-template-columns:1fr} .kv{grid-template-columns:1fr}.kv span{margin-top:6px}.brand small{display:none}
  nav.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  nav.tabs button{flex:1;border:0;background:none;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
  nav.tabs button svg{width:22px;height:22px}nav.tabs button.on{color:var(--acc);font-weight:600}nav.tabs button i{position:absolute;top:0;left:55%;margin:0}
@@ -118,7 +119,7 @@ async function claim(p){
    <label class="f">Your spaces (one per line: name, seated, standing)</label><textarea name="spaces" rows="3" placeholder="Main room, 120, 200">${esc(v.prefill.spaces)}</textarea>
    <label class="f">Spaces you can combine (optional: space + space, seated, standing)</label><textarea name="combos" rows="2" placeholder="Main room + Courtyard, 180, 350"></textarea>
    <label class="f">Absolute maximum guests</label><input name="absmax" type="number">
-   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free: no card needed, and no commission even if they book. From lead ${esc(+v.free_leads + 1)} on, once I accept the partner terms, BestVenue.ai is owed ${esc(v.pct)}% of what we collect on leads that book.</span></label>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free. After that, I only pay for leads I claim.</span></label>
    <button class="btn full">Continue</button></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Checking…";
@@ -206,7 +207,9 @@ async function act(r, fields){
 const admin = () => D.me.role !== "staff", multi = () => D.venues.length > 1;
 const LEADS = () => D.leads.filter(l => VEN === "all" || l.venue_id === VEN);
 const M = () => VEN === "all" ? D.metrics : (D.venues.find(v => v.id === VEN) || {}).metrics || D.metrics;
-const openCount = () => LEADS().filter(l => (l.status === "Open" && !l.locked) || l.needs_booking).length;
+const openCount = () => LEADS().filter(l => l.offer || (l.status === "Open" && !l.locked) || l.needs_booking).length;
+const fdate = d => { const x = /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(d + "T12:00:00") : null; return x && !isNaN(x) ? x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : (d || ""); };
+const freeLeft = l => ((D.venues.find(v => v.id === l.venue_id) || D.venues[0] || {}).free_left) || 0;
 function nav(){
   const items = [["home","Home"],["leads","Leads"]].concat(admin() ? [["money","Money"]] : []).concat([["account","Account"]]), n = openCount();
   const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "account" && admin() && (!D.account.agreement || !D.account.payment) ? `<i>!</i>` : "";
@@ -217,39 +220,49 @@ function nav(){
 }
 const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc(l.venue_name)}</span>` : "";
 function leadRow(l){
-  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(l.month)} · details locked</span></div><span class="pill lock">Locked</span><span class="chev">›</span></div>`;
+  if (l.offer) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}${l.budget ? " · " + esc(l.budget) : ""}</span><br><span class="due">Claim by ${esc(when(l.deadline))}</span></div><span class="pill lock">New request</span><span class="chev">›</span></div>`;
+  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}</span></div><span class="pill">Expired</span><span class="chev">›</span></div>`;
   const sub = l.needs_booking ? `<span class="due">Add the booking amounts</span>` : l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : `<span>${esc(l.name || "")}${l.company ? " · " + esc(l.company) : ""} · ${esc(l.date || l.month)}</span>`;
   return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}</span>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
 }
 function banners(){
-  const b = [], locked = LEADS().filter(l => l.locked).length;
+  const b = [], locked = LEADS().filter(l => l.offer).length;
   const bad = D.venues.filter(v => (VEN === "all" || v.id === VEN) && /paused|ranked|hidden/i.test(v.health));
   bad.forEach(v => b.push(`<div class="ban bad"><div><b>${esc(v.name)} is ${esc(v.health)}.</b><div class="mut">Update the leads waiting on you to lift it.</div></div><button class="btn sec" data-tab="leads">Review leads</button></div>`));
-  if (locked) b.push(`<div class="ban warn"><div><b>${locked} lead${locked === 1 ? " is" : "s are"} locked.</b><div class="mut">${admin() ? "Accept the partner terms and add a payment method to see " + (locked === 1 ? "it" : "them") + "." : "Ask an owner or manager on your account to unlock them."}</div></div>${admin() ? `<button class="btn" data-tab="account">Unlock</button>` : ""}</div>`);
+  if (locked) b.push(`<div class="ban warn"><div><b>${locked} new request${locked === 1 ? "" : "s"} to claim</b></div></div>`);
   (D.claims || []).forEach(c => b.push(`<div class="ban info" style="background:#eef0fb"><div><b>We're verifying ${esc(c.venue)}.</b><div class="mut">You'll get an email once it's added to your account.</div></div></div>`));
   return b.join("");
 }
 function vHome(){
-  const m = M(), todo = LEADS().filter(l => !l.locked && (l.status === "Open" || l.needs_booking));
+  const m = M(), todo = LEADS().filter(l => l.offer || (!l.locked && (l.status === "Open" || l.needs_booking)));
   const vsel = VEN === "all" ? null : D.venues.find(v => v.id === VEN);
   const rating = vsel ? (vsel.rating ? `<b style="font-size:20px">${esc(vsel.rating)} ★</b> <span class="mut">from ${esc(vsel.ratings)} planner${vsel.ratings == 1 ? "" : "s"}</span>` : `<span class="mut">No ratings yet.</span>`) :
     D.venues.map(v => `<div class="line"><span>${esc(v.name)}</span><span>${v.rating ? esc(v.rating) + " ★ <span class='mut'>(" + esc(v.ratings) + ")</span>" : "<span class='mut'>No ratings yet</span>"}</span></div>`).join("");
   return `<h1>${vsel ? esc(vsel.name) : multi() ? "All venues" : "Home"}</h1>${banners()}
   <div class="tiles"><div class="tile"><span>Waiting on you</span><b>${todo.length}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div>
-  <div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div></div>
+  <div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Spent this month</span><b>${money(D.account.spent)}</b></div></div>
   <div class="card"><h2>Waiting on you</h2>${todo.length ? todo.map(leadRow).join("") : `<div class="empty">You're all caught up.</div>`}</div>
   <div class="card"><h2>Planner ratings</h2>${rating}<p class="mut" style="margin:8px 0 0;font-size:13px">Planners rate you after their event. Your rating shows to planners once 3 have rated you.</p></div>`;
 }
 function vLeads(){
   if (OPEN) return vLead(D.leads.find(l => l.opp_id === OPEN));
-  const groups = [["Needs a response", l => !l.locked && (l.status === "Open" || l.needs_booking)], ["In progress", l => !l.locked && /Active|Quote/.test(l.status) && !l.needs_booking], ["Locked", l => l.locked], ["Closed", l => !l.locked && /Won|Lost/.test(l.status) && !l.needs_booking]];
+  const groups = [["New requests", l => l.offer], ["Needs a response", l => !l.locked && (l.status === "Open" || l.needs_booking)], ["In progress", l => !l.locked && /Active|Quote/.test(l.status) && !l.needs_booking], ["Closed", l => (!l.locked && /Won|Lost/.test(l.status) && !l.needs_booking) || l.expired]];
   const body = groups.map(([t, fn]) => { const xs = LEADS().filter(fn); return xs.length ? `<div class="card"><h2>${t} <span class="mut">${xs.length}</span></h2>${xs.map(leadRow).join("")}</div>` : ""; }).join("");
   return `<h1>Leads</h1>${banners()}${body || `<div class="card"><div class="empty">No leads yet. We'll email you the moment a planner asks to connect.</div></div>`}`;
 }
 function vLead(l){
   if (!l) { OPEN = null; return vLeads(); }
   const head = `<button class="back" data-back>‹ All leads</button><h1>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</h1>${multi() ? `<p class="mut" style="margin:-8px 0 12px">${esc(l.venue_name)}</p>` : ""}`;
-  if (l.locked) return head + `<div class="card"><p style="margin:0 0 6px"><b>${esc(l.month)}</b> · ${esc(l.score)}% match</p><p class="mut">${admin() ? "Accept the partner terms and add a payment method to see this planner's details and reply." : "Ask an owner or manager on your account to unlock leads."}</p>${admin() ? `<button class="btn" data-tab="account">Unlock leads</button>` : ""}</div>`;
+  if (l.locked) {
+    const facts = [["Date", fdate(l.date) || l.month], ["Guests", l.guests + (l.seating ? " · " + l.seating : "")], ["Budget", l.budget], ["Match", l.score ? l.score + "%" : ""]].filter(x => x[1]).map(x => `<div class="kv"><span class="mut">${x[0]}</span><b>${esc(x[1])}</b></div>`).join("");
+    if (!l.offer) return head + `<div class="card"><h2>Expired</h2>${facts}</div>`;
+    const n = freeLeft(l), a = D.account, cr = a.credits_left || 0, billing = a.agreement && a.payment;
+    const btn = (how, label, sec) => `<button class="btn${sec ? " sec" : ""}" data-claim="${esc(l.opp_id)}" data-how="${how}">${label}</button>`;
+    const cta = !admin() ? `<p class="mut" style="margin:14px 0 0">Only owners and managers can claim leads.</p>`
+      : n > 0 ? btn("free", `Claim free · ${n} left`)
+      : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim · $${l.price}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="account">Claim · $${l.price}</button>`].join(" ");
+    return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${l.wave === 2 ? ` <span class="pill Won">Half price</span>` : ""}</h2>${facts}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p></div>`;
+  }
   const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
    <div id="lostbox" style="display:none"><label class="f">Why was it lost?</label><select id="reason"><option value="">Choose a reason</option>${D.lost_reasons.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>
    <p style="margin:14px 0 0"><button class="btn" data-save="${esc(l.opp_id)}">Save</button></p></div>`;
@@ -263,25 +276,26 @@ function vLead(l){
    <div class="kv"><span>Planner</span><div><b>${esc(l.name)}</b>${l.company ? "<br>" + esc(l.company) : ""}</div>
    <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
    <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
-   <span>Match</span><div><b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}</div>${l.free ? `<span>Commission</span><div><span class="pill Won">Free lead</span> <span class="mut">No commission, even if it books</span></div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
+   <span>Match</span><div><b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}</div>${l.paid_with ? `<span>Paid</span><div>${l.paid_with === "free" ? "Free lead" : l.paid_with === "credit" ? "1 credit" : money(l.paid)}</div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
    ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${statusCard}`;
 }
 function vMoney(){
-  const m = M(), t = D.terms;
-  const months = m.by_month.length ? m.by_month.map(([k, v]) => `<div class="line"><span>${esc(mon(k))}</span><b>${money(v)}</b></div>`).join("") : `<div class="empty">Nothing scheduled yet.</div>`;
+  const m = M(), a = D.account, plan = (D.plans || []).find(p => p.key === a.plan) || {};
+  const leadLabel = c => { const l = D.leads.find(x => x.opp_id === c.opp_id); return l ? `${esc(l.event_type || "Lead")} · ${esc(l.guests)} guests` : "Lead"; };
+  const now = (D.charges || []).map(c => `<div class="line"><span>${c.kind === "Lead" ? leadLabel(c) : esc(c.kind)}<br><span class="mut">${esc(day(c.at))}${multi() && c.venue ? " · " + esc(c.venue) : ""}</span></span><b>${c.paid_with === "credit" ? "1 credit" : money(c.amount)}</b></div>`).join("");
   const st = D.statements.map(s => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h2 style="margin:0">${esc(mon(s.period))}</h2><span class="pill ${s.status === "paid" ? "Won" : s.status === "failed" ? "Open" : ""}">${esc(s.status)}</span></div>
-    <p class="mut" style="margin:4px 0 10px">Total ${money(s.total)} · due ${esc(day(s.due))}${s.editable ? ` · check by ${esc(day(s.confirm_by))}` : ""}</p>
-    ${s.lines.map(x => `<div class="line"><span>${multi() ? esc(x.venue) + " · " : ""}${esc(x.kind)}<br><span class="mut">${esc(x.booking)} · ${esc(day(x.due))}</span></span>${s.editable ? `<span style="display:flex;gap:6px;align-items:center"><input style="width:110px" type="number" step="0.01" value="${esc(x.amount)}" data-amt="${esc(x.id)}"><button class="btn sec" data-stmt="${esc(x.id)}">Update</button></span>` : `<b>${money(x.amount)}</b>`}</div>`).join("")}
-    <p class="mut" style="margin:10px 0 0">Commission ${money(s.subtotal)}${s.card_fee ? " + card fee " + money(s.card_fee) : ""}.${s.editable ? " Payments you don't change by the date above are taken as received." : ""}</p></div>`).join("");
-  return `<h1>Money</h1><div class="tiles"><div class="tile"><span>Commission this month</span><b>${money(m.this_month)}</b></div><div class="tile"><span>Won value</span><b>${money(m.won)}</b></div><div class="tile"><span>Lost value</span><b>${money(m.lost)}</b></div><div class="tile"><span>Close rate</span><b>${esc(m.close_rate)}</b></div></div>
-   <div class="card"><h2>Estimated commission by month</h2>${months}<p class="mut" style="margin:10px 0 0">${t.pct}% of each payment you collect on a BestVenue.ai booking. One statement for ${multi() ? "all your venues" : "your account"} on the 1st, due in 30 days.</p></div>
+    <p class="mut" style="margin:4px 0 10px">${money(s.total)} · due ${esc(day(s.due))}</p>
+    ${s.lines.map(x => `<div class="line"><span>${x.charge ? (x.kind === "Lead" ? leadLabel({ opp_id: x.booking }) : esc(x.kind)) : esc(x.kind)}${multi() && x.venue ? `<br><span class="mut">${esc(x.venue)}</span>` : ""}</span>${s.editable && !x.charge ? `<span style="display:flex;gap:6px;align-items:center"><input style="width:110px" type="number" step="0.01" value="${esc(x.amount)}" data-amt="${esc(x.id)}"><button class="btn sec" data-stmt="${esc(x.id)}">Update</button></span>` : `<b>${money(x.amount)}</b>`}</div>`).join("")}
+    ${s.card_fee ? `<div class="line"><span class="mut">Card fee</span><b>${money(s.card_fee)}</b></div>` : ""}</div>`).join("");
+  return `<h1>Money</h1><div class="tiles"><div class="tile"><span>Spent this month</span><b>${money(a.spent)}</b></div><div class="tile"><span>Credits left</span><b>${esc(a.credits_left || 0)}</b></div><div class="tile"><span>Plan</span><b>${esc(plan.name || "")}</b></div><div class="tile"><span>Won value</span><b>${money(m.won)}</b></div></div>
+   <div class="card"><h2>This month</h2>${now || `<div class="empty">Nothing yet.</div>`}</div>
    <h2 style="font-size:15px;margin:20px 0 10px">Statements</h2>${st || `<div class="card"><div class="empty">No statements yet.</div></div>`}`;
 }
 function vAccount(){
   const t = D.terms, a = D.account;
   if (!admin()) return `<h1>Account</h1><div class="card"><h2>Your access</h2><p style="margin:0">${esc(D.me.email)} · staff</p><p class="mut">You can see and update leads for ${D.venues.map(v => esc(v.name)).join(", ")}. An owner or manager handles terms, payment and team.</p></div>`;
   const agree = a.agreement ? `<p style="margin:0"><span class="pill Won">Accepted</span> <span class="mut">Partner agreement ${esc(t.version)} · covers every venue on this account</span></p>` :
-   `<p style="margin:0 0 6px">${t.pct}% of every payment you collect on a booking that came through BestVenue.ai, including food and drink and any deposit you keep. One statement on the 1st for all your venues, due in 30 days, charged to your payment method on file.</p>
+   `<p style="margin:0 0 6px">You pay for the leads you claim and your plan. One statement on the 1st, charged to your payment method.</p>
     ${t.url ? `<p><a href="${esc(t.url)}" target="_blank" rel="noopener">Read the full partner agreement</a></p>` : ""}
     <label class="f">Your full name</label><input id="signer"><label class="f">Title</label><input id="title">
     <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px"><input type="checkbox" id="ok" style="width:auto;margin-top:3px"> I accept the BestVenue.ai partner agreement (${esc(t.version)}) on behalf of ${esc(a.name)} and all its venues.</label>
@@ -289,11 +303,17 @@ function vAccount(){
   const pay = a.payment ? `<p style="margin:0"><b>${esc(a.payment)}</b></p><p class="mut">Used for all your venues. To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
     `<p class="mut" style="margin:0 0 12px">Bank account (ACH): no fee. Credit card: ${t.card_fee}% card fee added to each charge. Debit card: no fee.</p><button class="btn" data-pay>Add bank account or card</button>`;
   const team = D.team.map(m => `<div class="line"><span><b>${esc(m.name || m.email)}</b>${m.you ? " <span class='mut'>(you)</span>" : ""}<br><span class="mut">${esc(m.email)} · ${esc(m.role)}${m.role === "staff" && m.venues !== "*" ? " · " + esc(m.venues.split(",").map(id => (D.venues.find(v => v.id === id) || {}).name || id).join(", ")) : ""}</span></span>${m.you ? "" : `<button class="btn sec" data-rm="${esc(m.id)}">Remove</button>`}</div>`).join("");
+  const ready = a.agreement && a.payment;
+  const plans = `<div class="plans">${(D.plans || []).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
+    return `<div class="plan${on ? " on" : ""}"><b>${esc(p.name)}</b><div class="price">${p.fee ? "$" + p.fee + "<span>/mo</span>" : "$0"}</div><div class="mut">${p.credits ? p.credits + " credits a month<br>$" + p.price + " per extra lead" : "$" + p.price + " per lead"}</div>
+      ${on ? `<span class="pill Won">${a.plan_next ? "Ends " + esc(day(a.cycle_end)) : p.fee ? "Renews " + esc(day(a.cycle_end)) : "Current"}</span>` : next ? `<span class="pill">Starts ${esc(day(a.cycle_end))}</span>` : `<button class="btn${p.fee > ((D.plans.find(x => x.key === a.plan) || {}).fee || 0) ? "" : " sec"}" ${p.fee && !ready ? "disabled" : ""} data-plan="${esc(p.key)}">Switch</button>`}</div>`; }).join("")}</div>
+    ${ready ? "" : `<p class="mut" style="margin:10px 0 0">Accept the terms and add a payment method to switch plans.</p>`}`;
   const venueChecks = D.venues.map(v => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><input type="checkbox" class="vchk" value="${esc(v.id)}" style="width:auto"> ${esc(v.name)}</label>`).join("");
   return `<h1>Account</h1>
    <div class="card"><h2>${esc(a.name)}</h2>${D.venues.map(v => `<div class="line"><span>${esc(v.name)}</span><span class="pill ${/paused|hidden|ranked/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health)}</span></div>`).join("")}
     <div style="margin-top:12px"><label class="f">Add another venue you manage</label>${citySelect("vcity", (D.venues[0] || {}).city)}<input id="vfind" placeholder="Search by venue name"><div id="vres"></div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">Not listed? <a href="/partners/">List a new space</a>.</p></div></div>
+   <div class="card"><h2>Plan</h2>${plans}</div>
    <div class="card"><h2>Partner terms</h2>${agree}</div>
    <div class="card"><h2>Payment method</h2>${pay}</div>
    <div class="card"><h2>Team</h2>${team}
@@ -322,10 +342,12 @@ function draw(){
 }
 app.addEventListener("click", e => {
   if (!D || e.target.closest(".simple,.login")) return;
-  const t = e.target.closest("[data-tab],[data-lead],[data-back],[data-save],[data-won],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
+  const t = e.target.closest("[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
   if (t.dataset.tab) { TAB = t.dataset.tab; OPEN = null; draw(); scrollTo(0, 0); }
   else if (t.dataset.lead) { TAB = "leads"; OPEN = t.dataset.lead; draw(); scrollTo(0, 0); }
   else if ("back" in t.dataset) { OPEN = null; draw(); }
+  else if (t.dataset.claim) { act("claim", { id: t.dataset.claim, how: t.dataset.how }); }
+  else if (t.dataset.plan) { act("plan", { plan: t.dataset.plan }); }
   else if (t.dataset.save) { const st = document.querySelector("#seg .on")?.dataset.st, reason = document.getElementById("reason")?.value || "";
     if (st === "Lost" && !reason) return toast("Pick a reason so we can learn from it.");
     act("status", { id: t.dataset.save, status: st, reason }); }

@@ -53,6 +53,11 @@ textarea:focus{border-color:var(--accent)}
 .go small{font-weight:500;opacity:.85;font-size:13px}
 .card{margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--soft);border-left:4px solid var(--accent)}
 .card h3{margin:0 0 8px;font-size:17px}.card p{margin:4px 0;font-size:15px}
+.rdown{border-left:0;background:#fff;border:1px solid #e5e7eb;animation:rin .5s ease both}.rdown h3{font-size:19px;margin-bottom:12px}
+.rl{color:var(--muted);font-size:13px!important;margin:12px 0 6px!important}
+.rchips{display:flex;flex-wrap:wrap;gap:8px}.rchip{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:14px}.rchip b{color:var(--accent);margin-left:2px}
+.rstats{display:flex;gap:28px;margin-top:16px}.rstats div{display:flex;flex-direction:column}.rstats b{font-size:24px}.rstats span{color:var(--muted);font-size:13px}
+@keyframes rin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .warn{margin-top:12px;padding:12px 14px;border-radius:10px;border:1.5px dashed var(--accent);font-size:15px}
 .err{color:var(--accent);font-size:15px;font-weight:600;min-height:22px;margin-top:10px}
 .check{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--muted);margin-top:6px}
@@ -276,7 +281,7 @@ if(location.hash==="#demo") setTimeout(demo,0);
 let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; clearTimeout(rz); rz=setTimeout(render,300); });
 
 const STEPS = [
- {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, with floor plans laid out for your event, catering options where available, and a personal introduction to the right person at each venue. About 2 minutes, and free."},
+ {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, and the ones that want your event contact you within 48 hours. About 2 minutes, and free."},
  {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Something else"]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Not sure, recommend one"]},
@@ -292,7 +297,6 @@ const STEPS = [
  {id:"decide",type:"single",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
  {id:"role",type:"single",title:"What's your role?",opts:["Executive or office assistant","In-house events or marketing","Event planner or agency","HR or people team","Founder or executive","Planning a private event"]},
  {id:"company",type:"text",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
- {id:"reach",type:"single",title:"Should we contact your best matches for you?",hint:"We share your event details (never your phone or email) with up to 4 venues and introduce you once they confirm they're available. You can withdraw any venue later.",opts:["Yes, reach out to my best matches for me","No, show me the matches first and I'll choose"]},
  {id:"contact",type:"contact",title:"Where should we send your matches?"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
@@ -382,14 +386,14 @@ function render(){
  }
  if(s.type==="done"){
   const b = band(), t = tier();
-  const auto = /^Yes/.test(A.reach||""), M = RESULT && RESULT.matches || [];
-  const fn = A.name?", "+esc(A.name.split(" ")[0]):"";
-  const steps = `<div class="nextup"><b>What happens next</b><ol>
-   <li>Our team double-checks each match against your brief${t===1?" today":" within one business day"}.</li>
-   <li>You get an email with floor plans where available, full venue details and a private page to track everything.</li>
-   <li>${auto?"We contact these venues for you with your event details (never your phone or email) and introduce you as soon as one confirms.":"You pick the venues you like from that email and we contact them for you."}</li></ol></div>`;
-  if(M.length) h+=`<h1>Your top ${M.length} match${M.length===1?"":"es"}${fn}.</h1><p class="hint">These ${esc(CITY.name)} spaces fit your event best, scored against everything you told us.</p>${steps}<div class="mres">${M.map(matchCard).join("")}</div>`;
-  else h+=`<h1>Thank you${fn}.</h1><p class="hint">Your event needs a closer look, so our team is hand-picking spaces for it rather than relying on the automatic match. You'll get them by email${t===1?" today":" within one business day"}.</p>${steps}`;
+  const R = RESULT && RESULT.matches, fn = A.name?", "+esc(A.name.split(" ")[0]):"";
+  const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
+  const cap = R && R.cap_max ? (R.cap_min===R.cap_max ? R.cap_max : R.cap_min+"–"+R.cap_max) : "";
+  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We've given them 48 hours to contact you if they're interested in taking on this event.</p>
+   <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
+   <div class="rstats">${cap?`<div><b>${esc(cap)}</b><span>guests</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
+  else if(RESULT) h+=`<h1>Thank you${fn}.</h1><p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>`;
+  else h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We've given them 48 hours to contact you if they're interested in taking on this event.</p>`;
   h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
@@ -441,16 +445,6 @@ function submit(){
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
  const done = r => { RESULT = r; if(STEPS[i].type==="done") render(); };
  try{ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false})); }catch(e){ done({ok:false}); }
-}
-function matchCard(v,k){
- const p = v.photos||[];
- const g = !p.length ? `<div class="np">Photos on the way</div>` : p.length===1 ? `<div class="g one"><img src="${esc(p[0].url)}" alt="${esc(v.name)}"></div>` :
-  `<div class="g"><img src="${esc(p[0].url)}" alt="${esc(v.name)}"><div class="sd">${p.slice(1,3).map(x=>`<img src="${esc(x.url)}" alt="">`).join("")}</div></div>`;
- const fx = [v.seated?"Up to "+v.seated+" seated":"", v.standing?v.standing+" standing":"", v.food].filter(Boolean).join(" · ");
- const cr = [...new Set(p.map(x=>x.credit).filter(Boolean))].join(", ");
- return `<div class="mv" style="animation-delay:${k*180}ms">${g}<div class="b"><div class="t"><h3>${esc(v.name)}</h3>${v.score?`<span class="sc">${esc(v.score)}% match</span>`:""}</div>
-  <p class="ar">${esc([v.area, v.city||CITY.label].filter(Boolean).join(" · "))}${v.rating?` · <b style="color:#0f1b3d">★ ${esc(v.rating.avg)}</b> (${esc(v.rating.count)} planner ratings)`:""}</p>${v.reason?`<p class="wy"><b>Why it fits:</b> ${esc(v.reason)}</p>`:""}${fx?`<p class="fx">${esc(fx)}</p>`:""}
-  ${v.has_floorplan?`<span class="fp">Floor plan coming by email</span>`:""}${cr?`<p class="cr">Photos: ${esc(cr)}</p>`:""}</div></div>`;
 }
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;

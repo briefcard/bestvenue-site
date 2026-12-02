@@ -12,7 +12,7 @@
 .ev .bd{padding:16px 18px 18px}
 .ev .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .ev .top h2{font-size:21px;margin:0}.ev .score{color:#3730a3;font-weight:700;white-space:nowrap}
-.ev .area{color:#6b7280;margin:2px 0 10px}.ev .why{margin:0 0 8px}.ev .facts{color:#374151;font-size:14px;margin:0 0 10px}
+.ev .area{color:#6b7280;margin:2px 0 10px}.ev .why{margin:0 0 8px}.ev .facts{display:block;color:#374151;font-size:14px;margin:0 0 10px}
 .ev .credit{color:#9ca3af;font-size:11px;margin:8px 0 0}
 .ev .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .ev .pill{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;background:#f3f4f6;color:#374151}
@@ -25,6 +25,10 @@
 .ev textarea{width:100%;min-height:110px;border:1px solid #d1d5db;border-radius:10px;padding:12px;font:inherit}
 .ev .fp{position:fixed;inset:0;background:rgba(15,27,61,.85);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
 .ev .fp.show{display:flex}.ev .fp img{max-width:100%;max-height:90vh;border-radius:8px;background:#fff}
+.ev .rd{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 22px;background:#fff}.ev .rd h2{font-size:19px;margin:0 0 4px}
+.ev .rl{color:#6b7280;font-size:13px;margin:12px 0 6px}.ev .chips{display:flex;flex-wrap:wrap;gap:8px}.ev .chip{padding:6px 12px;border-radius:999px;background:#f3f4f6;font-size:14px}.ev .chip b{color:#3730a3;margin-left:2px}
+.ev .stats{display:flex;gap:28px;margin-top:14px}.ev .stats div{display:flex;flex-direction:column}.ev .stats b{font-size:24px}.ev .stats span{color:#6b7280;font-size:13px}
+.ev .contact{margin:10px 0 0;font-size:14px;line-height:1.6}.ev .contact a{color:#3730a3}
 @media(max-width:640px){.ev .gal{grid-template-columns:1fr}.ev .gal .side{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 </style>
 <div id="app"><p class="meta">Loading your venues…</p></div>
@@ -33,7 +37,7 @@
 <script>
 const API = "{{API}}";
 const K = new URLSearchParams(location.search).get("k") || "";
-const app = document.getElementById("app"), picked = new Set();
+const app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let D = null, busy = false;
 async function call(a, extra) {
@@ -41,50 +45,43 @@ async function call(a, extra) {
   const r = await fetch(API + "?" + q.toString(), { method: "GET" });
   return r.json();
 }
-function pill(v) {
-  const cls = /waiting/.test(v.status) ? "wait" : /responded|Booked/.test(v.status) ? "yes" : /Not available/.test(v.status) ? "no" : "";
-  return `<span class="pill ${cls}">${v.contacted ? "✓ " : ""}${esc(v.status)}</span>`;
-}
 function card(v) {
   const p = v.photos || [];
-  const gal = !p.length ? `<div class="noph">Photos coming soon</div>` : p.length === 1 ? `<div class="gal one"><img src="${esc(p[0].url)}" alt="${esc(v.name)}" loading="lazy"></div>` :
+  const gal = !p.length ? "" : p.length === 1 ? `<div class="gal one"><img src="${esc(p[0].url)}" alt="${esc(v.name)}" loading="lazy"></div>` :
     `<div class="gal"><img src="${esc(p[0].url)}" alt="${esc(v.name)}" loading="lazy"><div class="side">${p.slice(1, 3).map(x => `<img src="${esc(x.url)}" alt="" loading="lazy">`).join("")}</div></div>`;
   const facts = [v.seated ? "Up to " + v.seated + " seated" : "", v.standing ? v.standing + " standing" : "", v.food].filter(Boolean).join(" · ");
-  const credits = [...new Set(p.map(x => x.credit).filter(Boolean))].join(", ");
-  const act = !v.contacted ? `<label class="pick"><input type="checkbox" data-pick="${esc(v.id)}" ${picked.has(v.id) ? "checked" : ""}> Contact this venue for me</label>` :
-    /Open|Active|Quote Sent/.test(v.stage) ? `<button class="lnk" data-stop="${esc(v.id)}">Don't contact this one</button>` : "";
+  const c = v.contact || {};
   return `<div class="vc">${gal}<div class="bd"><div class="top"><h2>${esc(v.name)}</h2>${v.score ? `<span class="score">${esc(v.score)}% match</span>` : ""}</div>
-    <p class="area">${esc([v.area, v.city].filter(Boolean).join(" · "))}${v.rating ? ` · <b style="color:#0f1b3d">★ ${esc(v.rating.avg)}</b> (${esc(v.rating.count)} planner ratings)` : ""}</p>${v.reason ? `<p class="why"><b>Why it fits:</b> ${esc(v.reason)}</p>` : ""}
+    <p class="area">${esc([v.area, v.city].filter(Boolean).join(" · "))}${v.rating ? ` · <b style="color:#0f1b3d">★ ${esc(v.rating.avg)}</b> (${esc(v.rating.count)})` : ""}</p>
     ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
-    <div class="row">${pill(v)}${(v.floorplans || []).length ? `<button class="lnk" data-fp="${esc(v.floorplans[0].url)}">View floor plan</button>` : ""}${act}</div>
-    ${credits ? `<p class="credit">Photos: ${esc(credits)}</p>` : ""}</div></div>`;
+    <p class="contact">${[c.name ? esc(c.name) : "", c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "", c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : "", c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener">Website</a>` : ""].filter(Boolean).join(" · ")}</p>
+    ${(v.floorplans || []).length ? `<div class="row"><button class="lnk" data-fp="${esc(v.floorplans[0].url)}">View floor plan</button></div>` : ""}</div></div>`;
+}
+function rundown(R) {
+  if (!R || !R.count) return "";
+  const chips = xs => xs.map(x => `<span class="chip">${esc(x.name)}${x.n > 1 ? ` <b>${x.n}</b>` : ""}</span>`).join("");
+  const cap = R.cap_max ? (R.cap_min === R.cap_max ? R.cap_max : R.cap_min + "–" + R.cap_max) : "";
+  return `<div class="rd"><h2>Your top ${R.count}</h2>${R.areas.length ? `<p class="rl">Neighborhoods</p><div class="chips">${chips(R.areas)}</div>` : ""}${R.styles.length ? `<p class="rl">Styles</p><div class="chips">${chips(R.styles)}</div>` : ""}
+    <div class="stats">${cap ? `<div><b>${esc(cap)}</b><span>guests</span></div>` : ""}${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div></div>`;
 }
 function render() {
   if (!D.ok) { app.innerHTML = `<h1>We couldn't open this page</h1><p class="meta">${esc(D.error || "Please try again.")}</p>`; return; }
-  const L = D.lead, n = D.venues.filter(v => v.contacted).length;
-  const head = n ? `We've contacted ${n} venue${n === 1 ? "" : "s"} for you` : "Your venue matches";
-  const note = n ? "Each venue has your event details and 2 business days to reply. We'll email you an introduction as soon as a venue confirms. You don't need to do anything." :
-    "Tick the venues you like and we'll contact them for you. We share your event details, never your phone or email, until a venue confirms.";
-  app.innerHTML = `<h1>${esc(head)}</h1><p class="meta">${esc([L.event_type, L.guests ? L.guests + " guests" : "", L.date, L.area].filter(Boolean).join(" · "))}</p>
-    <div class="notice">${esc(note)}</div>
-    ${D.venues.length ? D.venues.map(card).join("") : `<p>We're still matching your event. You'll get an email as soon as your matches are ready.</p>`}
-    <div class="bar" id="bar"><span id="barn"></span><button class="btn" id="go">Contact selected venues</button></div>
-    <section id="more" style="margin-top:34px"><h2 style="font-size:22px">None of these feel right?</h2>
-    <p class="meta" style="margin-bottom:10px">Tell us what's missing (the feel, a must-have, a neighborhood, a budget change) and we'll search again.</p>
-    <textarea id="moretxt" placeholder="For example: we need an outdoor space, or somewhere with its own kitchen"></textarea>
-    <div class="row"><button class="btn" id="moreb">Find more options</button><span id="moremsg" class="meta" style="margin:0"></span></div></section>`;
-  bar();
+  const L = D.lead, n = D.venues.length;
+  const head = n ? `${n} venue${n === 1 ? " wants" : "s want"} to host your event` : D.rundown && D.rundown.count ? "We've got your matches" : "We're matching your event";
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(L.date || "") ? new Date(L.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : L.date;
+  app.innerHTML = `<h1>${esc(head)}</h1><p class="meta">${esc([L.event_type, L.guests ? L.guests + " guests" : "", dt, L.area].filter(Boolean).join(" · "))}</p>
+    ${!n && D.rundown && D.rundown.count ? `<div class="notice">We've given them 48 hours to contact you if they're interested in taking on this event.</div>` : ""}
+    ${D.venues.map(card).join("")}${rundown(D.rundown)}
+    <section id="more" style="margin-top:34px"><h2 style="font-size:22px">Want something different?</h2>
+    <textarea id="moretxt" placeholder="An outdoor space, its own kitchen, another neighborhood…"></textarea>
+    <div class="row"><button class="btn" id="moreb">Search again</button><span id="moremsg" class="meta" style="margin:0"></span></div></section>`;
 }
-function bar() { const b = document.getElementById("bar"); if (!b) return; b.classList.toggle("show", picked.size > 0); document.getElementById("barn").textContent = picked.size + " selected" + (D.connects_left < picked.size ? " (you can contact " + D.connects_left + " more)" : ""); }
-app.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.pick; if (!id) return; e.target.checked ? picked.add(id) : picked.delete(id); bar(); });
 app.addEventListener("click", async e => {
   const t = e.target; if (busy) return;
   if (t.dataset.fp) { document.getElementById("fpimg").src = t.dataset.fp; document.getElementById("fp").classList.add("show"); return; }
-  if (t.id === "go" && picked.size) { busy = true; t.textContent = "Contacting…"; D = await call("api_connect", { ids: [...picked].join(",") }); picked.clear(); busy = false; render(); scrollTo({ top: 0, behavior: "smooth" }); return; }
-  if (t.dataset.stop) { if (!confirm("Stop the request to this venue?")) return; busy = true; D = await call("api_stop", { id: t.dataset.stop }); busy = false; render(); return; }
   if (t.id === "moreb") { const v = document.getElementById("moretxt").value.trim(); if (v.length < 5) { document.getElementById("moremsg").textContent = "Tell us a bit more first."; return; }
     busy = true; t.textContent = "Searching…"; const r = await call("api_more", { answer: v }); busy = false;
-    if (r.ok) { D = r; render(); document.getElementById("moremsg").textContent = "Thanks. We're on it and will email you new matches."; } else { t.textContent = "Find more options"; document.getElementById("moremsg").textContent = r.error || "Please try again."; } }
+    if (r.ok) { D = r; render(); document.getElementById("moremsg").textContent = "Got it. We'll email you new matches."; } else { t.textContent = "Search again"; document.getElementById("moremsg").textContent = r.error || "Please try again."; } }
 });
 document.getElementById("fp").addEventListener("click", () => document.getElementById("fp").classList.remove("show"));
 (async () => {
