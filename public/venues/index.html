@@ -128,7 +128,7 @@ function claimSpaces(rooms){
    <div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span></span></div>
    <div id="sps">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`;
 }
-function spaceLines(){ return [...document.querySelectorAll("#sps .sprow")].map(r => [...r.querySelectorAll("input")].map(i => i.value.replace(/\|/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + "|" + x[1] + "|" + x[2]).join("\n"); }
+function spaceLines(sep){ sep = sep || "|"; return [...document.querySelectorAll("#sps .sprow")].map(r => [...r.querySelectorAll("input")].map(i => i.value.replace(sep === "|" ? /\|/g : /[|,]/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + sep + x[1] + sep + x[2]).join("\n"); }
 /** Floor plans go straight to our private Drive folder; the backend checks the claim or the sign-in. */
 async function uploadFloorplan(file, auth){
   if (file.size > 10 * 1024 * 1024) return { ok: false, error: "Keep floor plans under 10 MB." };
@@ -156,7 +156,7 @@ async function claim(p){
    <button class="btn full" id="cgo">${v.lead.event_type ? "Claim and see the request" : "Claim"}</button></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
-    f.spaces = spaceLines(); if (!f.spaces) return toast("Add at least one space with its capacity.");
+    f.spaces = spaceLines(v.prefill.rooms ? "|" : ", "); if (!f.spaces) return toast("Add at least one space with its capacity.");
     b.disabled = true; b.textContent = "Checking…";
     const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
     let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = label; return toast("Couldn't reach the server."); }
