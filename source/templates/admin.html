@@ -96,9 +96,10 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
  .two{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}.ph .rng{display:none}
 }
 @media (min-width:821px){.msort{display:none}}
+.ef{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.ein{width:100%;font:inherit;font-size:14px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;box-sizing:border-box}.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.ebtn{border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;padding:9px 14px}.ebtn.g{background:#047857}.ebtn.r{background:#b91c1c}.et{width:100%;border-collapse:collapse;font-size:14px}.et td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 </style></head><body>
 <header class="top"><div class="brand">BestVenue<span>.ai</span> <em style="font-style:normal">Admin</em></div>
-<div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, owners…" autocomplete="off"><div class="sres" id="sres"></div></div>
+<div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, operators…" autocomplete="off"><div class="sres" id="sres"></div></div>
 <div class="topr">
  <button class="tbtn" id="sbtn" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
  <select class="tbtn" id="cityf" style="display:none;border:0;font:inherit" aria-label="City"></select>
@@ -121,7 +122,7 @@ const API = "{{API}}";
 const SERVER = "Google Sheets", TOOL = "get_values";
 const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
 const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
-const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[] }; const stamp = {};
+const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], statements:[], charges:[], facts:[] }; const stamp = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -248,13 +249,13 @@ function table(key, o){
 const leadsTotals = ls => [["Leads", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(ls.reduce((s, l) => s + leadBooked(l), 0))]];
 
 /* ---------- pages ---------- */
-let route = { page:"home" }, leadTab = "All", venueTab = "All";
+let route = { page:"home" }, leadTab = "All", venueTab = "Claimed", opTab = "All";
 function parseHash(){ const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/"); route = { page: h[0] || "home", id: h.slice(1).join("/") }; }
 const ICON = { home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', leads:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', venues:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>', matches:'<path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
 function nav(){
- const items = [["home","Home"],["leads","Leads",L().length],["venues","Venues",D.props.length],["accounts","Accounts",D.accounts.length],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["owners","Owners"],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
+ const items = [["home","Home"],["leads","Leads",L().length],["venues","Venues",D.props.length + unclaimed().length],["operators","Operators"],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
  $("nav").innerHTML = items.map(([k, l, c]) => `<a href="#/${k}" class="${route.page === k ? "on" : ""}">${l}${c !== undefined ? `<span class="ct">${c}</span>` : ""}</a>`).join("");
- const onMore = ["more","owners","onboarding","bookings","connections","accounts","claims"].includes(route.page);
+ const onMore = ["more","templates","settings","import","owners","operators","onboarding","bookings","connections","accounts","claims"].includes(route.page);
  $("bnav").innerHTML = [["home","Home"],["leads","Leads"],["venues","Venues"],["matches","Matches"],["more","More"]].map(([k, l]) => `<a href="#/${k}" class="${route.page === k || (k === "more" && onMore) ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</a>`).join("");
 }
 const ph = (title, extra = "", back = "") => `<div class="ph">${back ? `<a class="back" href="#/${back}" aria-label="Back">←</a>` : ""}<h1>${title}</h1>${extra}<span class="rng">${esc(rangeLabel())} · by ${F.mode === "event" ? "event date" : "date received"}</span></div>`;
@@ -313,6 +314,7 @@ function vLead(id){
  <div class="prog" style="margin-top:14px">${JSTEPS.map((s, i) => `<i class="${i < j.last ? "d" : i === j.last ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>${esc(j.latest)}</span><span>${j.last + 1} of ${JSTEPS.length}</span></div>
  ${j.next ? `<div class="next"><span>Next: <b>${esc(j.next)}</b></span>${awaitingReply(l) ? `<span class="badge b">They replied ${ago(awaitingReply(l).at)}</span>` : lastTouch(l) ? `<span class="mut">Last touch ${ago(lastTouch(l).at)}</span>` : ""}</div>` : ""}</div>
  <div class="two"><div>
+ ${matchEditCard(l)}
  <div class="card"><div class="ch">Activity</div>${actTable("la" + id, actLead(l.lead_id))}</div>
  <div class="card"><div class="ch">Venues for this lead</div>${table("lv" + id, { cols: [
    { h:"Venue", s: r => String(r.p[P.name] || r.pid), v: r => `<b>${esc(r.p[P.name] || r.pid)}</b>` },
@@ -327,17 +329,19 @@ function vLead(id){
 }
 function venueStats(p){ const ls = leadsForProp(p[P.id]); return { leads: ls.length, opp: ls.reduce((s, l) => s + opp(l), 0), booked: propBooked(p[P.id]) }; }
 function vVenues(){
- const f = { "All":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
- const ps = D.props.filter(f[venueTab] || f.All).map(p => ({ p, ...venueStats(p) }));
- return ph("Venues") + `<div class="card">${tabs(Object.keys(f), venueTab, "vt")}${table("venues", { cols: [
+ if(venueTab === "Unclaimed") return vUnclaimed();
+ const f = { "Claimed":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
+ const ps = D.props.filter(f[venueTab] || f.Claimed).map(p => ({ p, ...venueStats(p), matches: oppsFor(venueIds(p)).length }));
+ return ph("Venues") + `<div class="card">${tabs(Object.keys(f).concat(["Unclaimed"]), venueTab, "vt")}${table("venues", { cols: [
   { h:"Venue", s: r => String(r.p[P.name]).toLowerCase(), v: r => `<b>${esc(r.p[P.name])}</b>`, ms:"Name" },
   { h:"Neighborhood", s: r => String(r.p[P.hood]), v: r => esc(r.p[P.hood] || "—") },
   { h:"Capacity", n:1, s: r => num(r.p[P.stand]), v: r => esc(r.p[P.stand] || "—") },
   { h:"Status", s: r => String(r.p[P.status]), v: r => `<span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" },
   { h:"Leads", n:1, s: r => r.leads, v: r => r.leads, ms:"Leads" },
   { h:"Opportunity", n:1, s: r => r.opp, v: r => money(r.opp), ms:"Opportunity" },
   { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked), ms:"Booked" }],
-  sort: 5, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
+  sort: 4, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
   totals: [["Venues", ps.length], ["Leads matched", new Set(ps.flatMap(r => leadsForProp(r.p[P.id]).map(l => l.lead_id))).size], ["Opportunity", money(ps.reduce((s, r) => s + r.opp, 0))], ["Booked", money(ps.reduce((s, r) => s + r.booked, 0))]], empty: "No venues here yet." })}</div>`;
 }
 function vVenue(id){
@@ -347,7 +351,7 @@ function vVenue(id){
  const n = stageNum(pl.Stage);
  const rowsM = matchesForProp(id).map(m => { const l = leadById(m[M.lead]) || { lead_id: m[M.lead] }; return { l, a: answerFor(m, id), booked: BK().filter(b => b.Lead === l.lead_id && b["Property ID"] === id).reduce((s, b) => s + num(b["Booked value ($)"]), 0) }; });
  const siblings = D.props.filter(x => ownerKey(x) === ownerKey(p) && x[P.id] !== id);
- return ph(esc(p[P.name] || id), `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>`, "venues")
+ return ph(esc(p[P.name] || id), `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>${editLink(id)}`, "venues")
  + `<div class="card"><div class="ch">Leads matched to this venue</div>${table("vl" + id, { cols: [
    { h:"Event date", s: r => String(r.l.date || "0000"), v: r => fmtD(r.l.date), ms:"Event date" },
    { h:"Lead", s: r => String(r.l.name).toLowerCase(), v: r => `<b>${esc(r.l.name || r.l.lead_id)}</b>` },
@@ -471,13 +475,248 @@ function vConnections(){
   empty: "Run setup() in the sheet's script to create the built-in connections." })}</div>
  <div class="foot">Add or switch connections in the Integrations tab of the sheet: paste a tool's webhook URL, list the events it should get (or *), set enabled to TRUE.</div>`;
 }
-const vMore = () => ph("More") + `<div class="card more"><a href="#/claims">Claims to review <span class="mut">${D.claims.filter(c => /pending|code_sent/.test(c.status)).length}</span></a><a href="#/accounts">Accounts <span class="mut">${D.accounts.length}</span></a><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BK().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the sheet <span class="mut">↗</span></a></div>`;
+const vMore = () => ph("More") + `<div class="card more"><a href="#/claims">Claims to review <span class="mut">${D.claims.filter(c => /pending|code_sent/.test(c.status)).length}</span></a><a href="#/accounts">Accounts <span class="mut">${D.accounts.length}</span></a><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BK().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="#/templates">Email templates</a><a href="#/settings">Settings and jobs</a><a href="#/import">Research import</a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the read-only sheet <span class="mut">↗</span></a></div>`;
 
 let note = "";
+
+/* ---------- unclaimed venues, operators, money in ---------- */
+const PLAN_NAMES = { payg:"Pay per lead", pro:"Pro", partner:"Partner" };
+const PR = { id:"Prospect ID", name:"Venue name", type:"Space type", hood:"Neighborhood", st:"Standing cap [pulled]", se:"Seated cap [pulled]" };
+const venueIds = p => [p[P.id], p["Prospect ID"]].filter(Boolean);
+const claimedPRs = () => new Set(D.props.map(p => p["Prospect ID"]).filter(Boolean));
+function unclaimed(){ const c = claimedPRs(); return (D.prospects || []).filter(p => p[PR.id] && !c.has(p[PR.id]) && !/^claimed/i.test(p.Status || "")); }
+const prById = id => (D.prospects || []).find(p => p[PR.id] === id);
+// a match = an offer sent to a venue for a lead; filtered like leads (date received or event date)
+const oppIn = o => { const l = leadById(o.lead_id); return l ? leadIn(l) : inRange(parseD(o.created_at)); };
+const OPS = () => (D.opps || []).filter(oppIn);
+const oppsFor = ids => OPS().filter(o => ids.includes(String(o.venue_id)));
+// money in = what Stripe actually received (net of refunds), matched to the operator by Stripe customer
+const paidIn = s => s.paid_at && inRange(parseD(s.paid_at));
+const custOf = (a, props) => new Set([a.stripe_customer].concat(props.map(p => p["Stripe customer"])).filter(Boolean));
+const payIn = x => inRange(parseD(x.created));
+const stripePays = cus => STRIPE && STRIPE.ok ? (STRIPE.pays || []).filter(x => cus.has(x.customer) && payIn(x)) : [];
+const net = xs => xs.reduce((t, x) => t + x.amount - x.refunded, 0);
+const paidCell = v => STRIPE ? (STRIPE.ok ? money(v) : "—") : "…";
+const contactable = p => !!(p["Events email"] || p["Other email"]);
+// an operator = the account that manages claimed venues (account managers); unclaimed venues have none
+function operators(){
+ return (D.accounts || []).map(a => {
+  const props = D.props.filter(p => String(p["Account ID"]) === a.account_id), ids = props.flatMap(venueIds), os = oppsFor(ids);
+  const sts = (D.statements || []).filter(s => s.account_id === a.account_id || ids.includes(s.venue_id));
+  const plan = (PLAN_NAMES[a.plan] || "Pay per lead") + (a.plan_next && a.plan_next !== a.plan ? " → " + (PLAN_NAMES[a.plan_next] || a.plan_next) : "");
+  const pays = stripePays(custOf(a, props));
+  return { key: a.account_id, name: a.name || a.account_id, a, props, ids, opps: os, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, sts, pays, paid: net(pays), plan };
+ });
+}
+// venues an unclaimed venue shares an owner group with (same Operator name in the venue list)
+const groupOf = p => String(p.Operator || "").trim() ? (D.prospects || []).filter(x => x[PR.id] !== p[PR.id] && String(x.Operator || "").trim().toLowerCase() === String(p.Operator).trim().toLowerCase()) : [];
+const stripeNote = () => STRIPE && !STRIPE.ok ? `<div class="notice"><b>Stripe isn't loading.</b> ${esc(STRIPE.error || "")} Paid amounts show "—" until it does.</div>` : "";
+function vOperators(){
+ const os = operators();
+ return ph("Operators") + stripeNote() + `<div class="card">${table("ops", { cols: [
+  { h:"Operator", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name)}</b>`, ms:"Name" },
+  { h:"Plan type", s: o => o.plan, v: o => `<span class="badge g">${esc(o.plan)}</span>` },
+  { h:"Claimed venues", n:1, s: o => o.props.length, v: o => o.props.length, ms:"Venues" },
+  { h:"Total matches", n:1, s: o => o.matches, v: o => o.matches, ms:"Matches" },
+  { h:"Leads claimed", n:1, s: o => o.claimedLeads, v: o => o.claimedLeads },
+  { h:"Total paid", n:1, s: o => o.paid, v: o => paidCell(o.paid), ms:"Paid" }],
+  sort: 3, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} claimed · ${o.matches} matches`, r: `<b>${paidCell(o.paid)}</b>` }),
+  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ["Total matches", os.reduce((t, o) => t + o.matches, 0)], ["Total paid (Stripe)", paidCell(os.reduce((t, o) => t + o.paid, 0))]],
+  empty: "No operators yet. An operator appears once a venue's claim is verified." })}</div>`;
+}
+function vOperator(key){
+ const o = operators().find(x => x.key === key); if(!o) return ph("Operator not found", "", "operators") + `<div class="card empty">Nothing found for ${esc(key)}.</div>`;
+ const mem = (D.members || []).filter(m => m.account_id === o.a.account_id && m.status !== "removed");
+ const contacts = mem.map(m => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m.name || m.email)}</b>${m.title ? ` · ${esc(m.title)}` : ""} <span class="badge">${esc(m.role || "")}</span><div><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` · <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ""}</div></div>`).join("");
+ const vrows = o.props.map(p => ({ id: p[P.id], name: p[P.name], status: p[P.status], type: p[P.type], area: p[P.hood], ids: venueIds(p) }))
+  .map(r => { const os = oppsFor(r.ids); return { ...r, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length }; });
+ const ch = (D.charges || []).filter(c => c.account_id === o.a.account_id && c.status !== "void" && inRange(parseD(c.created_at)));
+ const st = o.sts.filter(s => inRange(parseD(s.paid_at || s.issued_at)));
+ const billed = st.reduce((t, s) => t + num(s.total), 0), out = st.filter(s => !s.paid_at).reduce((t, s) => t + num(s.total), 0);
+ const vname = id => (propById(id) || {})[P.name] || (prById(id) || {})[PR.name] || id || "";
+ return ph(esc(o.name), `<span class="badge g">${esc(o.plan)}</span>`, "operators")
+ + `<div class="card"><div class="tot">${[["Claimed venues", o.props.length], ["Total matches", o.matches], ["Leads claimed", o.claimedLeads], ["Total paid (Stripe)", paidCell(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+ <div class="card"><div class="ch">Venues</div>${table("opv" + key, { cols: [
+  { h:"Venue", s: r => String(r.name).toLowerCase(), v: r => `<b>${esc(r.name)}</b>` },
+  { h:"Status", s: r => String(r.status), v: r => `<span class="badge ${venueCls(r.status)}">${esc(r.status || "draft")}</span>` },
+  { h:"Type", v: r => esc(shortType(r.type) || "—") }, { h:"Area", v: r => esc(r.area || "—") },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches }, { h:"Leads claimed", n:1, s: r => r.claimedLeads, v: r => r.claimedLeads }],
+  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: esc(r.status || "draft"), r: `<b>${r.matches}</b>` }), empty: "No claimed venues." })}</div>
+ <div class="card"><div class="ch">Contact info on file</div><div class="cb">${contacts || `<span class="mut">Nothing on file.</span>`}</div></div>
+ <div class="card"><div class="ch">Payments received (Stripe)</div>${!STRIPE ? `<div class="cb mut" style="padding-top:12px">Loading from Stripe…</div>` : !STRIPE.ok ? `<div class="cb mut" style="padding-top:12px">Stripe isn't loading: ${esc(STRIPE.error || "")}</div>` : table("opp" + key, { cols: [
+  { h:"Date", s: x => x.created, v: x => fmtD(x.created) }, { h:"Description", w:1, v: x => esc(x.description || "Payment") + (x.live ? "" : ' <span class="badge a">test</span>') },
+  { h:"Amount", n:1, s: x => x.amount, v: x => money(x.amount) }, { h:"Refunded", n:1, v: x => x.refunded ? money(x.refunded) : "—" },
+  { h:"", v: x => x.receipt ? `<a href="${esc(x.receipt)}" target="_blank" rel="noopener">Receipt</a>` : "" }],
+  sort: 0, per: 10, rows: o.pays, href: x => "", m: x => ({ t: esc(x.description || "Payment"), s: fmtD(x.created), r: `<b>${money(x.amount - x.refunded)}</b>` }),
+  totals: [["Payments", o.pays.length], ["Received", money(o.pays.reduce((t, x) => t + x.amount, 0))], ["Refunded", money(o.pays.reduce((t, x) => t + x.refunded, 0))], ["Net", money(o.paid)]],
+  empty: o.a.stripe_customer ? "No Stripe payments in this date range." : "No Stripe customer on this account yet." })}</div>
+ <div class="card"><div class="ch">Billed</div>${table("opc" + key, { cols: [
+  { h:"Date", s: c => String(c.created_at), v: c => fmtD(c.created_at) }, { h:"What", v: c => esc(c.kind === "plan" ? (c.note || "Plan fee") : c.kind === "lead" ? "Lead · " + vname(c.venue_id) : (c.note || c.kind)) },
+  { h:"Amount", n:1, s: c => num(c.amount), v: c => c.paid_with === "credit" ? "1 credit" : money(num(c.amount)) }, { h:"Status", v: c => `<span class="badge">${esc(c.status)}</span>` }],
+  sort: 0, per: 10, rows: ch, href: c => "", m: c => ({ t: esc(c.kind), s: fmtD(c.created_at), r: money(num(c.amount)) }),
+  totals: [["Charges", ch.length], ["Lead fees", money(ch.filter(c => c.kind === "lead").reduce((t, c) => t + num(c.amount), 0))], ["Plan fees", money(ch.filter(c => c.kind === "plan").reduce((t, c) => t + num(c.amount), 0))]],
+  empty: "No charges in this date range." })}
+ ${st.length ? `<div class="ch">Statements</div>` + table("ops" + key, { cols: [
+  { h:"Period", s: s => String(s.period), v: s => esc(s.period) }, { h:"Total", n:1, s: s => num(s.total), v: s => money(num(s.total)) },
+  { h:"Status", v: s => `<span class="badge ${s.paid_at ? "g" : "a"}">${s.paid_at ? "Paid " + fmtD(s.paid_at) : esc(s.status || "issued")}</span>` }],
+  sort: 0, per: 10, rows: st, href: s => "", m: s => ({ t: esc(s.period), s: s.paid_at ? "Paid" : esc(s.status || ""), r: money(num(s.total)) }),
+  totals: [["Billed", money(billed)], ["Paid", money(billed - out)], ["Outstanding", money(out)]] }) : ""}</div>`;
+}
+/* venue facts: sourced numbers. Checked = the venue or our team, a government page, the venue's site with the quote found, or two sites agreeing. */
+const LAYOUT = l => { l = String(l || "").toLowerCase(); return /stand|recep|cocktail/.test(l) ? "standing" : /theat/.test(l) ? "theater" : /seat|banquet|dinner|workshop|class/.test(l) ? "seated" : /max|capacity|any|total/.test(l) ? "max" : ""; };
+const dom = u => String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[\/?#]/)[0].toLowerCase();
+const factsOf = ids => (D.facts || []).filter(f => ids.includes(String(f.venue_id || "").toUpperCase()) && !/rejected|superseded|removed/i.test(f.status || ""));
+function factOk(f, all){ const t = f.source_type || "";
+  if (/^(venue_confirmed|team_verified|government)$/.test(t)) return true; if (t === "venue_website") return /^yes/i.test(f.quote_checked || "");
+  if (/^(directory|marketplace)$/.test(t)) return all.some(g => g !== f && g.field === "capacity" && LAYOUT(g.layout) === LAYOUT(f.layout) && dom(g.source_url) && dom(g.source_url) !== dom(f.source_url) && Math.abs(num(g.value) - num(f.value)) <= Math.max(2, num(f.value) * .05));
+  return false; }
+/** Largest sourced number per layout; falls back to the old scraped columns, marked unchecked. */
+function capOf(p){ const all = factsOf([String(p[PR.id]).toUpperCase()]), cap = all.filter(f => f.field === "capacity" && num(f.value) > 0 && !/package|price|reservation|building|menu/i.test(f.covers || ""));
+  const top = L => cap.filter(f => LAYOUT(f.layout) === L || (L === "standing" && LAYOUT(f.layout) === "max")).sort((a, b) => num(b.value) - num(a.value))[0];
+  if (cap.length) { const st = top("standing"), se = top("seated") || top("theater"); return { st: st ? num(st.value) : 0, se: se ? num(se.value) : 0, ok: [st, se].filter(Boolean).every(f => factOk(f, all)), sourced: true }; }
+  return { st: num(p[PR.st]), se: num(p[PR.se]), ok: false, sourced: false }; }
+const capCell = (c, k) => !c[k] ? "—" : c.sourced ? (c.ok ? esc(c[k]) : `${esc(c[k])} <span class="badge a">1 source</span>`) : `<span class="mut" title="Old scrape, not checked">${esc(c[k])}?</span>`;
+const SRC = { venue_confirmed: "Venue", team_verified: "Our team", venue_website: "Venue site", government: "Government", directory: "Directory", marketplace: "Marketplace", google: "Google", reviews: "Reviews", scrape_unverified: "Old scrape", estimate: "Estimate" };
+function vUnclaimed(){
+ const ps = unclaimed().map(p => ({ p, matches: oppsFor([p[PR.id]]).length, cap: capOf(p) }));
+ const f = ["Claimed", "Live", "Draft", "Onboarding", "Paused", "Unclaimed"];
+ return ph("Venues") + `<div class="card">${tabs(f, "Unclaimed", "vt")}${table("unclaimed", { cols: [
+  { h:"Venue", s: r => String(r.p[PR.name]).toLowerCase(), v: r => `<b>${esc(r.p[PR.name])}</b>`, ms:"Name" },
+  { h:"Type", s: r => String(r.p[PR.type]), v: r => esc(shortType(r.p[PR.type]) || "—") },
+  { h:"Area", s: r => String(r.p[PR.hood]), v: r => esc(r.p[PR.hood] || "—") },
+  { h:"Standing", n:1, s: r => r.cap.st, v: r => capCell(r.cap, "st") },
+  { h:"Seated", n:1, s: r => r.cap.se, v: r => capCell(r.cap, "se") },
+  { h:"Feel", v: r => esc(r.p.Feel || "—") },
+  { h:"Same group", s: r => groupOf(r.p).length, v: r => { const g = groupOf(r.p); return g.length ? `${esc(r.p.Operator)} <span class="mut">+${g.length}</span>` : "—"; } },
+  { h:"Email", s: r => contactable(r.p) ? 1 : 0, v: r => contactable(r.p) ? `<span class="badge g">On file</span>` : `<span class="badge">None</span>` },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" }],
+  sort: 8, rows: ps, href: r => `#/venues/${enc(r.p[PR.id])}`, m: r => ({ t: esc(r.p[PR.name]), s: `${esc(shortType(r.p[PR.type]) || "")} · ${esc(r.p[PR.hood] || "")}`, r: `<b>${r.matches}</b>` }),
+  totals: [["Unclaimed venues", ps.length], ["Email on file", ps.filter(r => contactable(r.p)).length], ["Capacity sourced", ps.filter(r => r.cap.sourced).length], ["Checked", ps.filter(r => r.cap.sourced && r.cap.ok).length], ["Matches", ps.reduce((t, r) => t + r.matches, 0)]],
+  empty: "No unclaimed venues." })}</div>`;
+}
+function factsCard(ids){
+ const all = factsOf(ids), caps = all.filter(f => f.field === "capacity"), fps = all.filter(f => f.field === "floor_plan");
+ const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+ return `<div class="card"><div class="ch">Capacity by source</div>${caps.length ? `<div style="overflow-x:auto"><table class="dt" style="display:table;width:100%"><thead><tr><th>Space</th><th>Layout</th><th class="n">Guests</th><th>Covers</th><th>Source</th><th>Checked</th></tr></thead><tbody>${caps.map(f => `<tr title="${esc(f.quote || "")}"><td>${esc(f.room || "—")}</td><td>${esc(f.layout || "")}</td><td class="n"><b>${esc(f.value)}</b></td><td>${esc(f.covers || "")}</td><td>${link(f.source_url, SRC[f.source_type] || f.source_type || "")}</td><td>${factOk(f, all) ? `<span class="badge g">Yes</span>` : `<span class="badge">No</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="cb mut">No sourced numbers yet.</div>`}
+ ${fps.length ? `<div class="cb">Floor plans: ${fps.map((f, i) => link(f.value, "Plan " + (i + 1))).join(" · ")}</div>` : ""}</div>`;
+}
+function vProspect(id){
+ const p = prById(id); if(!p) return ph("Venue not found", "", "venues") + `<div class="card empty">No venue ${esc(id)}.</div>`;
+ const os = oppsFor([id]), sib = groupOf(p);
+ const link = (u, t) => u ? `<a href="${esc(/^http/.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(t || u)}</a>` : "";
+ const facts = [["Type", shortType(p[PR.type])], ["Area", p[PR.hood]], ["Standing (old scrape)", p[PR.st]], ["Seated (old scrape)", p[PR.se]], ["Sq ft", p["Sq ft [pulled]"]], ["Spaces", p["Spaces [pulled]"]], ["Food & drink", p["Food & drink [pulled]"]], ["Hosts private events", p["Hosts private events?"]], ["Feel", p.Feel], ["Google", [p["Google rating"] ? p["Google rating"] + "★" : "", p["Google reviews"] ? "(" + p["Google reviews"] + ")" : ""].join(" ").trim()], ["Google facts", p["Google facts"]], ["Status", p.Status]].filter(([, x]) => x);
+ return ph(esc(p[PR.name]), `<span class="badge">Unclaimed</span>${editLink(id)}`, "venues")
+ + `<div class="card"><div class="ch">Matches sent to this venue</div>${table("pm" + id, { cols: [
+   { h:"Sent", s: o => String(o.created_at), v: o => fmtD(o.created_at) },
+   { h:"Lead", v: o => { const l = leadById(o.lead_id); return `<b>${esc(l ? l.name || l.lead_id : o.lead_id)}</b>`; } },
+   { h:"Event", v: o => esc((leadById(o.lead_id) || {}).event_type || "—") },
+   { h:"Guests", n:1, v: o => esc((leadById(o.lead_id) || {}).guests || "—") },
+   { h:"Score", n:1, s: o => num(o.match_score), v: o => o.match_score ? esc(o.match_score) + "%" : "—" },
+   { h:"Status", v: o => `<span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${o.claimed_at ? "Claimed" : esc(o.status || "")}</span>` }],
+   sort: 0, per: 10, rows: os, href: o => `#/leads/${enc(o.lead_id)}`, m: o => ({ t: esc((leadById(o.lead_id) || {}).name || o.lead_id), s: fmtD(o.created_at), r: esc(o.status || "") }), empty: "No matches in this date range." })}</div>
+ <div class="two"><div>
+ <div class="card"><div class="ch">What we have on file</div><div class="cb"><div class="facts">${facts.map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("")}</div>
+ ${p["Why it fits"] ? `<p class="mut" style="margin:12px 0 0">${esc(p["Why it fits"])}</p>` : ""}${p["Feel evidence"] ? `<p class="mut" style="margin:8px 0 0;white-space:pre-line">${esc(p["Feel evidence"])}</p>` : ""}${p.Evidence ? `<p class="mut" style="margin:8px 0 0">Evidence: ${esc(p.Evidence)}${p["Evidence source"] ? " · " + link(p["Evidence source"], "source") : ""}</p>` : ""}</div></div>
+ ${factsCard([String(p[PR.id]).toUpperCase()])}
+ </div><div>
+ <div class="card"><div class="ch">Contact info on file</div><div class="cb"><dl>${[["Events email", p["Events email"] ? `<a href="mailto:${esc(p["Events email"])}">${esc(p["Events email"])}</a>` : ""], ["Other email", p["Other email"] ? `<a href="mailto:${esc(p["Other email"])}">${esc(p["Other email"])}</a>` : ""], ["Phone", p.Phone ? `<a href="tel:${esc(p.Phone)}">${esc(p.Phone)}</a>` : ""], ["Website", link(p.Website)], ["Events page", link(p["Events page"])], ["Instagram", esc(p.Instagram || "")], ["Same group", sib.length ? esc(p.Operator) + ": " + sib.map(x => `<a href="#/venues/${enc(x[PR.id])}">${esc(x[PR.name])}</a>`).join(", ") : ""]].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("") || "<dd class='mut'>Nothing on file</dd>"}</dl></div></div>
+ </div></div>`;
+}
+/* ---------- editing (replaces editing the sheet): venues, matches, research import, email templates, settings, jobs ---------- */
+const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "" };
+async function api(a, params, body){
+ const q = new URLSearchParams(Object.assign({ a, t: TOKEN }, params || {}));
+ const r = body ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ a, t: TOKEN }, params || {}, body)) }) : await fetch(API + "?" + q.toString());
+ const j = await r.json(); if (j.auth === false) { try { localStorage.removeItem("bv_admin"); } catch (e) {} TOKEN = null; signin("Your sign-in expired. Request a new link."); throw new Error("signed out"); }
+ return j;
+}
+const inp = (name, val, o = {}) => o.area ? `<textarea name="${name}" rows="${o.rows || 3}" class="ein">${esc(val ?? "")}</textarea>` : `<input name="${name}" value="${esc(val ?? "")}" class="ein"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}>`;
+const field = (label, html, tag) => `<label class="ef"><span>${esc(label)}${tag ? ` <span class="badge ${tag === "Venue" ? "g" : ""}">${tag}</span>` : ""}</span>${html}</label>`;
+const edMsg = () => ED.msg ? `<div class="notice">${esc(ED.msg)}</div>` : "";
+const editLink = id => `<a class="badge" href="#/edit/${enc(id)}">Edit</a>`;
+const RESEARCH_F = [["name","Name"],["city","City"],["prospect_status","Status"],["space_type","Type"],["neighborhood","Neighborhood"],["hosts_private_events","Hosts private events?"],["operator","Operator"],["events_email","Events email"],["other_email","Other email"],["phone","Phone"],["website","Website"],["events_page","Events page"],["instagram","Instagram"],["standing_cap_pulled","Standing (research)"],["seated_cap_pulled","Seated (research)"],["feel","Feel"],["why_it_fits","Why it fits",1],["evidence","Evidence",1],["flags","Flags"],["notes","Notes",1]];
+const LISTING_F = [["listing_status","Listing status"],["listing_space_type","Type","space_type"],["listing_neighborhood","Neighborhood","area"],["standing_cap","Standing"],["seated_cap","Seated"],["absolute_max","Absolute max","absmax"],["events_welcomed","Events welcomed","event_types"],["styles","Styles","styles"],["amenities","Amenities","amenities"],["food_drink","Food & drink","food"],["min_budget","Min budget","min_budget"],["hosting_times","Hosting times","hours"],["house_rules","House rules","rules"],["overview","Overview","overview"],["planner_contact","Planner contact","contact_name"],["planner_email","Planner email","contact_email"],["planner_phone","Planner phone","contact_phone"],["health","Health"],["partnership_terms","Terms"]];
+function vEdit(id){
+ const e = ED.venue[id];
+ if (!e) { api("api_admin_venue", { ref: id }).then(r => { ED.venue[id] = r; render(); }).catch(() => {}); return ph("Edit " + esc(id), "", "venues/" + enc(id)) + `<div class="card empty">Loading…</div>`; }
+ if (!e.ok) return ph("Edit " + esc(id), "", "venues") + `<div class="card empty">${esc(e.error)}</div>`;
+ const v = e.venue, conf = e.confirmed || [];
+ const research = RESEARCH_F.map(([k, l, a]) => field(l, inp(k, v[k], { area: a }))).join("");
+ const listing = v.p_id ? LISTING_F.map(([k, l, ck]) => field(l, inp(k, v[k], { area: /overview|house_rules|food_drink/.test(k) }), ck && conf.includes(ck) ? "Venue" : "")).join("") : "";
+ const facts = (e.facts || []).map(f => `<tr><td>${esc(f.field)}${f.room ? " · " + esc(f.room) : ""}${f.layout ? " · " + esc(f.layout) : ""}</td><td><b>${esc(String(f.value).slice(0, 80))}</b></td><td class="mut">${esc(f.source_type || "")}</td><td><button class="badge ${f.status === "active" ? "" : "r"}" data-fact="${esc(f.fact_id)}" data-st="${f.status === "active" ? "retired" : "active"}">${f.status === "active" ? "Retire" : "Restore"}</button></td></tr>`).join("");
+ const changes = (e.changes || []).slice(0, 30).map(c => `<tr><td class="mut">${fmtD(c.at)}</td><td>${esc(c.field)}</td><td>${esc(String(c.new_value).slice(0, 60))}</td><td class="mut">${esc(c.by)}</td></tr>`).join("");
+ return ph("Edit " + esc(v.name), `<span class="badge">${esc([v.pr_id, v.p_id].filter(Boolean).join(" · "))}</span>`, "venues/" + enc(id)) + edMsg()
+  + `<form id="vedit" data-ref="${esc(id)}"><div class="two"><div><div class="card"><div class="ch">Research</div><div class="cb eg">${research}</div></div></div>
+  <div>${v.p_id ? `<div class="card"><div class="ch">Listing <span class="mut">Fields marked Venue were confirmed by the venue and win in matching</span></div><div class="cb eg">${listing}</div></div>` : ""}
+  <div class="card"><div class="cb"><button class="ebtn">Save</button></div></div></div></div></form>
+  <div class="card"><div class="ch">Facts</div><div class="cb"><table class="et">${facts || "<tr><td class='mut'>None</td></tr>"}</table>
+  <form id="factadd" data-ref="${esc(id)}" class="eg" style="margin-top:12px">${field("Field", inp("field", "", { ph: "capacity" }))}${field("Room", inp("room", ""))}${field("Layout", inp("layout", "", { ph: "seated / standing / max" }))}${field("Value", inp("value", ""))}${field("Source URL", inp("source_url", ""))}${field("Source type", inp("source_type", "", { ph: "venue_site / venue_confirmed / third_party" }))}<div><button class="ebtn">Add fact</button></div></form></div></div>
+  <div class="card"><div class="ch">Changes</div><div class="cb"><table class="et">${changes || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>`;
+}
+function matchEditCard(l){
+ const m = MT().find(x => x[M.lead] === l.lead_id) || {}, sent = /matches sent|sending/i.test(m.Status || "");
+ return `<div class="card"><div class="ch">Match list <span class="badge ${sent ? "g" : "a"}">${esc(m.Status || "No list yet")}</span></div><div class="cb">
+  ${!m.Status ? "" : sent ? `<p class="mut" style="margin:0">Offers are out. ${esc(m["Wave 2 sent"] ? "Wave 2: " + m["Wave 2 sent"] : "")}</p>` : `<form id="medit" data-lead="${esc(l.lead_id)}">${field("Venues in order (#1-5 now, #6-10 after 24 working hours)", inp("refs", (m["Property IDs considered"] || "").split(/[,\s]+/).filter(Boolean).join(", "), { area: 1 }))}
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="ebtn" name="do" value="save">Save list</button><button class="ebtn g" name="do" value="approve">Approve and send</button></div></form>`}
+  <form id="ledit" data-lead="${esc(l.lead_id)}" class="eg" style="margin-top:12px">${field("Lead status", inp("status", l.status))}${field("Owner", inp("owner", l.owner))}${field("Notes", inp("notes", l.notes, { area: 1 }))}<div><button class="ebtn">Save lead</button></div></form></div></div>`;
+}
+function vImport(){
+ return ph("Research import", "", "more") + edMsg() + `<div class="card"><div class="cb"><p class="mut" style="margin:0 0 10px">Paste rows as CSV with the Prospects headers (Prospect ID, Venue name, City, Neighborhood, Events email…) or as JSON. Rows match on Prospect ID, else on name and city; new venues get a PR- id. Only research columns change: a venue's own listing answers are never overwritten.</p>
+ <form id="imp"><textarea name="rows" rows="14" class="ein" placeholder="Prospect ID,Venue name,City,Neighborhood,Events email"></textarea><div style="margin-top:10px"><button class="ebtn">Import</button></div></form></div></div>`;
+}
+function parseCsv(t){
+ const out = []; let row = [], cell = "", q = false;
+ for (let i = 0; i < t.length; i++) { const c = t[i];
+  if (q) { if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+  else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cell); out.push(row); row = []; cell = ""; } else cell += c; }
+ if (cell || row.length) { row.push(cell); out.push(row); }
+ const h = out.shift() || []; return out.filter(r => r.some(x => x.trim())).map(r => Object.fromEntries(h.map((k, i) => [k.trim(), r[i] ?? ""])));
+}
+function vTemplates(){
+ if (!ED.tpl) { api("api_admin_templates").then(r => { ED.tpl = r.templates || []; render(); }).catch(() => {}); return ph("Email templates", "", "more") + `<div class="card empty">Loading…</div>`; }
+ const lane = k => /^team_/.test(k) ? "Team" : /_prospect$/.test(k) ? "Cold" : "Warm";
+ return ph("Email templates", "", "more") + edMsg() + `<div class="card"><div class="cb"><p class="mut" style="margin:0">Cold emails go through Instantly or Gmail, warm ones through Gmail or Klaviyo (settings EMAIL_COLD and EMAIL_WARM). Use {{first_name}}-style fields as in each default.</p></div></div>`
+  + ED.tpl.map(t => `<details class="card"><summary class="ch" style="cursor:pointer">${esc(t.key)} <span><span class="badge">${lane(t.key)}</span> ${t.enabled === false ? '<span class="badge r">Off</span>' : ""}${t.default ? '<span class="badge">Default</span>' : ""}</span></summary><form class="tedit cb" data-key="${esc(t.key)}">
+   ${field("Subject", inp("subject", t.subject))}${field("Body", inp("body", t.body, { area: 1, rows: 10 }))}<label class="ef" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="enabled" ${t.enabled === false ? "" : "checked"}> On</label>
+   <div style="display:flex;gap:8px"><button class="ebtn">Save</button>${t.default ? "" : `<button class="ebtn r" name="reset" value="1">Back to default</button>`}</div></form></details>`).join("");
+}
+function vSettings(){
+ if (!ED.set) { Promise.all([api("api_admin_settings"), api("api_admin_jobs")]).then(([s, j]) => { ED.set = s; ED.jobs = j; render(); }).catch(() => {}); return ph("Settings", "", "more") + `<div class="card empty">Loading…</div>`; }
+ const s = ED.set.settings || {}, sec = ED.set.secrets || {}, jobs = (ED.jobs || {}).jobs || [];
+ return ph("Settings", "", "more") + edMsg()
+  + `<div class="card"><div class="ch">Jobs</div><div class="cb"><table class="et">${["inbox", "frequent", "daily", "nightly"].map(k => { const j = jobs.find(x => x.job === k) || {}; return `<tr><td><b>${k}</b></td><td class="mut">${j.last_start ? fmtD(j.last_start) + " " + new Date(j.last_start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}</td><td><span class="badge ${j.last_status === "ok" ? "g" : j.last_status === "error" ? "r" : ""}">${esc(j.last_status || "—")}</span> <span class="mut">${esc(String(j.last_detail || "").slice(0, 120))}</span></td><td><button class="badge" data-run="${k}">Run now</button></td></tr>`; }).join("")}</table></div></div>`
+  + `<div class="card"><div class="ch">Settings</div><div class="cb"><table class="et">${Object.entries(s).map(([k, x]) => `<tr><td><b>${esc(k)}</b></td><td>${x.from_env ? `${esc(x.value)} <span class="mut">(set in Render)</span>` : `<form class="sedit" data-key="${esc(k)}" style="display:flex;gap:6px"><input name="value" value="${esc(x.value)}" class="ein"><button class="ebtn">Save</button></form>`}</td></tr>`).join("")}</table></div></div>`
+  + `<div class="card"><div class="ch">Keys in Render</div><div class="cb">${Object.entries(sec).map(([k, on]) => `<span class="badge ${on ? "g" : "r"}" style="margin:0 6px 6px 0">${esc(k)} ${on ? "set" : "missing"}</span>`).join("")}</div></div>`;
+}
+const formObj = f => { const o = {}; new FormData(f).forEach((v, k) => o[k] = v); return o; };
+const edDone = (r, again) => { ED.msg = r.ok ? (r.msg || "Saved.") : (r.error || "Didn't save."); if (again) again(); render(); scrollTo(0, 0); };
+document.addEventListener("submit", async e => {
+ const f = e.target; if (!f.matches("#vedit,#factadd,#medit,#ledit,#imp,.tedit,.sedit")) return;
+ e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
+ try {
+  if (f.id === "vedit") { const ref = f.dataset.ref, cur = ED.venue[ref].venue, o = formObj(f), changed = {}; Object.keys(o).forEach(k => { if (String(cur[k] ?? "") !== o[k]) changed[k] = o[k]; });
+   edDone(await api("api_admin_venue_set", { ref }, { fields: changed }), () => { delete ED.venue[ref]; }); load(); }
+  else if (f.id === "factadd") { const ref = f.dataset.ref; edDone(await api("api_admin_fact_add", { ref }, { fields: formObj(f) }), () => { delete ED.venue[ref]; }); }
+  else if (f.id === "medit") { const o = formObj(f), fields = { refs: o.refs }; if (b && b.value === "approve") fields.status = "Approved"; edDone(await api("api_admin_match_set", { id: f.dataset.lead }, { fields })); load(); }
+  else if (f.id === "ledit") { edDone(await api("api_admin_lead_set", { id: f.dataset.lead }, { fields: formObj(f) })); load(); }
+  else if (f.id === "imp") { const t = formObj(f).rows.trim(); let rows; try { rows = /^[\[{]/.test(t) ? [].concat(JSON.parse(t)) : parseCsv(t); } catch (err) { edDone({ ok: false, error: "Couldn't read those rows." }); return; }
+   const r = await api("api_admin_import", {}, { rows }); edDone(r.ok ? { ok: true, msg: `Added ${r.added}, updated ${r.updated}, unchanged ${r.unchanged}.` + (r.errors.length ? " " + r.errors.join("; ") : "") } : r); load(); }
+  else if (f.matches(".tedit")) { const o = formObj(f), fields = b && b.name === "reset" ? { reset: 1 } : { subject: o.subject, body: o.body, enabled: o.enabled ? "true" : "false" }; edDone(await api("api_admin_template_set", { key: f.dataset.key }, { fields }), () => { ED.tpl = null; }); }
+  else if (f.matches(".sedit")) { edDone(await api("api_admin_setting_set", { key: f.dataset.key, value: formObj(f).value }), () => { ED.set = null; }); }
+ } catch (err) { if (err.message !== "signed out") edDone({ ok: false, error: "Couldn't reach the server." }); }
+ finally { if (b) b.disabled = false; }
+});
+document.addEventListener("click", async e => {
+ const fb = e.target.closest("[data-fact]"), rb = e.target.closest("[data-run]");
+ if (fb) { e.preventDefault(); await api("api_admin_fact_status", { id: fb.dataset.fact, status: fb.dataset.st }); ED.venue = {}; render(); }
+ if (rb) { e.preventDefault(); rb.textContent = "Running…"; const r = await api("api_admin_run", { job: rb.dataset.run }); ED.msg = rb.dataset.run + ": " + (r.status || r.error) + (r.detail ? " · " + r.detail : ""); ED.set = null; render(); }
+});
+addEventListener("hashchange", () => { ED.msg = ""; });
+
 function render(){
  parseHash(); nav();
  $("dlabel").textContent = rangeLabel(); $("dmode").textContent = F.preset === "all" ? "" : (F.mode === "event" ? "· event" : "· received");
- const pages = { home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? vVenue(route.id) : vVenues(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
+ const pages = { edit: () => vEdit(route.id), import: vImport, templates: vTemplates, settings: vSettings, home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? (/^PR-/i.test(route.id) ? vProspect(route.id) : vVenue(route.id)) : vVenues(), operators: () => route.id ? vOperator(route.id) : vOperators(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
  $("main").innerHTML = note + (pages[route.page] || vHome)();
  const ts = Object.values(stamp).filter(Boolean); $("fresh").textContent = ts.length ? new Date(Math.min(...ts)).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "Loading…";
 }
@@ -500,9 +739,10 @@ const resetPages = () => Object.values(TS).forEach(s => s.page = 0);
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 document.addEventListener("click", ev => {
  if(ev.target.closest("a[href^='mailto'],a[href^='tel'],a[target]")) return;
- const t = ev.target.closest("[data-href],[data-lt],[data-vt],[data-sort],[data-pg]"); if(!t || (t.dataset.href === "" && !t.dataset.sort && !t.dataset.pg)) return;
+ const t = ev.target.closest("[data-href],[data-lt],[data-vt],[data-ot],[data-sort],[data-pg]"); if(!t || (t.dataset.href === "" && !t.dataset.sort && !t.dataset.pg)) return;
  if(t.dataset.lt){ leadTab = t.dataset.lt; resetPages(); render(); return; }
  if(t.dataset.vt){ venueTab = t.dataset.vt; resetPages(); render(); return; }
+ if(t.dataset.ot){ opTab = t.dataset.ot; resetPages(); render(); return; }
  if(t.dataset.sort){ const [k, i] = t.dataset.sort.split(":"); const st = TS[k]; if(st.sort === +i) st.dir *= -1; else { st.sort = +i; st.dir = -1; } st.page = 0; render(); return; }
  if(t.dataset.pg){ const [k, d] = t.dataset.pg.split(":"); TS[k].page += +d; render(); return; }
  if(t.dataset.href === "") return;
@@ -513,7 +753,7 @@ $("sbtn").addEventListener("click", () => { $("search").classList.toggle("on"); 
 $("q").addEventListener("input", e => {
  const q = e.target.value.trim().toLowerCase(), box = $("sres"); if(!q){ box.classList.remove("on"); return; }
  const hit = o => Object.values(o).join(" ").toLowerCase().includes(q);
- const res = [...D.leads.filter(hit).map(l => [`#/leads/${enc(l.lead_id)}`, l.name || l.lead_id, "Lead"]), ...D.props.filter(hit).map(p => [`#/venues/${enc(p[P.id])}`, p[P.name], "Venue"]), ...ownersList().filter(o => hit({ a: o.name, b: o.email })).map(o => [`#/owners/${enc(o.key)}`, o.name || o.email, "Owner"])].slice(0, 10);
+ const res = [...D.leads.filter(hit).map(l => [`#/leads/${enc(l.lead_id)}`, l.name || l.lead_id, "Lead"]), ...D.props.filter(hit).map(p => [`#/venues/${enc(p[P.id])}`, p[P.name], "Venue"]), ...unclaimed().filter(p => hit({ a: p["Venue name"], b: p.Neighborhood, c: p["Events email"], d: p.Operator })).slice(0, 8).map(p => [`#/venues/${enc(p["Prospect ID"])}`, p["Venue name"], "Unclaimed venue"]), ...operators().filter(o => hit({ a: o.name })).map(o => [`#/operators/${enc(o.key)}`, o.name, "Operator"]), ...ownersList().filter(o => hit({ a: o.name, b: o.email })).map(o => [`#/owners/${enc(o.key)}`, o.name || o.email, "Owner"])].slice(0, 10);
  box.innerHTML = res.length ? res.map(r => `<button data-href="${r[0]}"><b>${esc(r[1])}</b><span class="mut">${r[2]}</span></button>`).join("") : `<div class="empty">No results</div>`; box.classList.add("on");
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape"){ $("sres").classList.remove("on"); openDP(false); } });
@@ -537,6 +777,9 @@ function applyCity(){
  D.matches = (RAW.matches || []).filter(m => ids.has(m["Lead ID"])); if (RAW.opps) D.opps = RAW.opps.filter(o => ids.has(o.lead_id));
  D.book = (RAW.book || []).filter(b => !b["Lead ID"] || ids.has(b["Lead ID"]));
  if (RAW.claims) D.claims = RAW.claims; if (RAW.accounts) D.accounts = CITY ? RAW.accounts.filter(a => D.props.some(p => String(p["Account ID"]) === a.account_id)) : RAW.accounts;
+ const aids = new Set((D.accounts || []).map(a => a.account_id));
+ D.statements = (RAW.statements || []).filter(x => !CITY || aids.has(x.account_id) || pids.has(x.venue_id));
+ D.charges = (RAW.charges || []).filter(x => !CITY || aids.has(x.account_id));
  render();
 }
 $("cityf") && $("cityf").addEventListener("change", e => { CITY = e.target.value; try { localStorage.setItem("bv_admin_city", CITY); } catch (err) {} applyCity(); });
@@ -553,6 +796,12 @@ function signin(msg){
   try { const r = await (await fetch(API + "?a=api_admin_login&email=" + enc($("le").value.trim()))).json(); $("lm").textContent = r.message || r.error || "Check your email."; }
   catch (err) { $("lm").textContent = "Couldn't reach the server. Try again."; } });
 }
+let STRIPE = null;   // { ok, pays:[{customer, amount, refunded, created, description, receipt}], error }
+async function loadStripe(fresh){
+ try { STRIPE = await (await fetch(API + "?a=api_admin_stripe&t=" + enc(TOKEN) + (fresh ? "&fresh=1" : ""))).json(); }
+ catch (err) { STRIPE = { ok: false, error: "Couldn't reach Stripe." }; }
+ render();
+}
 async function load(){
  if (!TOKEN) { signin(); return; }
  $("fresh").textContent = "Loading…";
@@ -563,10 +812,11 @@ async function load(){
   Object.keys(r.data).forEach(k => { RAW[k] = rows(r.data[k]); stamp[k] = Date.now(); });
   applyCity();
   note = ""; render();
+  loadStripe();
  } catch (err) { note = `<div class="notice"><b>Couldn't load data.</b> ${esc(err.message || "")}</div>`; render(); }
  clearTimeout(timer); timer = setTimeout(load, 120000);
 }
-$("refresh").addEventListener("click", () => { note = ""; load(); });
+$("refresh").addEventListener("click", () => { note = ""; load(); loadStripe(true); });
 addEventListener("hashchange", () => { if (/^#t=/.test(location.hash)) { try { localStorage.setItem("bv_admin", decodeURIComponent(location.hash.slice(3))); } catch (e) {} TOKEN = decodeURIComponent(location.hash.slice(3)); history.replaceState(null, "", location.pathname + "#/"); $("login")?.remove(); load(); } });
 render(); load();
 }
