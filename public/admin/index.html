@@ -98,7 +98,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
 @media (min-width:821px){.msort{display:none}}
 </style></head><body>
 <header class="top"><div class="brand">BestVenue<span>.ai</span> <em style="font-style:normal">Admin</em></div>
-<div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, owners…" autocomplete="off"><div class="sres" id="sres"></div></div>
+<div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, operators…" autocomplete="off"><div class="sres" id="sres"></div></div>
 <div class="topr">
  <button class="tbtn" id="sbtn" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
  <select class="tbtn" id="cityf" style="display:none;border:0;font:inherit" aria-label="City"></select>
@@ -121,7 +121,7 @@ const API = "https://script.google.com/macros/s/AKfycbyMCJ4ni8539i-C-tGS1hOmix7A
 const SERVER = "Google Sheets", TOOL = "get_values";
 const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
 const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
-const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[] }; const stamp = {};
+const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], statements:[], charges:[] }; const stamp = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -248,13 +248,13 @@ function table(key, o){
 const leadsTotals = ls => [["Leads", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(ls.reduce((s, l) => s + leadBooked(l), 0))]];
 
 /* ---------- pages ---------- */
-let route = { page:"home" }, leadTab = "All", venueTab = "All";
+let route = { page:"home" }, leadTab = "All", venueTab = "Claimed", opTab = "All";
 function parseHash(){ const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/"); route = { page: h[0] || "home", id: h.slice(1).join("/") }; }
 const ICON = { home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', leads:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', venues:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>', matches:'<path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
 function nav(){
- const items = [["home","Home"],["leads","Leads",L().length],["venues","Venues",D.props.length],["accounts","Accounts",D.accounts.length],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["owners","Owners"],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
+ const items = [["home","Home"],["leads","Leads",L().length],["venues","Venues",D.props.length + unclaimed().length],["operators","Operators"],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
  $("nav").innerHTML = items.map(([k, l, c]) => `<a href="#/${k}" class="${route.page === k ? "on" : ""}">${l}${c !== undefined ? `<span class="ct">${c}</span>` : ""}</a>`).join("");
- const onMore = ["more","owners","onboarding","bookings","connections","accounts","claims"].includes(route.page);
+ const onMore = ["more","owners","operators","onboarding","bookings","connections","accounts","claims"].includes(route.page);
  $("bnav").innerHTML = [["home","Home"],["leads","Leads"],["venues","Venues"],["matches","Matches"],["more","More"]].map(([k, l]) => `<a href="#/${k}" class="${route.page === k || (k === "more" && onMore) ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</a>`).join("");
 }
 const ph = (title, extra = "", back = "") => `<div class="ph">${back ? `<a class="back" href="#/${back}" aria-label="Back">←</a>` : ""}<h1>${title}</h1>${extra}<span class="rng">${esc(rangeLabel())} · by ${F.mode === "event" ? "event date" : "date received"}</span></div>`;
@@ -327,17 +327,19 @@ function vLead(id){
 }
 function venueStats(p){ const ls = leadsForProp(p[P.id]); return { leads: ls.length, opp: ls.reduce((s, l) => s + opp(l), 0), booked: propBooked(p[P.id]) }; }
 function vVenues(){
- const f = { "All":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
- const ps = D.props.filter(f[venueTab] || f.All).map(p => ({ p, ...venueStats(p) }));
- return ph("Venues") + `<div class="card">${tabs(Object.keys(f), venueTab, "vt")}${table("venues", { cols: [
+ if(venueTab === "Unclaimed") return vUnclaimed();
+ const f = { "Claimed":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
+ const ps = D.props.filter(f[venueTab] || f.Claimed).map(p => ({ p, ...venueStats(p), matches: oppsFor(venueIds(p)).length }));
+ return ph("Venues") + `<div class="card">${tabs(Object.keys(f).concat(["Unclaimed"]), venueTab, "vt")}${table("venues", { cols: [
   { h:"Venue", s: r => String(r.p[P.name]).toLowerCase(), v: r => `<b>${esc(r.p[P.name])}</b>`, ms:"Name" },
   { h:"Neighborhood", s: r => String(r.p[P.hood]), v: r => esc(r.p[P.hood] || "—") },
   { h:"Capacity", n:1, s: r => num(r.p[P.stand]), v: r => esc(r.p[P.stand] || "—") },
   { h:"Status", s: r => String(r.p[P.status]), v: r => `<span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" },
   { h:"Leads", n:1, s: r => r.leads, v: r => r.leads, ms:"Leads" },
   { h:"Opportunity", n:1, s: r => r.opp, v: r => money(r.opp), ms:"Opportunity" },
   { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked), ms:"Booked" }],
-  sort: 5, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
+  sort: 4, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
   totals: [["Venues", ps.length], ["Leads matched", new Set(ps.flatMap(r => leadsForProp(r.p[P.id]).map(l => l.lead_id))).size], ["Opportunity", money(ps.reduce((s, r) => s + r.opp, 0))], ["Booked", money(ps.reduce((s, r) => s + r.booked, 0))]], empty: "No venues here yet." })}</div>`;
 }
 function vVenue(id){
@@ -474,10 +476,129 @@ function vConnections(){
 const vMore = () => ph("More") + `<div class="card more"><a href="#/claims">Claims to review <span class="mut">${D.claims.filter(c => /pending|code_sent/.test(c.status)).length}</span></a><a href="#/accounts">Accounts <span class="mut">${D.accounts.length}</span></a><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BK().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the sheet <span class="mut">↗</span></a></div>`;
 
 let note = "";
+
+/* ---------- unclaimed venues, operators, money in ---------- */
+const PLAN_NAMES = { payg:"Pay per lead", pro:"Pro", partner:"Partner" };
+const PR = { id:"Prospect ID", name:"Venue name", type:"Space type", hood:"Neighborhood", st:"Standing cap [pulled]", se:"Seated cap [pulled]" };
+const venueIds = p => [p[P.id], p["Prospect ID"]].filter(Boolean);
+const claimedPRs = () => new Set(D.props.map(p => p["Prospect ID"]).filter(Boolean));
+function unclaimed(){ const c = claimedPRs(); return (D.prospects || []).filter(p => p[PR.id] && !c.has(p[PR.id]) && !/^claimed/i.test(p.Status || "")); }
+const prById = id => (D.prospects || []).find(p => p[PR.id] === id);
+// a match = an offer sent to a venue for a lead; filtered like leads (date received or event date)
+const oppIn = o => { const l = leadById(o.lead_id); return l ? leadIn(l) : inRange(parseD(o.created_at)); };
+const OPS = () => (D.opps || []).filter(oppIn);
+const oppsFor = ids => OPS().filter(o => ids.includes(String(o.venue_id)));
+// money in = statements paid in the range (plan fees, lead fees and commission all land on statements)
+const paidIn = s => s.paid_at && inRange(parseD(s.paid_at));
+const opKeyOf = p => String(p.Operator || "").trim() ? "op:" + String(p.Operator).trim().toLowerCase() : "pr:" + p[PR.id];
+const contactable = p => !!(p["Events email"] || p["Other email"]);
+function operators(){
+ const ops = {}, owner = {}, opOfPR = {};
+ (D.prospects || []).forEach(p => opOfPR[p[PR.id]] = opKeyOf(p));
+ (D.accounts || []).forEach(a => { const props = D.props.filter(p => String(p["Account ID"]) === a.account_id);
+  const o = ops["acct:" + a.account_id] = { key: "acct:" + a.account_id, name: a.name || a.account_id, claimed: true, a, props, prs: [] };
+  props.forEach(p => { const k = opOfPR[p["Prospect ID"]]; if(k) owner[k] = o; }); });
+ D.props.filter(p => !String(p["Account ID"] || "")).forEach(p => { const k = "prop:" + p[P.id]; const o = ops[k] = { key: k, name: p[P.name], claimed: true, a: null, props: [p], prs: [] }; const ok = opOfPR[p["Prospect ID"]]; if(ok) owner[ok] = o; });
+ unclaimed().forEach(p => { const k = opOfPR[p[PR.id]]; const o = owner[k] || (ops[k] = ops[k] || { key: k, name: String(p.Operator || "").trim() || p[PR.name], claimed: false, a: null, props: [], prs: [] }); o.prs.push(p); });
+ return Object.values(ops).map(o => {
+  const ids = o.props.flatMap(venueIds).concat(o.prs.map(p => p[PR.id])), os = oppsFor(ids);
+  const sts = (D.statements || []).filter(s => (o.a && s.account_id === o.a.account_id) || ids.includes(s.venue_id));
+  const plan = o.a ? (PLAN_NAMES[o.a.plan] || "Pay per lead") + (o.a.plan_next && o.a.plan_next !== o.a.plan ? " → " + (PLAN_NAMES[o.a.plan_next] || o.a.plan_next) : "") : o.claimed ? "No account" : "Unclaimed";
+  return { ...o, ids, opps: os, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, sts, paid: sts.filter(paidIn).reduce((t, s) => t + num(s.total), 0), plan, venues: o.props.length + o.prs.length };
+ });
+}
+function vOperators(){
+ const all = operators(), f = { "All": () => true, "Claimed": o => o.claimed, "Unclaimed": o => !o.claimed };
+ const os = all.filter(f[opTab] || f.All);
+ return ph("Operators") + `<div class="card">${tabs(Object.keys(f), opTab, "ot")}${table("ops", { cols: [
+  { h:"Operator", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name)}</b>`, ms:"Name" },
+  { h:"Plan type", s: o => o.plan, v: o => `<span class="badge ${o.claimed ? "g" : ""}">${esc(o.plan)}</span>` },
+  { h:"Claimed venues", n:1, s: o => o.props.length, v: o => o.props.length, ms:"Claimed" },
+  { h:"Venues", n:1, s: o => o.venues, v: o => o.venues },
+  { h:"Total matches", n:1, s: o => o.matches, v: o => o.matches, ms:"Matches" },
+  { h:"Leads claimed", n:1, s: o => o.claimedLeads, v: o => o.claimedLeads },
+  { h:"Total paid", n:1, s: o => o.paid, v: o => money(o.paid), ms:"Paid" }],
+  sort: 4, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} claimed · ${o.matches} matches`, r: `<b>${money(o.paid)}</b>` }),
+  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ["Total matches", os.reduce((t, o) => t + o.matches, 0)], ["Total paid", money(os.reduce((t, o) => t + o.paid, 0))]],
+  empty: "No operators here." })}</div>
+  <div class="foot">Matches and leads claimed follow the date filter (by date received or event date). Total paid = statements paid in the range: plan fees, lead fees and commission.</div>`;
+}
+function vOperator(key){
+ const o = operators().find(x => x.key === key); if(!o) return ph("Operator not found", "", "operators") + `<div class="card empty">Nothing found for ${esc(key)}.</div>`;
+ const mem = o.a ? (D.members || []).filter(m => m.account_id === o.a.account_id && m.status !== "removed") : [];
+ const contacts = mem.length ? mem.map(m => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m.name || m.email)}</b>${m.title ? ` · ${esc(m.title)}` : ""} <span class="badge">${esc(m.role || "")}</span><div><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` · <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ""}</div></div>`).join("")
+  : o.props.map(p => [p[P.name], p[P.contact], p[P.email], p[P.phone]]).concat(o.prs.map(p => [p[PR.name], "", p["Events email"] || p["Other email"], p.Phone, p.Website, p.Instagram]))
+     .map(([n, c, e, ph2, w, ig]) => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(n)}</b>${c ? ` · ${esc(c)}` : ""}<div>${e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : `<span class="mut">No email on file</span>`}${ph2 ? ` · <a href="tel:${esc(ph2)}">${esc(ph2)}</a>` : ""}${w ? ` · <a href="${esc(/^http/.test(w) ? w : "https://" + w)}" target="_blank" rel="noopener">website</a>` : ""}${ig ? ` · ${esc(ig)}` : ""}</div></div>`).join("");
+ const vrows = o.props.map(p => ({ id: p[P.id], name: p[P.name], status: "Claimed", type: p[P.type], area: p[P.hood], ids: venueIds(p) }))
+  .concat(o.prs.map(p => ({ id: p[PR.id], name: p[PR.name], status: "Unclaimed", type: p[PR.type], area: p[PR.hood], ids: [p[PR.id]] })))
+  .map(r => { const os = oppsFor(r.ids); return { ...r, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, paid: o.sts.filter(s => r.ids.includes(s.venue_id) && paidIn(s)).reduce((t, s) => t + num(s.total), 0) }; });
+ const ch = o.a ? (D.charges || []).filter(c => c.account_id === o.a.account_id && c.status !== "void" && inRange(parseD(c.created_at))) : [];
+ const st = o.sts.filter(s => inRange(parseD(s.paid_at || s.issued_at)));
+ const billed = st.reduce((t, s) => t + num(s.total), 0), out = st.filter(s => !s.paid_at).reduce((t, s) => t + num(s.total), 0);
+ const vname = id => (propById(id) || {})[P.name] || (prById(id) || {})[PR.name] || id || "";
+ return ph(esc(o.name), `<span class="badge ${o.claimed ? "g" : ""}">${esc(o.plan)}</span>`, "operators")
+ + `<div class="card"><div class="tot">${[["Venues", o.venues], ["Claimed", o.props.length], ["Total matches", o.matches], ["Leads claimed", o.claimedLeads], ["Total paid", money(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+ <div class="card"><div class="ch">Venues</div>${table("opv" + key, { cols: [
+  { h:"Venue", s: r => String(r.name).toLowerCase(), v: r => `<b>${esc(r.name)}</b>` },
+  { h:"Status", s: r => r.status, v: r => `<span class="badge ${r.status === "Claimed" ? "g" : ""}">${r.status}</span>` },
+  { h:"Type", v: r => esc(shortType(r.type) || "—") }, { h:"Area", v: r => esc(r.area || "—") },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches }, { h:"Leads claimed", n:1, s: r => r.claimedLeads, v: r => r.claimedLeads },
+  { h:"Paid", n:1, s: r => r.paid, v: r => money(r.paid) }],
+  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: `${r.status} · ${r.matches} matches`, r: `<b>${money(r.paid)}</b>` }), empty: "No venues." })}</div>
+ <div class="card"><div class="ch">Contact info on file</div><div class="cb">${contacts || `<span class="mut">Nothing on file.</span>`}</div></div>
+ <div class="card"><div class="ch">Transactions</div>${o.a ? table("opc" + key, { cols: [
+  { h:"Date", s: c => String(c.created_at), v: c => fmtD(c.created_at) }, { h:"What", v: c => esc(c.kind === "plan" ? (c.note || "Plan fee") : c.kind === "lead" ? "Lead · " + vname(c.venue_id) : (c.note || c.kind)) },
+  { h:"Amount", n:1, s: c => num(c.amount), v: c => c.paid_with === "credit" ? "1 credit" : money(num(c.amount)) }, { h:"Status", v: c => `<span class="badge">${esc(c.status)}</span>` }],
+  sort: 0, per: 10, rows: ch, href: c => "", m: c => ({ t: esc(c.kind), s: fmtD(c.created_at), r: money(num(c.amount)) }),
+  totals: [["Charges", ch.length], ["Lead fees", money(ch.filter(c => c.kind === "lead").reduce((t, c) => t + num(c.amount), 0))], ["Plan fees", money(ch.filter(c => c.kind === "plan").reduce((t, c) => t + num(c.amount), 0))]],
+  empty: "No charges in this date range." }) : `<div class="cb mut" style="padding-top:12px">No account yet, so no charges.</div>`}
+ ${st.length ? `<div class="ch">Statements</div>` + table("ops" + key, { cols: [
+  { h:"Period", s: s => String(s.period), v: s => esc(s.period) }, { h:"Total", n:1, s: s => num(s.total), v: s => money(num(s.total)) },
+  { h:"Status", v: s => `<span class="badge ${s.paid_at ? "g" : "a"}">${s.paid_at ? "Paid " + fmtD(s.paid_at) : esc(s.status || "issued")}</span>` }],
+  sort: 0, per: 10, rows: st, href: s => "", m: s => ({ t: esc(s.period), s: s.paid_at ? "Paid" : esc(s.status || ""), r: money(num(s.total)) }),
+  totals: [["Billed", money(billed)], ["Paid", money(billed - out)], ["Outstanding", money(out)]] }) : ""}</div>`;
+}
+function vUnclaimed(){
+ const ps = unclaimed().map(p => ({ p, matches: oppsFor([p[PR.id]]).length }));
+ const f = ["Claimed", "Live", "Draft", "Onboarding", "Paused", "Unclaimed"];
+ return ph("Venues") + `<div class="card">${tabs(f, "Unclaimed", "vt")}${table("unclaimed", { cols: [
+  { h:"Venue", s: r => String(r.p[PR.name]).toLowerCase(), v: r => `<b>${esc(r.p[PR.name])}</b>`, ms:"Name" },
+  { h:"Type", s: r => String(r.p[PR.type]), v: r => esc(shortType(r.p[PR.type]) || "—") },
+  { h:"Area", s: r => String(r.p[PR.hood]), v: r => esc(r.p[PR.hood] || "—") },
+  { h:"Standing", n:1, s: r => num(r.p[PR.st]), v: r => esc(r.p[PR.st] || "—") },
+  { h:"Seated", n:1, s: r => num(r.p[PR.se]), v: r => esc(r.p[PR.se] || "—") },
+  { h:"Feel", v: r => esc(r.p.Feel || "—") },
+  { h:"Email", s: r => contactable(r.p) ? 1 : 0, v: r => contactable(r.p) ? `<span class="badge g">On file</span>` : `<span class="badge">None</span>` },
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" }],
+  sort: 7, rows: ps, href: r => `#/venues/${enc(r.p[PR.id])}`, m: r => ({ t: esc(r.p[PR.name]), s: `${esc(shortType(r.p[PR.type]) || "")} · ${esc(r.p[PR.hood] || "")}`, r: `<b>${r.matches}</b>` }),
+  totals: [["Unclaimed venues", ps.length], ["Email on file", ps.filter(r => contactable(r.p)).length], ["Capacity known", ps.filter(r => num(r.p[PR.st]) || num(r.p[PR.se])).length], ["Matches", ps.reduce((t, r) => t + r.matches, 0)]],
+  empty: "No unclaimed venues." })}</div>`;
+}
+function vProspect(id){
+ const p = prById(id); if(!p) return ph("Venue not found", "", "venues") + `<div class="card empty">No venue ${esc(id)}.</div>`;
+ const os = oppsFor([id]), op = operators().find(o => o.prs.some(x => x[PR.id] === id));
+ const link = (u, t) => u ? `<a href="${esc(/^http/.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(t || u)}</a>` : "";
+ const facts = [["Type", shortType(p[PR.type])], ["Area", p[PR.hood]], ["Standing", p[PR.st]], ["Seated", p[PR.se]], ["Sq ft", p["Sq ft [pulled]"]], ["Spaces", p["Spaces [pulled]"]], ["Food & drink", p["Food & drink [pulled]"]], ["Hosts private events", p["Hosts private events?"]], ["Feel", p.Feel], ["Google", [p["Google rating"] ? p["Google rating"] + "★" : "", p["Google reviews"] ? "(" + p["Google reviews"] + ")" : ""].join(" ").trim()], ["Google facts", p["Google facts"]], ["Status", p.Status]].filter(([, x]) => x);
+ return ph(esc(p[PR.name]), `<span class="badge">Unclaimed</span>`, "venues")
+ + `<div class="card"><div class="ch">Matches sent to this venue</div>${table("pm" + id, { cols: [
+   { h:"Sent", s: o => String(o.created_at), v: o => fmtD(o.created_at) },
+   { h:"Lead", v: o => { const l = leadById(o.lead_id); return `<b>${esc(l ? l.name || l.lead_id : o.lead_id)}</b>`; } },
+   { h:"Event", v: o => esc((leadById(o.lead_id) || {}).event_type || "—") },
+   { h:"Guests", n:1, v: o => esc((leadById(o.lead_id) || {}).guests || "—") },
+   { h:"Score", n:1, s: o => num(o.match_score), v: o => o.match_score ? esc(o.match_score) + "%" : "—" },
+   { h:"Status", v: o => `<span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${o.claimed_at ? "Claimed" : esc(o.status || "")}</span>` }],
+   sort: 0, per: 10, rows: os, href: o => `#/leads/${enc(o.lead_id)}`, m: o => ({ t: esc((leadById(o.lead_id) || {}).name || o.lead_id), s: fmtD(o.created_at), r: esc(o.status || "") }), empty: "No matches in this date range." })}</div>
+ <div class="two"><div>
+ <div class="card"><div class="ch">What we have on file</div><div class="cb"><div class="facts">${facts.map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("")}</div>
+ ${p["Why it fits"] ? `<p class="mut" style="margin:12px 0 0">${esc(p["Why it fits"])}</p>` : ""}${p["Feel evidence"] ? `<p class="mut" style="margin:8px 0 0;white-space:pre-line">${esc(p["Feel evidence"])}</p>` : ""}${p.Evidence ? `<p class="mut" style="margin:8px 0 0">Evidence: ${esc(p.Evidence)}${p["Evidence source"] ? " · " + link(p["Evidence source"], "source") : ""}</p>` : ""}</div></div>
+ </div><div>
+ <div class="card"><div class="ch">Contact info on file</div><div class="cb"><dl>${[["Events email", p["Events email"] ? `<a href="mailto:${esc(p["Events email"])}">${esc(p["Events email"])}</a>` : ""], ["Other email", p["Other email"] ? `<a href="mailto:${esc(p["Other email"])}">${esc(p["Other email"])}</a>` : ""], ["Phone", p.Phone ? `<a href="tel:${esc(p.Phone)}">${esc(p.Phone)}</a>` : ""], ["Website", link(p.Website)], ["Events page", link(p["Events page"])], ["Instagram", esc(p.Instagram || "")], ["Operator", op && (op.prs.length + op.props.length) > 1 ? `<a href="#/operators/${enc(op.key)}">${esc(op.name)}</a>` : ""]].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("") || "<dd class='mut'>Nothing on file</dd>"}</dl></div></div>
+ </div></div>`;
+}
 function render(){
  parseHash(); nav();
  $("dlabel").textContent = rangeLabel(); $("dmode").textContent = F.preset === "all" ? "" : (F.mode === "event" ? "· event" : "· received");
- const pages = { home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? vVenue(route.id) : vVenues(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
+ const pages = { home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? (/^PR-/i.test(route.id) ? vProspect(route.id) : vVenue(route.id)) : vVenues(), operators: () => route.id ? vOperator(route.id) : vOperators(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
  $("main").innerHTML = note + (pages[route.page] || vHome)();
  const ts = Object.values(stamp).filter(Boolean); $("fresh").textContent = ts.length ? new Date(Math.min(...ts)).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "Loading…";
 }
@@ -500,9 +621,10 @@ const resetPages = () => Object.values(TS).forEach(s => s.page = 0);
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 document.addEventListener("click", ev => {
  if(ev.target.closest("a[href^='mailto'],a[href^='tel'],a[target]")) return;
- const t = ev.target.closest("[data-href],[data-lt],[data-vt],[data-sort],[data-pg]"); if(!t || (t.dataset.href === "" && !t.dataset.sort && !t.dataset.pg)) return;
+ const t = ev.target.closest("[data-href],[data-lt],[data-vt],[data-ot],[data-sort],[data-pg]"); if(!t || (t.dataset.href === "" && !t.dataset.sort && !t.dataset.pg)) return;
  if(t.dataset.lt){ leadTab = t.dataset.lt; resetPages(); render(); return; }
  if(t.dataset.vt){ venueTab = t.dataset.vt; resetPages(); render(); return; }
+ if(t.dataset.ot){ opTab = t.dataset.ot; resetPages(); render(); return; }
  if(t.dataset.sort){ const [k, i] = t.dataset.sort.split(":"); const st = TS[k]; if(st.sort === +i) st.dir *= -1; else { st.sort = +i; st.dir = -1; } st.page = 0; render(); return; }
  if(t.dataset.pg){ const [k, d] = t.dataset.pg.split(":"); TS[k].page += +d; render(); return; }
  if(t.dataset.href === "") return;
@@ -513,7 +635,7 @@ $("sbtn").addEventListener("click", () => { $("search").classList.toggle("on"); 
 $("q").addEventListener("input", e => {
  const q = e.target.value.trim().toLowerCase(), box = $("sres"); if(!q){ box.classList.remove("on"); return; }
  const hit = o => Object.values(o).join(" ").toLowerCase().includes(q);
- const res = [...D.leads.filter(hit).map(l => [`#/leads/${enc(l.lead_id)}`, l.name || l.lead_id, "Lead"]), ...D.props.filter(hit).map(p => [`#/venues/${enc(p[P.id])}`, p[P.name], "Venue"]), ...ownersList().filter(o => hit({ a: o.name, b: o.email })).map(o => [`#/owners/${enc(o.key)}`, o.name || o.email, "Owner"])].slice(0, 10);
+ const res = [...D.leads.filter(hit).map(l => [`#/leads/${enc(l.lead_id)}`, l.name || l.lead_id, "Lead"]), ...D.props.filter(hit).map(p => [`#/venues/${enc(p[P.id])}`, p[P.name], "Venue"]), ...unclaimed().filter(p => hit({ a: p["Venue name"], b: p.Neighborhood, c: p["Events email"], d: p.Operator })).slice(0, 8).map(p => [`#/venues/${enc(p["Prospect ID"])}`, p["Venue name"], "Unclaimed venue"]), ...operators().filter(o => o.claimed && hit({ a: o.name })).map(o => [`#/operators/${enc(o.key)}`, o.name, "Operator"]), ...ownersList().filter(o => hit({ a: o.name, b: o.email })).map(o => [`#/owners/${enc(o.key)}`, o.name || o.email, "Owner"])].slice(0, 10);
  box.innerHTML = res.length ? res.map(r => `<button data-href="${r[0]}"><b>${esc(r[1])}</b><span class="mut">${r[2]}</span></button>`).join("") : `<div class="empty">No results</div>`; box.classList.add("on");
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape"){ $("sres").classList.remove("on"); openDP(false); } });
@@ -537,6 +659,9 @@ function applyCity(){
  D.matches = (RAW.matches || []).filter(m => ids.has(m["Lead ID"])); if (RAW.opps) D.opps = RAW.opps.filter(o => ids.has(o.lead_id));
  D.book = (RAW.book || []).filter(b => !b["Lead ID"] || ids.has(b["Lead ID"]));
  if (RAW.claims) D.claims = RAW.claims; if (RAW.accounts) D.accounts = CITY ? RAW.accounts.filter(a => D.props.some(p => String(p["Account ID"]) === a.account_id)) : RAW.accounts;
+ const aids = new Set((D.accounts || []).map(a => a.account_id));
+ D.statements = (RAW.statements || []).filter(x => !CITY || aids.has(x.account_id) || pids.has(x.venue_id));
+ D.charges = (RAW.charges || []).filter(x => !CITY || aids.has(x.account_id));
  render();
 }
 $("cityf") && $("cityf").addEventListener("change", e => { CITY = e.target.value; try { localStorage.setItem("bv_admin_city", CITY); } catch (err) {} applyCity(); });
