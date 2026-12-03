@@ -488,8 +488,13 @@ const prById = id => (D.prospects || []).find(p => p[PR.id] === id);
 const oppIn = o => { const l = leadById(o.lead_id); return l ? leadIn(l) : inRange(parseD(o.created_at)); };
 const OPS = () => (D.opps || []).filter(oppIn);
 const oppsFor = ids => OPS().filter(o => ids.includes(String(o.venue_id)));
-// money in = statements paid in the range (plan fees, lead fees and commission all land on statements)
+// money in = what Stripe actually received (net of refunds), matched to the operator by Stripe customer
 const paidIn = s => s.paid_at && inRange(parseD(s.paid_at));
+const custOf = (a, props) => new Set([a.stripe_customer].concat(props.map(p => p["Stripe customer"])).filter(Boolean));
+const payIn = x => inRange(parseD(x.created));
+const stripePays = cus => STRIPE && STRIPE.ok ? (STRIPE.pays || []).filter(x => cus.has(x.customer) && payIn(x)) : [];
+const net = xs => xs.reduce((t, x) => t + x.amount - x.refunded, 0);
+const paidCell = v => STRIPE ? (STRIPE.ok ? money(v) : "—") : "…";
 const contactable = p => !!(p["Events email"] || p["Other email"]);
 // an operator = the account that manages claimed venues (account managers); unclaimed venues have none
 function operators(){
@@ -497,22 +502,24 @@ function operators(){
   const props = D.props.filter(p => String(p["Account ID"]) === a.account_id), ids = props.flatMap(venueIds), os = oppsFor(ids);
   const sts = (D.statements || []).filter(s => s.account_id === a.account_id || ids.includes(s.venue_id));
   const plan = (PLAN_NAMES[a.plan] || "Pay per lead") + (a.plan_next && a.plan_next !== a.plan ? " → " + (PLAN_NAMES[a.plan_next] || a.plan_next) : "");
-  return { key: a.account_id, name: a.name || a.account_id, a, props, ids, opps: os, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, sts, paid: sts.filter(paidIn).reduce((t, s) => t + num(s.total), 0), plan };
+  const pays = stripePays(custOf(a, props));
+  return { key: a.account_id, name: a.name || a.account_id, a, props, ids, opps: os, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, sts, pays, paid: net(pays), plan };
  });
 }
 // venues an unclaimed venue shares an owner group with (same Operator name in the venue list)
 const groupOf = p => String(p.Operator || "").trim() ? (D.prospects || []).filter(x => x[PR.id] !== p[PR.id] && String(x.Operator || "").trim().toLowerCase() === String(p.Operator).trim().toLowerCase()) : [];
+const stripeNote = () => STRIPE && !STRIPE.ok ? `<div class="notice"><b>Stripe isn't loading.</b> ${esc(STRIPE.error || "")} Paid amounts show "—" until it does.</div>` : "";
 function vOperators(){
  const os = operators();
- return ph("Operators") + `<div class="card">${table("ops", { cols: [
+ return ph("Operators") + stripeNote() + `<div class="card">${table("ops", { cols: [
   { h:"Operator", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name)}</b>`, ms:"Name" },
   { h:"Plan type", s: o => o.plan, v: o => `<span class="badge g">${esc(o.plan)}</span>` },
   { h:"Claimed venues", n:1, s: o => o.props.length, v: o => o.props.length, ms:"Venues" },
   { h:"Total matches", n:1, s: o => o.matches, v: o => o.matches, ms:"Matches" },
   { h:"Leads claimed", n:1, s: o => o.claimedLeads, v: o => o.claimedLeads },
-  { h:"Total paid", n:1, s: o => o.paid, v: o => money(o.paid), ms:"Paid" }],
-  sort: 3, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} claimed · ${o.matches} matches`, r: `<b>${money(o.paid)}</b>` }),
-  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ["Total matches", os.reduce((t, o) => t + o.matches, 0)], ["Total paid", money(os.reduce((t, o) => t + o.paid, 0))]],
+  { h:"Total paid", n:1, s: o => o.paid, v: o => paidCell(o.paid), ms:"Paid" }],
+  sort: 3, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} claimed · ${o.matches} matches`, r: `<b>${paidCell(o.paid)}</b>` }),
+  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ["Total matches", os.reduce((t, o) => t + o.matches, 0)], ["Total paid (Stripe)", paidCell(os.reduce((t, o) => t + o.paid, 0))]],
   empty: "No operators yet. An operator appears once a venue's claim is verified." })}</div>`;
 }
 function vOperator(key){
@@ -520,22 +527,28 @@ function vOperator(key){
  const mem = (D.members || []).filter(m => m.account_id === o.a.account_id && m.status !== "removed");
  const contacts = mem.map(m => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m.name || m.email)}</b>${m.title ? ` · ${esc(m.title)}` : ""} <span class="badge">${esc(m.role || "")}</span><div><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` · <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ""}</div></div>`).join("");
  const vrows = o.props.map(p => ({ id: p[P.id], name: p[P.name], status: p[P.status], type: p[P.type], area: p[P.hood], ids: venueIds(p) }))
-  .map(r => { const os = oppsFor(r.ids); return { ...r, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, paid: o.sts.filter(s => r.ids.includes(s.venue_id) && paidIn(s)).reduce((t, s) => t + num(s.total), 0) }; });
+  .map(r => { const os = oppsFor(r.ids); return { ...r, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length }; });
  const ch = (D.charges || []).filter(c => c.account_id === o.a.account_id && c.status !== "void" && inRange(parseD(c.created_at)));
  const st = o.sts.filter(s => inRange(parseD(s.paid_at || s.issued_at)));
  const billed = st.reduce((t, s) => t + num(s.total), 0), out = st.filter(s => !s.paid_at).reduce((t, s) => t + num(s.total), 0);
  const vname = id => (propById(id) || {})[P.name] || (prById(id) || {})[PR.name] || id || "";
  return ph(esc(o.name), `<span class="badge g">${esc(o.plan)}</span>`, "operators")
- + `<div class="card"><div class="tot">${[["Claimed venues", o.props.length], ["Total matches", o.matches], ["Leads claimed", o.claimedLeads], ["Total paid", money(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+ + `<div class="card"><div class="tot">${[["Claimed venues", o.props.length], ["Total matches", o.matches], ["Leads claimed", o.claimedLeads], ["Total paid (Stripe)", paidCell(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
  <div class="card"><div class="ch">Venues</div>${table("opv" + key, { cols: [
   { h:"Venue", s: r => String(r.name).toLowerCase(), v: r => `<b>${esc(r.name)}</b>` },
   { h:"Status", s: r => String(r.status), v: r => `<span class="badge ${venueCls(r.status)}">${esc(r.status || "draft")}</span>` },
   { h:"Type", v: r => esc(shortType(r.type) || "—") }, { h:"Area", v: r => esc(r.area || "—") },
-  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches }, { h:"Leads claimed", n:1, s: r => r.claimedLeads, v: r => r.claimedLeads },
-  { h:"Paid", n:1, s: r => r.paid, v: r => money(r.paid) }],
-  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: `${esc(r.status || "draft")} · ${r.matches} matches`, r: `<b>${money(r.paid)}</b>` }), empty: "No claimed venues." })}</div>
+  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches }, { h:"Leads claimed", n:1, s: r => r.claimedLeads, v: r => r.claimedLeads }],
+  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: esc(r.status || "draft"), r: `<b>${r.matches}</b>` }), empty: "No claimed venues." })}</div>
  <div class="card"><div class="ch">Contact info on file</div><div class="cb">${contacts || `<span class="mut">Nothing on file.</span>`}</div></div>
- <div class="card"><div class="ch">Transactions</div>${table("opc" + key, { cols: [
+ <div class="card"><div class="ch">Payments received (Stripe)</div>${!STRIPE ? `<div class="cb mut" style="padding-top:12px">Loading from Stripe…</div>` : !STRIPE.ok ? `<div class="cb mut" style="padding-top:12px">Stripe isn't loading: ${esc(STRIPE.error || "")}</div>` : table("opp" + key, { cols: [
+  { h:"Date", s: x => x.created, v: x => fmtD(x.created) }, { h:"Description", w:1, v: x => esc(x.description || "Payment") + (x.live ? "" : ' <span class="badge a">test</span>') },
+  { h:"Amount", n:1, s: x => x.amount, v: x => money(x.amount) }, { h:"Refunded", n:1, v: x => x.refunded ? money(x.refunded) : "—" },
+  { h:"", v: x => x.receipt ? `<a href="${esc(x.receipt)}" target="_blank" rel="noopener">Receipt</a>` : "" }],
+  sort: 0, per: 10, rows: o.pays, href: x => "", m: x => ({ t: esc(x.description || "Payment"), s: fmtD(x.created), r: `<b>${money(x.amount - x.refunded)}</b>` }),
+  totals: [["Payments", o.pays.length], ["Received", money(o.pays.reduce((t, x) => t + x.amount, 0))], ["Refunded", money(o.pays.reduce((t, x) => t + x.refunded, 0))], ["Net", money(o.paid)]],
+  empty: o.a.stripe_customer ? "No Stripe payments in this date range." : "No Stripe customer on this account yet." })}</div>
+ <div class="card"><div class="ch">Billed</div>${table("opc" + key, { cols: [
   { h:"Date", s: c => String(c.created_at), v: c => fmtD(c.created_at) }, { h:"What", v: c => esc(c.kind === "plan" ? (c.note || "Plan fee") : c.kind === "lead" ? "Lead · " + vname(c.venue_id) : (c.note || c.kind)) },
   { h:"Amount", n:1, s: c => num(c.amount), v: c => c.paid_with === "credit" ? "1 credit" : money(num(c.amount)) }, { h:"Status", v: c => `<span class="badge">${esc(c.status)}</span>` }],
   sort: 0, per: 10, rows: ch, href: c => "", m: c => ({ t: esc(c.kind), s: fmtD(c.created_at), r: money(num(c.amount)) }),
@@ -668,6 +681,12 @@ function signin(msg){
   try { const r = await (await fetch(API + "?a=api_admin_login&email=" + enc($("le").value.trim()))).json(); $("lm").textContent = r.message || r.error || "Check your email."; }
   catch (err) { $("lm").textContent = "Couldn't reach the server. Try again."; } });
 }
+let STRIPE = null;   // { ok, pays:[{customer, amount, refunded, created, description, receipt}], error }
+async function loadStripe(fresh){
+ try { STRIPE = await (await fetch(API + "?a=api_admin_stripe&t=" + enc(TOKEN) + (fresh ? "&fresh=1" : ""))).json(); }
+ catch (err) { STRIPE = { ok: false, error: "Couldn't reach Stripe." }; }
+ render();
+}
 async function load(){
  if (!TOKEN) { signin(); return; }
  $("fresh").textContent = "Loading…";
@@ -678,10 +697,11 @@ async function load(){
   Object.keys(r.data).forEach(k => { RAW[k] = rows(r.data[k]); stamp[k] = Date.now(); });
   applyCity();
   note = ""; render();
+  loadStripe();
  } catch (err) { note = `<div class="notice"><b>Couldn't load data.</b> ${esc(err.message || "")}</div>`; render(); }
  clearTimeout(timer); timer = setTimeout(load, 120000);
 }
-$("refresh").addEventListener("click", () => { note = ""; load(); });
+$("refresh").addEventListener("click", () => { note = ""; load(); loadStripe(true); });
 addEventListener("hashchange", () => { if (/^#t=/.test(location.hash)) { try { localStorage.setItem("bv_admin", decodeURIComponent(location.hash.slice(3))); } catch (e) {} TOKEN = decodeURIComponent(location.hash.slice(3)); history.replaceState(null, "", location.pathname + "#/"); $("login")?.remove(); load(); } });
 render(); load();
 }
