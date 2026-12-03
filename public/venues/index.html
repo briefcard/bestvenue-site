@@ -120,6 +120,23 @@ function login(msg){
 }
 
 /* ---------- claim a venue ---------- */
+/** The claim form's spaces, starting from what the venue's own site or listings say. */
+function claimSpaces(rooms){
+  const rs = rooms.length ? rooms : [{ name: "", seated: "", standing: "" }], srcs = [...new Set(rooms.map(r => r.src).filter(Boolean))];
+  const row = r => `<div class="sprow"><input placeholder="Space name" value="${esc(r.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(r.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" placeholder="${r.max && !r.standing ? "≤" + esc(r.max) : ""}" value="${esc(r.standing)}"><button type="button" data-sprm aria-label="Remove">×</button></div>`;
+  return `<div class="lh" style="margin:16px 0 6px"><b style="font-size:14px">Your spaces</b>${srcs.map(x => `<span class="pill res">${esc(x)}</span>`).join("")}</div>
+   <div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span></span></div>
+   <div id="sps">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`;
+}
+function spaceLines(){ return [...document.querySelectorAll("#sps .sprow")].map(r => [...r.querySelectorAll("input")].map(i => i.value.replace(/\|/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + "|" + x[1] + "|" + x[2]).join("\n"); }
+/** Floor plans go straight to our private Drive folder; the backend checks the claim or the sign-in. */
+async function uploadFloorplan(file, auth){
+  if (file.size > 10 * 1024 * 1024) return { ok: false, error: "Keep floor plans under 10 MB." };
+  const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(file); }).catch(() => "");
+  if (!data) return { ok: false, error: "Couldn't read that file." };
+  try { const r = await fetch(API, { method: "POST", body: new URLSearchParams(Object.assign({ a: "api_v_floorplan", mime: file.type, name: file.name, data }, auth)) }); return await r.json(); }
+  catch (e) { return { ok: false, error: "Couldn't reach the server." }; }
+}
 async function claim(p){
   topbar(false); loading();
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
@@ -129,20 +146,23 @@ async function claim(p){
    ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
    <form id="cf">
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
-   <label class="f">Your name</label><input name="name" required><label class="f">Your role</label><input name="title" placeholder="Events manager, owner…">
+   ${claimSpaces(v.prefill.rooms || [])}
+   <label class="f">Floor plan (optional)</label><input type="file" id="cfp" accept=".pdf,image/png,image/jpeg,image/webp">
+   <label class="f">Your name</label><input name="name" required>
    <label class="f">Work email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
-   <p class="mut" style="font-size:13px;margin:6px 0 0">Using an email at ${esc(v.venue.site || "your venue's website")} or the address we have on file verifies you in a minute. Any other email is checked by our team.</p>
-   <label class="f">Phone</label><input name="phone" type="tel">
-   <label class="f">Your spaces (one per line: name, seated, standing)</label><textarea name="spaces" rows="3" placeholder="Main room, 120, 200">${esc(v.prefill.spaces)}</textarea>
-   <label class="f">Spaces you can combine (optional: space + space, seated, standing)</label><textarea name="combos" rows="2" placeholder="Main room + Courtyard, 180, 350"></textarea>
-   <label class="f">Absolute maximum guests</label><input name="absmax" type="number">
+   <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
+   <label class="f">Phone (optional)</label><input name="phone" type="tel">
    <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free. After that, I only pay for leads I claim.</span></label>
-   <button class="btn full">Continue</button></form>`);
+   <button class="btn full" id="cgo">${v.lead.event_type ? "Claim and see the request" : "Claim"}</button></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
-    e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Checking…";
+    e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
+    f.spaces = spaceLines(); if (!f.spaces) return toast("Add at least one space with its capacity.");
+    b.disabled = true; b.textContent = "Checking…";
     const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
-    let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = "Continue"; return toast("Couldn't reach the server."); }
-    if (!r.ok) { b.disabled = false; b.textContent = "Continue"; return toast(r.error); }
+    let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = label; return toast("Couldn't reach the server."); }
+    if (!r.ok) { b.disabled = false; b.textContent = label; return toast(r.error); }
+    const file = (document.getElementById("cfp").files || [])[0];
+    if (file && r.claim_id) { b.textContent = "Uploading floor plan…"; const u = await uploadFloorplan(file, { claim: r.claim_id, email: f.email }); if (!u.ok) toast(u.error || "The floor plan didn't upload. Add it later from your listing."); }
     claimNext(r, f.email, v.venue.name);
   });
 }
@@ -361,6 +381,7 @@ function vListing(){
   <div class="card"><h2 class="lh">Spaces${tag("spaces")}</h2><div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span></span></div>
    <div id="sps">${sp.map(sprow).join("")}</div>${ro ? "" : `<button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`}
    <div style="max-width:260px">${inp("absmax", "Maximum guests (fire code)", "", "number")}</div></div>
+  <div class="card"><h2>Floor plans</h2><p class="mut" style="margin:0 0 10px">${v.listing.floorplans ? v.listing.floorplans + " on file" : "None yet"}</p>${ro ? "" : `<input type="file" id="fpup" accept=".pdf,image/png,image/jpeg,image/webp">`}</div>
   <div class="card"><h2>Events</h2>${chips("event_types", "Events you host")}
    <div class="g2"><div>${sel("hire", "Private hire", O.hire.map(x => [x, x]))}</div><div>${sel("min_budget", "Minimum total event budget", O.bands.map(([k, l]) => [k, l]), "No minimum")}</div></div>
    ${ta("hours", "When you host events", "Evenings after 7pm, Sundays all day")}</div>
@@ -368,6 +389,14 @@ function vListing(){
   <div class="card"><h2>About</h2>${ta("overview", "What makes your space a good fit", "", 4)}${ta("rules", "House rules", "No amplified music after 10pm")}</div>
   ${ro ? "" : `<div class="savebar"><span class="mut">Saving confirms every detail on this page.</span><button class="btn" data-lsave>Confirm and save</button></div>`}`;
 }
+document.addEventListener("change", async e => {
+  if (e.target.id !== "fpup" || !e.target.files[0]) return;
+  e.target.disabled = true; toast("Uploading…");
+  const r = await uploadFloorplan(e.target.files[0], Object.assign({ venue: LVEN }, { am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }));
+  e.target.disabled = false; e.target.value = "";
+  if (!r.ok) return toast(r.error || "Please try again.");
+  const lv = D.venues.find(x => x.id === LVEN); if (lv && lv.listing) lv.listing.floorplans = (lv.listing.floorplans || 0) + 1; toast("Floor plan saved."); draw();
+});
 function listingFields(){
   const g = id => (document.getElementById("l_" + id) || {}).value || "";
   const f = { venue: LVEN };

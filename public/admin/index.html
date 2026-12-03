@@ -121,7 +121,7 @@ const API = "https://script.google.com/macros/s/AKfycbyMCJ4ni8539i-C-tGS1hOmix7A
 const SERVER = "Google Sheets", TOOL = "get_values";
 const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
 const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
-const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], statements:[], charges:[] }; const stamp = {};
+const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], statements:[], charges:[], facts:[] }; const stamp = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -560,28 +560,49 @@ function vOperator(key){
   sort: 0, per: 10, rows: st, href: s => "", m: s => ({ t: esc(s.period), s: s.paid_at ? "Paid" : esc(s.status || ""), r: money(num(s.total)) }),
   totals: [["Billed", money(billed)], ["Paid", money(billed - out)], ["Outstanding", money(out)]] }) : ""}</div>`;
 }
+/* venue facts: sourced numbers. Checked = the venue or our team, a government page, the venue's site with the quote found, or two sites agreeing. */
+const LAYOUT = l => { l = String(l || "").toLowerCase(); return /stand|recep|cocktail/.test(l) ? "standing" : /theat/.test(l) ? "theater" : /seat|banquet|dinner|workshop|class/.test(l) ? "seated" : /max|capacity|any|total/.test(l) ? "max" : ""; };
+const dom = u => String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[\/?#]/)[0].toLowerCase();
+const factsOf = ids => (D.facts || []).filter(f => ids.includes(String(f.venue_id || "").toUpperCase()) && !/rejected|superseded|removed/i.test(f.status || ""));
+function factOk(f, all){ const t = f.source_type || "";
+  if (/^(venue_confirmed|team_verified|government)$/.test(t)) return true; if (t === "venue_website") return /^yes/i.test(f.quote_checked || "");
+  if (/^(directory|marketplace)$/.test(t)) return all.some(g => g !== f && g.field === "capacity" && LAYOUT(g.layout) === LAYOUT(f.layout) && dom(g.source_url) && dom(g.source_url) !== dom(f.source_url) && Math.abs(num(g.value) - num(f.value)) <= Math.max(2, num(f.value) * .05));
+  return false; }
+/** Largest sourced number per layout; falls back to the old scraped columns, marked unchecked. */
+function capOf(p){ const all = factsOf([String(p[PR.id]).toUpperCase()]), cap = all.filter(f => f.field === "capacity" && num(f.value) > 0 && !/package|price|reservation|building|menu/i.test(f.covers || ""));
+  const top = L => cap.filter(f => LAYOUT(f.layout) === L || (L === "standing" && LAYOUT(f.layout) === "max")).sort((a, b) => num(b.value) - num(a.value))[0];
+  if (cap.length) { const st = top("standing"), se = top("seated") || top("theater"); return { st: st ? num(st.value) : 0, se: se ? num(se.value) : 0, ok: [st, se].filter(Boolean).every(f => factOk(f, all)), sourced: true }; }
+  return { st: num(p[PR.st]), se: num(p[PR.se]), ok: false, sourced: false }; }
+const capCell = (c, k) => !c[k] ? "—" : c.sourced ? (c.ok ? esc(c[k]) : `${esc(c[k])} <span class="badge a">1 source</span>`) : `<span class="mut" title="Old scrape, not checked">${esc(c[k])}?</span>`;
+const SRC = { venue_confirmed: "Venue", team_verified: "Our team", venue_website: "Venue site", government: "Government", directory: "Directory", marketplace: "Marketplace", google: "Google", reviews: "Reviews", scrape_unverified: "Old scrape", estimate: "Estimate" };
 function vUnclaimed(){
- const ps = unclaimed().map(p => ({ p, matches: oppsFor([p[PR.id]]).length }));
+ const ps = unclaimed().map(p => ({ p, matches: oppsFor([p[PR.id]]).length, cap: capOf(p) }));
  const f = ["Claimed", "Live", "Draft", "Onboarding", "Paused", "Unclaimed"];
  return ph("Venues") + `<div class="card">${tabs(f, "Unclaimed", "vt")}${table("unclaimed", { cols: [
   { h:"Venue", s: r => String(r.p[PR.name]).toLowerCase(), v: r => `<b>${esc(r.p[PR.name])}</b>`, ms:"Name" },
   { h:"Type", s: r => String(r.p[PR.type]), v: r => esc(shortType(r.p[PR.type]) || "—") },
   { h:"Area", s: r => String(r.p[PR.hood]), v: r => esc(r.p[PR.hood] || "—") },
-  { h:"Standing", n:1, s: r => num(r.p[PR.st]), v: r => esc(r.p[PR.st] || "—") },
-  { h:"Seated", n:1, s: r => num(r.p[PR.se]), v: r => esc(r.p[PR.se] || "—") },
+  { h:"Standing", n:1, s: r => r.cap.st, v: r => capCell(r.cap, "st") },
+  { h:"Seated", n:1, s: r => r.cap.se, v: r => capCell(r.cap, "se") },
   { h:"Feel", v: r => esc(r.p.Feel || "—") },
   { h:"Same group", s: r => groupOf(r.p).length, v: r => { const g = groupOf(r.p); return g.length ? `${esc(r.p.Operator)} <span class="mut">+${g.length}</span>` : "—"; } },
   { h:"Email", s: r => contactable(r.p) ? 1 : 0, v: r => contactable(r.p) ? `<span class="badge g">On file</span>` : `<span class="badge">None</span>` },
   { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" }],
   sort: 8, rows: ps, href: r => `#/venues/${enc(r.p[PR.id])}`, m: r => ({ t: esc(r.p[PR.name]), s: `${esc(shortType(r.p[PR.type]) || "")} · ${esc(r.p[PR.hood] || "")}`, r: `<b>${r.matches}</b>` }),
-  totals: [["Unclaimed venues", ps.length], ["Email on file", ps.filter(r => contactable(r.p)).length], ["Capacity known", ps.filter(r => num(r.p[PR.st]) || num(r.p[PR.se])).length], ["Matches", ps.reduce((t, r) => t + r.matches, 0)]],
+  totals: [["Unclaimed venues", ps.length], ["Email on file", ps.filter(r => contactable(r.p)).length], ["Capacity sourced", ps.filter(r => r.cap.sourced).length], ["Checked", ps.filter(r => r.cap.sourced && r.cap.ok).length], ["Matches", ps.reduce((t, r) => t + r.matches, 0)]],
   empty: "No unclaimed venues." })}</div>`;
+}
+function factsCard(ids){
+ const all = factsOf(ids), caps = all.filter(f => f.field === "capacity"), fps = all.filter(f => f.field === "floor_plan");
+ const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+ return `<div class="card"><div class="ch">Capacity by source</div>${caps.length ? `<div style="overflow-x:auto"><table class="dt" style="display:table;width:100%"><thead><tr><th>Space</th><th>Layout</th><th class="n">Guests</th><th>Covers</th><th>Source</th><th>Checked</th></tr></thead><tbody>${caps.map(f => `<tr title="${esc(f.quote || "")}"><td>${esc(f.room || "—")}</td><td>${esc(f.layout || "")}</td><td class="n"><b>${esc(f.value)}</b></td><td>${esc(f.covers || "")}</td><td>${link(f.source_url, SRC[f.source_type] || f.source_type || "")}</td><td>${factOk(f, all) ? `<span class="badge g">Yes</span>` : `<span class="badge">No</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="cb mut">No sourced numbers yet.</div>`}
+ ${fps.length ? `<div class="cb">Floor plans: ${fps.map((f, i) => link(f.value, "Plan " + (i + 1))).join(" · ")}</div>` : ""}</div>`;
 }
 function vProspect(id){
  const p = prById(id); if(!p) return ph("Venue not found", "", "venues") + `<div class="card empty">No venue ${esc(id)}.</div>`;
  const os = oppsFor([id]), sib = groupOf(p);
  const link = (u, t) => u ? `<a href="${esc(/^http/.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(t || u)}</a>` : "";
- const facts = [["Type", shortType(p[PR.type])], ["Area", p[PR.hood]], ["Standing", p[PR.st]], ["Seated", p[PR.se]], ["Sq ft", p["Sq ft [pulled]"]], ["Spaces", p["Spaces [pulled]"]], ["Food & drink", p["Food & drink [pulled]"]], ["Hosts private events", p["Hosts private events?"]], ["Feel", p.Feel], ["Google", [p["Google rating"] ? p["Google rating"] + "★" : "", p["Google reviews"] ? "(" + p["Google reviews"] + ")" : ""].join(" ").trim()], ["Google facts", p["Google facts"]], ["Status", p.Status]].filter(([, x]) => x);
+ const facts = [["Type", shortType(p[PR.type])], ["Area", p[PR.hood]], ["Standing (old scrape)", p[PR.st]], ["Seated (old scrape)", p[PR.se]], ["Sq ft", p["Sq ft [pulled]"]], ["Spaces", p["Spaces [pulled]"]], ["Food & drink", p["Food & drink [pulled]"]], ["Hosts private events", p["Hosts private events?"]], ["Feel", p.Feel], ["Google", [p["Google rating"] ? p["Google rating"] + "★" : "", p["Google reviews"] ? "(" + p["Google reviews"] + ")" : ""].join(" ").trim()], ["Google facts", p["Google facts"]], ["Status", p.Status]].filter(([, x]) => x);
  return ph(esc(p[PR.name]), `<span class="badge">Unclaimed</span>`, "venues")
  + `<div class="card"><div class="ch">Matches sent to this venue</div>${table("pm" + id, { cols: [
    { h:"Sent", s: o => String(o.created_at), v: o => fmtD(o.created_at) },
@@ -594,6 +615,7 @@ function vProspect(id){
  <div class="two"><div>
  <div class="card"><div class="ch">What we have on file</div><div class="cb"><div class="facts">${facts.map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("")}</div>
  ${p["Why it fits"] ? `<p class="mut" style="margin:12px 0 0">${esc(p["Why it fits"])}</p>` : ""}${p["Feel evidence"] ? `<p class="mut" style="margin:8px 0 0;white-space:pre-line">${esc(p["Feel evidence"])}</p>` : ""}${p.Evidence ? `<p class="mut" style="margin:8px 0 0">Evidence: ${esc(p.Evidence)}${p["Evidence source"] ? " · " + link(p["Evidence source"], "source") : ""}</p>` : ""}</div></div>
+ ${factsCard([String(p[PR.id]).toUpperCase()])}
  </div><div>
  <div class="card"><div class="ch">Contact info on file</div><div class="cb"><dl>${[["Events email", p["Events email"] ? `<a href="mailto:${esc(p["Events email"])}">${esc(p["Events email"])}</a>` : ""], ["Other email", p["Other email"] ? `<a href="mailto:${esc(p["Other email"])}">${esc(p["Other email"])}</a>` : ""], ["Phone", p.Phone ? `<a href="tel:${esc(p.Phone)}">${esc(p.Phone)}</a>` : ""], ["Website", link(p.Website)], ["Events page", link(p["Events page"])], ["Instagram", esc(p.Instagram || "")], ["Same group", sib.length ? esc(p.Operator) + ": " + sib.map(x => `<a href="#/venues/${enc(x[PR.id])}">${esc(x[PR.name])}</a>`).join(", ") : ""]].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("") || "<dd class='mut'>Nothing on file</dd>"}</dl></div></div>
  </div></div>`;
