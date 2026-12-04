@@ -286,7 +286,14 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .ev .why{font-size:15px;line-height:1.55;margin:0}
 .ev .pass{background:none;border:0;padding:0;margin-top:6px;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 /* follow-up */
-.ev .again{margin-top:42px}
+.ev .again{margin-top:42px}.ev .again h2{margin:0 0 14px}
+.ev .edit{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;max-width:760px}
+.ev .eg{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.ev .eg .w{grid-column:1/-1}
+.ev .eg label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.ev .eg input,.ev .eg select,.ev .eg textarea{font:inherit;font-size:16px;font-weight:500;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;margin:0;min-height:0;box-sizing:border-box;width:100%}
+.ev .eg input:focus,.ev .eg select:focus,.ev .eg textarea:focus{outline:none;border-color:var(--ink)}
+.ev .eb{display:flex;gap:12px;align-items:center;margin-top:18px}.ev .eb .lk{cursor:pointer;font:inherit}
+@media(max-width:720px){.ev .eg{grid-template-columns:1fr}}
 .ev textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;margin:10px 0 12px;box-sizing:border-box}
 /* lookup */
 .ev .look{max-width:460px;margin:7vh auto 0}
@@ -332,7 +339,7 @@ const IC = {
  down: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>'
 };
 const STEPS = [["received", "Received"], ["matched", "Matched"], ["contacted", "Venues contacted"], ["interested", "Venues interested"], ["booked", "Booked"]];
-let D = null, open = null, busy = false, showAll = false, LB = { list: [], i: 0 };
+let D = null, open = null, busy = false, showAll = false, editing = false, saved = "", LB = { list: [], i: 0 };
 
 async function call(a, extra) {
   const q = new URLSearchParams(Object.assign({ a }, a === "api_track" ? {} : { k: K }, extra || {}));
@@ -353,6 +360,16 @@ function lookup(msg, id, last) {
   document.getElementById(id ? "lln" : "lid").focus();
 }
 app.addEventListener("submit", async e => {
+  if (e.target.getAttribute("id") === "edf") { e.preventDefault(); if (busy) return;
+    const f = new FormData(e.target), x = {}; for (const [k, v] of f.entries()) x[k] = String(v);
+    const err = document.getElementById("ederr"), b = e.target.querySelector(".btn");
+    if (x.guests && !(+x.guests > 0)) { err.textContent = "Enter how many guests."; return; }
+    busy = true; b.textContent = "Saving…";
+    try { const r = await call("api_update", x); busy = false;
+      if (r.ok) { D = r; editing = false; saved = r.msg || "Saved."; render(); document.getElementById("more")?.scrollIntoView({ block: "center" }); }
+      else { b.textContent = "Save changes"; err.textContent = r.error || "Please try again."; }
+    } catch (z) { busy = false; b.textContent = "Save changes"; err.textContent = "Please try again."; }
+    return; }
   if (e.target.getAttribute("id") !== "lf") return; e.preventDefault(); if (busy) return;
   const id = document.getElementById("lid").value.trim(), last = document.getElementById("lln").value.trim(), err = document.getElementById("lerr"), b = e.target.querySelector(".btn");
   if (!API) { err.textContent = "Preview mode: the backend isn't connected in this build."; return; }
@@ -419,6 +436,21 @@ function detail(v, k) {
   const pass = /Open|Active|Quote Sent/.test(v.stage || "") ? `<button class="pass" data-pass="${esc(v.id)}">Not for us</button>` : "";
   return `<div class="dg"><div>${gal}${plans ? `<div style="margin-top:12px">${plans}</div>` : ""}</div><div>${ct}${why}${pass}</div></div>`;
 }
+const FLEX = ["Exact date", "Flexible within a week", "Flexible within the month", "Just exploring"];
+const SEAT = ["Everyone seated for a meal", "Mostly standing, with some seating", "A mix: seated dinner plus a standing area", "Theater-style for presentations", "Walk-around gallery or pop-up", "Not sure, recommend one"];
+const BUD = [["lt5", "$5k or less"], ["5-20", "$5k – $20k"], ["20-100", "$20k – $100k"], ["100-500", "$100k – $500k"], ["500+", "$500k+"]];
+const opt = (list, cur) => `<option value="">Choose</option>` + list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`; }).join("");
+function editor(L) {
+  return `<form class="edit" id="edf"><div class="eg">
+    <label>Date<input type="date" name="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(L.date || "") ? L.date : "")}"></label>
+    <label>Flexibility<select name="flex">${opt(FLEX, L.flex)}</select></label>
+    <label>Guests<input type="number" name="guests" min="1" inputmode="numeric" value="${esc(L.guests || "")}"></label>
+    <label>Budget<select name="budget_band">${opt(BUD, L.budget_band)}</select></label>
+    <label class="w">Setup<select name="seating">${opt(SEAT, L.seating)}</select></label>
+    <label class="w">Concept<textarea name="vision" rows="4">${esc(L.vision || "")}</textarea></label>
+    <label class="w">Anything else?<textarea name="note" rows="3" placeholder="A second space, dietary needs, a new deadline…"></textarea></label></div>
+    <div class="eb"><button class="btn" type="submit">Save changes</button><button type="button" class="lk" id="edx">Cancel</button><span class="mut" id="ederr"></span></div></form>`;
+}
 function venues(D) {
   const n = D.venues.length;
   const head = `<div class="sec"><h2>Interested venues${n ? `<span class="count">${n}</span>` : ""}</h2></div>`;
@@ -434,8 +466,7 @@ function render() {
     ${progress(D.stage || "received")}
     <div class="grid">${details(L)}${summary(D)}</div>
     ${venues(D)}
-    <section class="again" id="more"><h2>Want something different?</h2><textarea id="moretxt" placeholder="An outdoor space, its own kitchen, another neighborhood…"></textarea>
-    <button class="btn" id="moreb">Search again</button> <span id="moremsg" class="mut"></span></section>`;
+    <section class="again" id="more"><h2>Anything changed?</h2>${editing ? editor(L) : `<button class="btn" id="edb">Add or clarify details</button>`} <span id="moremsg" class="mut">${esc(saved)}</span></section>`;
 }
 
 /* ---------- lightbox ---------- */
@@ -464,10 +495,8 @@ app.addEventListener("click", async e => {
   const ps = e.target.closest("[data-pass]");
   if (ps && !busy) { if (ps.dataset.sure !== "1") { ps.dataset.sure = "1"; ps.textContent = "Tap again to let them know"; return; }
     busy = true; const x = await call("api_stop", { id: ps.dataset.pass }); busy = false; if (x.ok) { D = x; render(); } return; }
-  if (e.target.id === "moreb" && !busy) { const t = e.target, v = document.getElementById("moretxt").value.trim(), m = document.getElementById("moremsg");
-    if (v.length < 5) { m.textContent = "Tell us a bit more first."; return; }
-    busy = true; t.textContent = "Searching…"; const x = await call("api_more", { answer: v }); busy = false;
-    if (x.ok) { D = x; render(); document.getElementById("moremsg").textContent = "Got it. We'll email you new matches."; } else { t.textContent = "Search again"; m.textContent = x.error || "Please try again."; } }
+  if (e.target.id === "edb") { editing = true; saved = ""; render(); document.getElementById("edf")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (e.target.id === "edx") { editing = false; render(); return; }
 });
 
 (async () => {
