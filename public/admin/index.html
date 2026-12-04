@@ -651,6 +651,7 @@ function vEdit(id){
   <div class="card"><div class="cb"><button class="ebtn">Save</button></div></div></div></div></form>
   <div class="card"><div class="ch">Facts</div><div class="cb"><table class="et">${facts || "<tr><td class='mut'>None</td></tr>"}</table>
   <form id="factadd" data-ref="${esc(id)}" class="eg" style="margin-top:12px">${field("Field", inp("field", "", { ph: "capacity" }))}${field("Room", inp("room", ""))}${field("Layout", inp("layout", "", { ph: "seated / standing / max" }))}${field("Value", inp("value", ""))}${field("Source URL", inp("source_url", ""))}${field("Source type", inp("source_type", "", { ph: "venue_site / venue_confirmed / third_party" }))}<div><button class="ebtn">Add fact</button></div></form></div></div>
+  <div class="card"><div class="ch">Floor plans <span class="mut">By space, as the venue uploaded them</span></div><div class="cb"><table class="et">${(e.files || []).filter(f => f.kind === "floor_plan").map(f => `<tr><td><b>${esc(f.room || "No space given")}</b></td><td>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || "Open")}</a>` : esc(f.name || "")}</td><td class="mut">${fmtD(f.at)}</td><td class="mut">${esc(f.uploaded_by || "")}</td></tr>`).join("") || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>
   <div class="card"><div class="ch">Changes</div><div class="cb"><table class="et">${changes || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>`;
 }
 function matchEditCard(l){
