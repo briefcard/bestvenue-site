@@ -46,6 +46,7 @@ textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--
 textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pre-l{margin:34px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chip{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .chip:hover,.chip[aria-pressed=true]{border-color:var(--accent);background:var(--sel)}
 .go{display:inline-flex;align-items:center;gap:10px;margin-top:26px;min-height:48px;padding:12px 24px;border:0;border-radius:10px;background:var(--lime);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
@@ -264,6 +265,15 @@ function runFlow(){
   T(n ? 1200 : 300, next);
  }
 }
+const PRESETS = [
+ {label:"Seated dinner · 120", a:{event_type:"Corporate event",guests:120,seating:"Everyone seated for a meal",style:["Industrial / warehouse"],must:["In-house catering","Full bar"]}},
+ {label:"Conference · 200", a:{event_type:"Conference, meeting or offsite",guests:200,seating:"Theater-style for presentations",style:["Blank canvas"],must:["Sound and AV","Stage or screen"]}},
+ {label:"Cocktail party · 80", a:{event_type:"Company or holiday party",guests:80,seating:"Mostly standing, with some seating",style:["Rooftop / views"],must:["Full bar"]}},
+ {label:"Product launch · 150", a:{event_type:"Product launch or brand activation",guests:150,seating:"Mostly standing, with some seating",style:["Gallery / creative"],must:["Sound and AV","Full bar"]}},
+ {label:"Wellness offsite · 40", a:{event_type:"Conference, meeting or offsite",guests:40,seating:"Not sure, recommend one",style:["Garden / outdoor","Waterfront"],must:["Outdoor area"]}},
+ {label:"Welcome dinner · 60", a:{event_type:"Private celebration",guests:60,seating:"Everyone seated for a meal",style:["Garden / outdoor"],must:["In-house catering"]}}
+];
+function preset(k){ const p=PRESETS[k]; if(!p) return; Object.assign(A, JSON.parse(JSON.stringify(p.a))); i = idx("event_type"); render(); }
 function demo(){
  Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
  i = STEPS.findIndex(x=>x.type==="matching"); render();
@@ -316,12 +326,12 @@ function render(){
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching") h+=`<div class="num">${qNum()} of ${total}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
- if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button>${SUBMIT_URL?"":`<p class="hint" style="margin-top:22px"><button class="chip" data-demo>Preview: watch the matching animation</button></p>`}`;
+ if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>`;
  if(s.type==="single"||s.type==="multi"){
   const cur = A[s.id]||(s.type==="multi"?[]:"");
   h+=`<div class="opts ${s.opts.length>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+`</div>`;
   if(s.other && (A[s.id]||[]).includes("Other")) h+=`<input id="oth" type="text" style="margin-top:16px" placeholder="Tell us what else you need" value="${esc(A[s.id+"_other"]||"")}">`;
-  if(s.type==="multi") h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+  if(s.type==="multi" || (s.type==="single" && cur)) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  }
  if(s.type==="number"){
   h+=`<input id="f" type="number" inputmode="numeric" min="1" placeholder="Type a number" value="${esc(A.guests||"")}"><div class="chips">`+s.presets.map(p=>`<button class="chip" data-chip="${p}" aria-pressed="${+A.guests===p}">${p===1000?"1,000+":p}</button>`).join("")+`</div><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
@@ -450,6 +460,7 @@ app.addEventListener("click",e=>{
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
  else if(t.dataset.skip!==undefined){ A.date=""; i++; render(); }
  else if(t.dataset.next!==undefined) next();
+ else if(t.dataset.preset!==undefined) preset(+t.dataset.preset);
  else if(t.dataset.demo!==undefined) demo();
 });
 document.getElementById("up").addEventListener("click",prev);
