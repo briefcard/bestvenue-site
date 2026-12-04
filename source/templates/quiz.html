@@ -285,7 +285,7 @@ if(location.hash==="#demo") setTimeout(demo,0);
 let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; clearTimeout(rz); rz=setTimeout(render,300); });
 
 const STEPS = [
- {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, and the ones that want your event contact you within 48 hours. About 2 minutes, and free."},
+ {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, and the ones that want your event contact you within 3 business days. About 2 minutes, and free."},
  {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Wedding","Something else"]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Not sure, recommend one"]},
@@ -394,7 +394,7 @@ function render(){
   const eid = RESULT && RESULT.lead_id ? `<p class="eid">Event ID <b>${esc(RESULT.lead_id)}</b></p>` : "";
   const trk = RESULT && RESULT.k ? `<a class="go trk" href="/m/?k=${encodeURIComponent(RESULT.k)}">Track my event</a>` : "";
   const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
-  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 48 hours.</p>${trk}
+  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 3 business days.</p>${trk}
    <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
    <div class="rstats">${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
   else if(RESULT) h+=`<h1>Thank you${fn}.</h1>${eid}<p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>${trk}`;

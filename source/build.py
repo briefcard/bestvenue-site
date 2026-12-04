@@ -22,7 +22,7 @@ BANDS = [
 
 FAQ_COMMON = [
     ("Is BestVenue.ai free for planners?", "Yes. Planners never pay us. BestVenue.ai is funded by the venues in our network."),
-    ("How does the matching work?", "You answer a short set of questions about your event: type, guests, dates, budget range, style and must-haves. We compare that against the spaces in our network and send you a shortlist of the venues that fit best, each with a floor plan laid out for your event and catering options where available. Your top matches get 48 hours to contact you directly if they want your event."),
+    ("How does the matching work?", "You answer a short set of questions about your event: type, guests, dates, budget range, style and must-haves. We compare that against the spaces in our network and send you a shortlist of the venues that fit best, each with a floor plan laid out for your event and catering options where available. Venues that want your event contact you directly within 3 business days."),
     ("Why not just ask ChatGPT or Claude?", "AI chat assistants are great for ideas, but they recommend the venues that are easiest to find online: the ones with big websites and lots of listings. BestVenue.ai researches spaces venue by venue, including galleries, cafés, studios, courtyards and rooftops that host events but don't advertise it. You get the popular venues and the niche, unexpected ones, matched to your guest count, layout and feel, with floor plans, and the venues that want your event contact you directly."),
     ("Do venues see my budget?", "Venues see your budget range, never an exact figure, so quotes are based on your event rather than on a number you shared."),
     ("Will I talk to the venues directly?", "Yes. Venues that want your event contact you directly, with your details already in hand. No inquiry forms."),
@@ -422,7 +422,7 @@ SAMPLE_IMG = "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(HERE
 GETS = [("Match", "Venues that actually fit", "Matched to your guest count, budget range, dates and the feel you're after. No endless scrolling."),
         ("Layout", "Floor plans laid out for your event", "See your event in each space: seated dinner, cocktail or presentation, set for your number of guests."),
         ("Catering", "Catering options, when available", "In-house menus or the venue's preferred caterers, included with your matches. Where a venue has its own catering rules, we tell you up front."),
-        ("Intro", "Venues come to you", "Your top matches get 48 hours to contact you directly. No inquiry forms.")]
+        ("Intro", "Venues come to you", "Interested venues contact you directly within 3 business days. No inquiry forms.")]
 def gets_html(sample_note=True):
     cards = "".join(f'<div class="get{" on" if i == 0 else ""}" data-i="{i}">{icon(k)}<div><h3>{e(t)}</h3><p>{e(d)}</p><div class="pr"><i></i></div></div></div>' for i, (k, t, d) in enumerate(GETS))
     vk = lambda k, n, a, c="": f'<div class="vk {c}">{art(k)}<p><b>{e(n)}</b><br>{e(a)}</p></div>'
@@ -431,7 +431,7 @@ def gets_html(sample_note=True):
 <div class="on" data-sc="0"><div class="vrow">{vk("rooftop","Rooftop","Too small","a")}{vk("warehouse","Warehouse","Fits 160","b")}{vk("garden","Courtyard","No indoor backup","a")}</div><span class="tag">✓ 92% match · fits 160 with a seated dinner</span></div>
 <div data-sc="1"><img src="{SAMPLE_IMG}" alt="Sample floor plan: a converted warehouse laid out for a 128-guest seated dinner with stage, dance floor, catering station, lounge and bar" loading="lazy" width="1100" height="712"><span class="tag">✓ Laid out for 128 guests, seated dinner</span></div>
 <div data-sc="2"><div class="card2"><b>Catering at this venue</b><div class="ln">In-house menu, plated or family style</div><div class="ln">3 preferred caterers on file</div><div class="ln">Outside catering allowed with a kitchen fee</div><div class="ln">Full bar run by the venue</div></div></div>
-<div data-sc="3"><div class="card2"><b>The venue's events manager contacts you</b><div class="ln">Your date, guest count and layout already in hand</div><div class="ln">Within 48 hours</div><div class="ln">No inquiry forms</div></div><span class="tag">✓ Interested</span></div>
+<div data-sc="3"><div class="card2"><b>The venue's events manager contacts you</b><div class="ln">Your date, guest count and layout already in hand</div><div class="ln">Within 3 business days</div><div class="ln">No inquiry forms</div></div><span class="tag">✓ Interested</span></div>
 </div></div>"""
 
 WHY_AI_HTML = """<div class="vs">
@@ -466,7 +466,7 @@ def why_ai(start_href, city=""):
 STEPS_HTML = """<div class="steps">
 <div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>
 <div class="step"><i>2</i><h3>Get your matches</h3><p>A shortlist of venues with floor plans laid out for your guests, plus catering options where the venue offers them.</p></div>
-<div class="step"><i>3</i><h3>Venues come to you</h3><p>Your top matches get 48 hours to contact you directly.</p></div></div>"""
+<div class="step"><i>3</i><h3>Venues come to you</h3><p>Interested venues contact you directly within 3 business days.</p></div></div>"""
 
 
 import subprocess
@@ -518,7 +518,7 @@ def build():
     home_faq = FAQ_COMMON[:4]
     body = f"""<main>
 <section class="hero dark"><div class="wrap"><div><h1>Find the right venue for your <em>next event</em>.</h1>
-<p class="lede">Tell us what you're planning. We match you with venues that fit, lay out your event in each one, and the ones that want your event contact you within 48 hours. Free for planners.</p>
+<p class="lede">Tell us what you're planning. We match you with venues that fit, lay out your event in each one, and the ones that want your event contact you within 3 business days. Free for planners.</p>
 {search_form("", city_opts)}
 <div class="popular">Popular: {''.join(f'<a href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{e(n)}</a>' for n, _ in CATS[:3])}</div></div>
 {heart_hero('')}</div></section>
@@ -608,7 +608,7 @@ def build():
 <h2 style="margin-top:42px">Location</h2>
 <div class="loc"><b>{e(v['neighborhood'])}</b><p class="sub" style="margin:6px 0 0">{e(hood['text'] if hood else '')} The exact address is shared when the venue contacts you.</p><div class="areas">{areas}</div></div>
 </div>
-<aside class="book"><h3 style="font-size:20px">Interested in this space?</h3><p class="sub" style="margin:6px 0 16px">Tell us about your event. Venues that fit get 48 hours to contact you.</p>
+<aside class="book"><h3 style="font-size:20px">Interested in this space?</h3><p class="sub" style="margin:6px 0 16px">Tell us about your event. Venues that fit contact you within 3 business days.</p>
 <a class="btn" href="{vstart}" data-venue="{e(v['name'])}">Check fit for my event</a><p class="note" style="font-size:13px;color:var(--muted);margin-top:10px">Free for planners.</p></aside>
 </div></div>
 <section class="band"></section></main>
