@@ -52,6 +52,8 @@ textarea:focus{border-color:var(--accent)}
 .go{display:inline-flex;align-items:center;gap:10px;margin-top:26px;min-height:48px;padding:12px 24px;border:0;border-radius:10px;background:var(--lime);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .go:focus-visible,.opt:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .go small{font-weight:500;opacity:.85;font-size:13px}
+.eid{margin:-4px 0 14px;font-size:15px;color:var(--muted)}.eid b{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lime);letter-spacing:.03em}
+.trk{margin-top:18px;text-decoration:none}
 .card{margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--soft);border-left:4px solid var(--accent)}
 .card h3{margin:0 0 8px;font-size:17px}.card p{margin:4px 0;font-size:15px}
 .rdown{border-left:0;background:#fff;border:1px solid #e5e7eb;animation:rin .5s ease both}.rdown h3{font-size:19px;margin-bottom:12px}
@@ -389,12 +391,14 @@ function render(){
  if(s.type==="done"){
   const b = band(), t = tier();
   const R = RESULT && RESULT.matches, fn = A.name?", "+esc(A.name.split(" ")[0]):"";
+  const eid = RESULT && RESULT.lead_id ? `<p class="eid">Event ID <b>${esc(RESULT.lead_id)}</b></p>` : "";
+  const trk = RESULT && RESULT.k ? `<a class="go trk" href="/m/?k=${encodeURIComponent(RESULT.k)}">Track my event</a>` : "";
   const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
-  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 48 hours.</p>
+  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 48 hours.</p>${trk}
    <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
    <div class="rstats">${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
-  else if(RESULT) h+=`<h1>Thank you${fn}.</h1><p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>`;
-  else h+=`<h1>Thank you${fn}.</h1><p class="hint">We'll email your matches shortly.</p>`;
+  else if(RESULT) h+=`<h1>Thank you${fn}.</h1>${eid}<p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>${trk}`;
+  else h+=`<h1>Thank you${fn}.</h1>${eid}<p class="hint">We'll email your matches shortly.</p>${trk}`;
   h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
