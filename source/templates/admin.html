@@ -57,7 +57,7 @@ tr.row{cursor:pointer}tr.row:hover td{background:#f7f8fa}
 .pg{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 14px;color:var(--muted);font-size:13px}
 .pg button{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:30px}.pg button:disabled{opacity:.35;cursor:default}
 .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;background:var(--nS);color:#3d4450;white-space:nowrap}
-.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
+.ebtn.sec{background:#fff;color:#3730a3;border:1px solid #e3e7f1}.ban.warn{background:#fff7e6;color:#8a5a00;border-radius:10px;padding:8px 12px}.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
 .tier{font-weight:700;font-size:11px;border-radius:6px;padding:2px 6px;background:var(--nS);color:#3d4450}.tier.t1{background:var(--bS);color:var(--bT)}.tier.t2{background:var(--gS);color:var(--gT)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .notice{background:#fff7e6;border:1px solid #f4d8a6;border-radius:12px;padding:12px 16px;margin-bottom:16px}
@@ -624,6 +624,22 @@ function vProspect(id){
 }
 /* ---------- editing (replaces editing the sheet): venues, matches, research import, email templates, settings, jobs ---------- */
 const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "" };
+/** Rooms: preview, save, approve, reject, read again. */
+document.addEventListener("click", async e => {
+ const t = e.target.closest("[data-roomprev],[data-roomsave],[data-roomok],[data-roomno],[data-roomreread]"); if (!t) return; e.preventDefault();
+ const ref = (document.getElementById("vedit") || {}).dataset ? document.getElementById("vedit").dataset.ref : "";
+ const done = r => { if (!r.ok) return alert(r.error || "Something went wrong."); if (r.msg) alert(r.msg); if (ref) { delete ED.venue[ref]; render(); } };
+ try {
+  if (t.dataset.roomprev) { const w = window.open("", "_blank"); const r = await fetch(API + "/room-preview?id=" + enc(t.dataset.roomprev) + "&t=" + enc(TOKEN)); if (!r.ok) { if (w) w.close(); return alert(await r.text()); } const u = URL.createObjectURL(await r.blob()); if (w) w.location.href = u; return; }
+  if (t.dataset.roomsave || t.dataset.roomok) {
+   const id = t.dataset.roomsave || t.dataset.roomok, ta = document.querySelector(`[data-roomjson="${id}"]`); let room = null;
+   if (ta && (t.dataset.roomsave || ta.value.trim() !== ta.defaultValue.trim())) { try { room = JSON.parse(ta.value); } catch (err) { return alert("That isn't valid JSON: " + err.message); } }
+   return done(await api(t.dataset.roomsave ? "api_admin_room_save" : "api_admin_room_approve", { id }, room ? { room } : undefined));
+  }
+  if (t.dataset.roomno) return done(await api("api_admin_room_reject", { id: t.dataset.roomno }));
+  if (t.dataset.roomreread) return done(await api("api_admin_room_reread", { file: t.dataset.roomreread }));
+ } catch (err) { if (err.message !== "signed out") alert("Couldn't reach the server."); }
+});
 /** Floor plans have no public address: fetch through the API with the admin token, open as a private blob. */
 document.addEventListener("click", async e => {
  const a = e.target.closest("[data-file]"); if (!a) return; e.preventDefault();
@@ -659,6 +675,15 @@ function vEdit(id){
   <div class="card"><div class="cb"><button class="ebtn">Save</button></div></div></div></div></form>
   <div class="card"><div class="ch">Facts</div><div class="cb"><table class="et">${facts || "<tr><td class='mut'>None</td></tr>"}</table>
   <form id="factadd" data-ref="${esc(id)}" class="eg" style="margin-top:12px">${field("Field", inp("field", "", { ph: "capacity" }))}${field("Room", inp("room", ""))}${field("Layout", inp("layout", "", { ph: "seated / standing / max" }))}${field("Value", inp("value", ""))}${field("Source URL", inp("source_url", ""))}${field("Source type", inp("source_type", "", { ph: "venue_site / venue_confirmed / third_party" }))}<div><button class="ebtn">Add fact</button></div></form></div></div>
+  <div class="card"><div class="ch">Rooms <span class="mut">Traced from the floor plans. Approved rooms are used to draw planners' layouts.</span></div><div class="cb">${(e.rooms || []).map(r => `<div class="room" style="border:1px solid #e3e7f1;border-radius:12px;padding:12px;margin:0 0 12px">
+   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(r.space || r.room.name)}</b><span class="badge ${r.status === "approved" ? "g" : r.status === "rejected" ? "r" : "a"}">${esc(r.status.replace("_", " "))}</span></div>
+   <div class="mut" style="font-size:13px;margin:4px 0 8px">${esc(r.area_sqft || "?")} sq ft · scale from ${esc(r.scale_source || "?")}${r.scale_notes ? " (" + esc(r.scale_notes) + ")" : ""} · confidence ${r.confidence != null ? Number(r.confidence).toFixed(2) : "?"}</div>
+   ${r.issues ? `<div class="ban warn" style="display:block;margin:0 0 8px;font-size:13px">${r.issues.split("\n").map(esc).join("<br>")}</div>` : ""}
+   <a href="#" data-roomprev="${esc(r.id)}">See the traced room</a>
+   <details style="margin:8px 0"><summary class="mut" style="cursor:pointer">Edit the traced room (feet, y grows up)</summary><textarea data-roomjson="${esc(r.id)}" rows="10" style="width:100%;font:12px monospace">${esc(JSON.stringify(r.room, null, 1))}</textarea>
+   <button class="ebtn" data-roomsave="${esc(r.id)}" style="margin-top:6px">Save and redraw</button></details>
+   ${r.status !== "approved" ? `<button class="ebtn" data-roomok="${esc(r.id)}">Approve</button> ` : ""}${r.status !== "rejected" ? `<button class="ebtn sec" data-roomno="${esc(r.id)}">Reject</button> ` : ""}${r.file_id ? `<button class="ebtn sec" data-roomreread="${esc(r.file_id)}">Read the plan again</button>` : ""}
+  </div>`).join("") || "<p class='mut' style='margin:0'>None yet. Floor plans are read within 15 minutes of upload.</p>"}</div></div>
   <div class="card"><div class="ch">Floor plans <span class="mut">By space, as the venue uploaded them. Private: only signed-in admins can open them.</span></div><div class="cb"><table class="et">${(e.files || []).filter(f => f.kind === "floor_plan").map(f => `<tr><td><b>${esc(f.room || "No space given")}</b></td><td><a href="#" data-file="${esc(f.id)}">${esc(f.name || "Open")}</a></td><td class="mut">${fmtD(f.at)}</td><td class="mut">${esc(f.uploaded_by || "")}</td></tr>`).join("") || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>
   <div class="card"><div class="ch">Changes</div><div class="cb"><table class="et">${changes || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>`;
 }

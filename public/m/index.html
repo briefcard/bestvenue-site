@@ -239,6 +239,7 @@ function card(v) {
     <p class="area">${esc([v.area, v.city].filter(Boolean).join(" · "))}${v.rating ? ` · <b style="color:#0f1b3d">★ ${esc(v.rating.avg)}</b> (${esc(v.rating.count)})` : ""}</p>
     ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
     <p class="contact">${[c.name ? esc(c.name) : "", c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "", c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : "", c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener">Website</a>` : ""].filter(Boolean).join(" · ")}</p>
+    ${(v.layouts || []).length ? `<div class="row">${v.layouts.map(l => `<a class="lnk" href="${esc(l.png)}" target="_blank" rel="noopener">Your layout${l.space ? " · " + esc(l.space) : ""}</a>${l.pdf ? `<a class="lnk" href="${esc(l.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}`).join("")}</div>` : ""}
     ${(v.floorplans || []).length ? `<div class="row">${v.floorplans.slice(0, 6).map(fp => `<button class="lnk" data-fp="${esc(fp.url)}">${fp.room ? esc(fp.room) + " floor plan" : "View floor plan"}</button>`).join("")}</div>` : ""}</div></div>`;
 }
 function rundown(R) {
