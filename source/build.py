@@ -212,7 +212,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .hh{position:relative;width:118%;max-width:620px;aspect-ratio:620/600;margin:0 -18% 0 0}
 .hh-mark{position:absolute;left:6.45%;top:0;width:87.1%;height:90%}
 .hh-ph{position:absolute;inset:0;clip-path:url(#hhDomes);background:#1b3f31}
-.hh-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1);transition:opacity 1s ease,transform 4.5s ease-out}
+.hh-ph img{position:absolute;left:6.5%;top:7.3%;width:87%;height:34.6%;object-fit:cover;object-position:center 55%;opacity:0;transform:scale(1);transition:opacity 1s ease,transform 4.5s ease-out}
 .hh-ph img.on{opacity:1;transform:scale(1.06)}
 .hh-ov{position:absolute;inset:0;width:100%;height:100%}
 .hh-brief{position:absolute;left:0;top:60%;width:270px;max-width:46%;padding:14px 16px;border-radius:18px;background:rgba(15,46,34,.9);color:#f3f6ec;box-shadow:0 12px 30px rgba(0,0,0,.25)}
