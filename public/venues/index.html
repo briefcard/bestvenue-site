@@ -81,7 +81,7 @@ nav.tabs{display:none}
 <div class="toast" id="toast"></div>
 <script>
 {
-const API = "", CITIES = ["Miami, FL"], app = document.getElementById("app");
+const API = "https://api.bestvenue.ai", CITIES = ["Miami, FL"], app = document.getElementById("app");
 const citySelect = (id, sel) => `<select id="${id}" style="margin:0 0 10px">${CITIES.length > 1 ? `<option value="">Choose a city</option>` : ""}${CITIES.map(c => `<option ${c === sel || CITIES.length === 1 ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
 const where = x => [x.area, x.city].filter(Boolean).join(" · ");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
