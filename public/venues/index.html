@@ -148,10 +148,10 @@ async function claim(p){
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
    ${claimSpaces(v.prefill.rooms || [])}
    <label class="f">Floor plan (optional)</label><input type="file" id="cfp" accept=".pdf,image/png,image/jpeg,image/webp">
-   <label class="f">Your name</label><input name="name" required>
+   <label class="f">Your name</label><input name="name" required value="${esc(v.prefill.name || "")}">
    <label class="f">Work email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
-   <label class="f">Phone (optional)</label><input name="phone" type="tel">
+   <label class="f">Phone (optional)</label><input name="phone" type="tel" value="${esc(v.prefill.phone || "")}">
    <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free. After that, I only pay for leads I claim.</span></label>
    <button class="btn full" id="cgo">${v.lead.event_type ? "Claim and see the request" : "Claim"}</button></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
