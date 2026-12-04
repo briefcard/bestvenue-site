@@ -57,9 +57,9 @@ button.newv{width:100%;background:none;border:0;border-top:1px solid var(--line)
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #d1d5db;border-radius:999px;font-size:14px;cursor:pointer;background:#fff}
 .chips input{width:auto;margin:0;accent-color:var(--acc)}.chips label:has(input:checked){border-color:var(--acc);background:#eef0fb;color:var(--acc);font-weight:600}
 .lh{display:flex;align-items:center;gap:8px}.lh .pill{font-size:11px;padding:1px 8px}.pill.res{background:#fff1d6;color:#8a4b00}
-.sprow{display:grid;grid-template-columns:1fr 100px 100px 44px 32px;gap:8px;margin:0 0 8px}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#e3e7f1);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;font-weight:700}.fp input{display:none}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
+.sprow{display:grid;grid-template-columns:1fr 90px 90px 96px 28px;gap:8px;margin:0 0 8px}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#e3e7f1);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;font-weight:700}.fp input{display:none}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.savebar{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(15,27,61,.15),0 0 0 1px var(--line)}
-@media(max-width:760px){.g2{grid-template-columns:1fr}.sprow{grid-template-columns:1fr 62px 62px 40px 26px}.savebar{bottom:78px}}
+@media(max-width:760px){.g2{grid-template-columns:1fr}.sprow{grid-template-columns:1fr 1fr 1fr 24px;row-gap:6px;padding-bottom:10px;border-bottom:1px solid #eef0f6}.sprow>input:first-child{grid-column:1/-1}.sprow.mut{border:0;padding:0}.sprow.mut span:first-child{display:none}.savebar{bottom:78px}}
 nav.tabs{display:none}
 .login{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fc}
 .login form,.login .lcard{background:#fff;border:1px solid #e3e7f1;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,27,61,.1)}
@@ -125,12 +125,12 @@ function claimSpaces(rooms){
   const rs = rooms.length ? rooms : [{ name: "", seated: "", standing: "" }], srcs = [...new Set(rooms.map(r => r.src).filter(Boolean))];
   const row = r => `<div class="sprow"><input placeholder="Space name" value="${esc(r.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(r.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" placeholder="${r.max && !r.standing ? "≤" + esc(r.max) : ""}" value="${esc(r.standing)}">${planCell(false)}<button type="button" data-sprm aria-label="Remove">×</button></div>`;
   return `<div class="lh" style="margin:16px 0 6px"><b style="font-size:14px">Your spaces</b>${srcs.map(x => `<span class="pill res">${esc(x)}</span>`).join("")}</div>
-   <div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Plan</span><span></span></div>
+   <div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Floor Plan</span><span></span></div>
    <div id="sps">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`;
 }
 function spaceLines(sep){ sep = sep || "|"; return [...document.querySelectorAll("#sps .sprow")].map(r => valInputs(r).map(i => i.value.replace(sep === "|" ? /\|/g : /[|,]/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + sep + x[1] + sep + x[2]).join("\n"); }
-/** One floor plan per space: a small "Plan" button in each space row. has = a plan is already on file for that space. */
-const planCell = (has, ro) => `<label class="fp${has ? " has" : ""}" title="${has ? "Floor plan on file. Choose a file to replace it." : "Add this space's floor plan"}">${has ? "✓" : "Plan"}${ro ? "" : `<input type="file" accept=".pdf,image/png,image/jpeg,image/webp" data-fpin>`}</label>`;
+/** One floor plan per space: an Upload button in each space row. has = a plan is already on file for that space. */
+const planCell = (has, ro) => `<label class="fp${has ? " has" : ""}" title="${has ? "Floor plan on file. Choose a file to replace it." : "Add this space's floor plan"}">${has ? "✓ Added" : "Upload"}${ro ? "" : `<input type="file" accept=".pdf,image/png,image/jpeg,image/webp" data-fpin>`}</label>`;
 const valInputs = r => [...r.querySelectorAll("input:not([type=file])")];
 /** Floor plans go straight to our private storage; the backend checks the claim or the sign-in. */
 async function uploadFloorplan(file, auth, room){
@@ -151,7 +151,7 @@ async function claim(p){
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
    ${claimSpaces(v.prefill.rooms || [])}
    <label class="f">Your name</label><input name="name" required value="${esc(v.prefill.name || "")}">
-   <label class="f">Work email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
+   <label class="f">Events Email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
    <label class="f">Phone (optional)</label><input name="phone" type="tel" value="${esc(v.prefill.phone || "")}">
    <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free. After that, I only pay for leads I claim.</span></label>
@@ -381,10 +381,10 @@ function vListing(){
   <div class="card"><h2>Basics</h2><div class="g2"><div>${sel("space_type", "Venue type", O.space_types.map(x => [x, x]))}</div><div>${inp("area", "Neighborhood")}</div>
    <div>${inp("website", "Website", "yourvenue.com", "url")}</div><div>${inp("events_page", "Events page", "yourvenue.com/events", "url")}</div></div></div>
   <div class="card"><h2>Contact for planners</h2><p class="mut" style="margin:0">Planners get these once you claim their request.</p><div class="g2"><div>${inp("contact_name", "Name")}</div><div>${inp("contact_email", "Email", "events@yourvenue.com", "email")}</div><div>${inp("contact_phone", "Phone", "", "tel")}</div></div></div>
-  <div class="card"><h2 class="lh">Spaces${tag("spaces")}</h2><div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Plan</span><span></span></div>
+  <div class="card"><h2 class="lh">Spaces${tag("spaces")}</h2><div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Floor Plan</span><span></span></div>
    <div id="sps">${sp.map(sprow).join("")}</div>${ro ? "" : `<button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`}
    <div style="max-width:260px">${inp("absmax", "Maximum guests (fire code)", "", "number")}</div></div>
-  ${(v.listing.plans_unassigned || []).length ? `<div class="card"><h2>Floor plans without a space</h2><p class="mut" style="margin:0">${esc(v.listing.plans_unassigned.join(", "))}. Add each space's plan with its Plan button above so planners see the right one.</p></div>` : ""}
+  ${(v.listing.plans_unassigned || []).length ? `<div class="card"><h2>Floor plans without a space</h2><p class="mut" style="margin:0">${esc(v.listing.plans_unassigned.join(", "))}. Add each space's floor plan with its Upload button above so planners see the right one.</p></div>` : ""}
   <div class="card"><h2>Events</h2>${chips("event_types", "Events you host")}
    <div class="g2"><div>${sel("hire", "Private hire", O.hire.map(x => [x, x]))}</div><div>${sel("min_budget", "Minimum total event budget", O.bands.map(([k, l]) => [k, l]), "No minimum")}</div></div>
    ${ta("hours", "When you host events", "Evenings after 7pm, Sundays all day")}</div>
@@ -403,7 +403,7 @@ document.addEventListener("change", async e => {
     if (!r.ok) return toast(r.error || "Please try again.");
     const lv = D.venues.find(x => x.id === LVEN); if (lv && lv.listing) { const k = room.toLowerCase(); lv.listing.plans = lv.listing.plans || {}; (lv.listing.plans[k] = lv.listing.plans[k] || []).push(fname); }
   }
-  cell.classList.add("has"); cell.firstChild.textContent = "✓"; if (document.getElementById("cf")) cell.title = fname; else toast("Floor plan saved for " + room + ".");
+  cell.classList.add("has"); cell.firstChild.textContent = "✓ Added"; if (document.getElementById("cf")) cell.title = fname; else toast("Floor plan saved for " + room + ".");
 });
 function listingFields(){
   const g = id => (document.getElementById("l_" + id) || {}).value || "";
@@ -418,7 +418,7 @@ function vAnalytics(){
   const a = D.account, plan = (D.plans || []).find(p => p.key === a.plan) || {}, xs = RLEADS(), claimed = xs.filter(l => !l.locked);
   const value = claimed.reduce((s, l) => s + budgetValue(l.budget), 0);
   const tiles = `<div class="tiles"><div class="tile"><span>Total leads</span><b>${xs.length}</b></div><div class="tile"><span>Leads claimed</span><b>${claimed.length}</b></div>
-    <div class="tile"><span>Claimed opportunity value</span><b>${money(value)}</b></div><div class="tile"><span>Plan</span><b>${esc(plan.name || "")}</b>${plan.credits ? `<span>${esc(a.credits_left || 0)} credits left</span>` : ""}</div></div>`;
+    <div class="tile"><span>Claimed opportunity value</span><b>${money(value)}</b></div><div class="tile"><span>Floor Plan</span><b>${esc(plan.name || "")}</b>${plan.credits ? `<span>${esc(a.credits_left || 0)} credits left</span>` : ""}</div></div>`;
   if (!admin()) return `<h1>Analytics</h1>${filterBar()}${tiles}`;
   const leadOf = id => D.leads.find(l => l.opp_id === id);
   const tx = (D.charges || []).filter(c => inRange(c.at) && (VEN === "all" || !c.venue_id || c.venue_id === VEN) && (FILT.type === "all" || FILT.type === c.type)).sort((x, y) => new Date(y.at) - new Date(x.at));
@@ -506,7 +506,7 @@ app.addEventListener("click", e => {
     act("addvenue", { name: g("nv_name"), city: document.getElementById("vcity").value, space_type: g("nv_type"), area: g("nv_area"), website: g("nv_site"), instagram: g("nv_ig") }); return; }
   if (t.dataset.lvenue) { LVEN = t.dataset.lvenue; TAB = "listing"; OPEN = null; draw(); scrollTo(0, 0); return; }
   if ("lsave" in t.dataset) { act("listing", listingFields()); return; }
-  if ("spadd" in t.dataset) { const box = document.getElementById("sps"), r = box.querySelector(".sprow").cloneNode(true); r.querySelectorAll("input").forEach(i => i.value = ""); r.removeAttribute("data-orig"); const pc = r.querySelector(".fp"); if (pc) { pc.classList.remove("has"); pc.firstChild.textContent = "Plan"; pc.title = "Add this space's floor plan"; } box.appendChild(r); r.querySelector("input").focus(); return; }
+  if ("spadd" in t.dataset) { const box = document.getElementById("sps"), r = box.querySelector(".sprow").cloneNode(true); r.querySelectorAll("input").forEach(i => i.value = ""); r.removeAttribute("data-orig"); const pc = r.querySelector(".fp"); if (pc) { pc.classList.remove("has"); pc.firstChild.textContent = "Upload"; pc.title = "Add this space's floor plan"; } box.appendChild(r); r.querySelector("input").focus(); return; }
   if ("sprm" in t.dataset) { const box = document.getElementById("sps"); if (box.children.length > 1) t.closest(".sprow").remove(); else t.closest(".sprow").querySelectorAll("input").forEach(i => i.value = ""); return; }
   if (t.dataset.ven) { VEN = t.dataset.ven; draw(); return; }
   if (t.dataset.pick) { t.checked ? PICK.add(t.dataset.pick) : PICK.delete(t.dataset.pick); claimBar(); return; }
