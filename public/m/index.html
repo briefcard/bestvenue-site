@@ -244,9 +244,8 @@ function card(v) {
 function rundown(R) {
   if (!R || !R.count) return "";
   const chips = xs => xs.map(x => `<span class="chip">${esc(x.name)}${x.n > 1 ? ` <b>${x.n}</b>` : ""}</span>`).join("");
-  const cap = R.cap_max ? (R.cap_min === R.cap_max ? R.cap_max : R.cap_min + "–" + R.cap_max) : "";
   return `<div class="rd"><h2>Your top ${R.count}</h2>${R.areas.length ? `<p class="rl">Neighborhoods</p><div class="chips">${chips(R.areas)}</div>` : ""}${R.styles.length ? `<p class="rl">Styles</p><div class="chips">${chips(R.styles)}</div>` : ""}
-    <div class="stats">${cap ? `<div><b>${esc(cap)}</b><span>guests</span></div>` : ""}${R.fit ? `<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>` : ""}${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div></div>`;
+    <div class="stats">${R.fit ? `<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>` : ""}${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div></div>`;
 }
 function render() {
   if (!D.ok) { app.innerHTML = `<h1>We couldn't open this page</h1><p class="meta">${esc(D.error || "Please try again.")}</p>`; return; }
@@ -254,7 +253,7 @@ function render() {
   const head = n ? `${n} venue${n === 1 ? " wants" : "s want"} to host your event` : D.rundown && D.rundown.count ? "We've got your matches" : "We're matching your event";
   const dt = /^\d{4}-\d{2}-\d{2}$/.test(L.date || "") ? new Date(L.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : L.date;
   app.innerHTML = `<h1>${esc(head)}</h1><p class="meta">${esc([L.event_type, L.guests ? L.guests + " guests" : "", dt, L.area].filter(Boolean).join(" · "))}</p>
-    ${!n && D.rundown && D.rundown.count ? `<div class="notice">We've given them 48 hours to contact you if they're interested in taking on this event.</div>` : ""}
+    ${!n && D.rundown && D.rundown.count ? `<div class="notice">We're reaching out to your top ${D.rundown.count} for quotes. Interested venues will contact you within 48 hours.</div>` : ""}
     ${D.venues.map(card).join("")}${rundown(D.rundown)}
     <section id="more" style="margin-top:34px"><h2 style="font-size:22px">Want something different?</h2>
     <textarea id="moretxt" placeholder="An outdoor space, its own kitchen, another neighborhood…"></textarea>
