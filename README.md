@@ -1,8 +1,10 @@
 # BestVenue.ai website
 
-Static site served by Render from `public/`. No build step on Render.
+**Read [ARCHITECTURE.md](ARCHITECTURE.md) first.** It maps how this site (bestvenue.ai) and the backend (api.bestvenue.ai, repo `bestvenue-api`) work together.
 
-- `public/` — the built site (what visitors see). Rebuilt by Claude from `source/` and pushed here.
-- `source/` — the generator (`build.py` + templates). Build: `BV_SUBMIT_URL=<Apps Script web app URL> BV_SUBMIT_SECRET=<SITE_TOKEN> python3 build.py`
-- Forms post to the Apps Script backend in the "BestVenue.ai Network (MTW)" sheet owned by info@bestvenue.ai.
+Static site served by Render from `public/`. No build step on Render; a push to `main` goes live in a minute or two.
+
+- `public/` — the built site (what visitors see). Rebuilt from `source/` and pushed here.
+- `source/` — the generator (`build.py` + templates). Build: `BV_SUBMIT_URL=https://api.bestvenue.ai BV_SUBMIT_SECRET=<SITE_TOKEN> python3 build.py`
+- Every form and live page calls the backend at `https://api.bestvenue.ai` (Node + Postgres on Render). Since 2026-12-04 nothing reads the old Google Sheet or Apps Script.
 - `SITE_TOKEN` is public by design (it only allows new planner leads and venue sign-ups). Never put `SHARED_SECRET` or any API key in this repo.
