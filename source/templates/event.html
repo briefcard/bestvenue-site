@@ -138,13 +138,13 @@ const tags = xs => (xs = arr(xs)).length ? `<div class="tags">${xs.map(x => `<sp
 function lookup(msg, id, last) {
   document.title = "Track my event | BestVenue.ai";
   app.innerHTML = `<form class="look" id="lf" autocomplete="on"><h1>Track my event</h1>
-    <label for="lid">Event ID</label><input id="lid" name="id" placeholder="L-0004" value="${esc(id || "")}" autocapitalize="characters" required>
+    <label for="lid">Event ID</label><input id="lid" name="event_id" placeholder="L-0004" value="${esc(id || "")}" autocapitalize="characters" required>
     <label for="lln">Last name</label><input id="lln" name="last" autocomplete="family-name" value="${esc(last || "")}" required>
     <button class="btn">Find my event</button><p class="err" id="lerr">${esc(msg || "")}</p></form>`;
   document.getElementById(id ? "lln" : "lid").focus();
 }
 app.addEventListener("submit", async e => {
-  if (e.target.id !== "lf") return; e.preventDefault(); if (busy) return;
+  if (e.target.getAttribute("id") !== "lf") return; e.preventDefault(); if (busy) return;
   const id = document.getElementById("lid").value.trim(), last = document.getElementById("lln").value.trim(), err = document.getElementById("lerr"), b = e.target.querySelector(".btn");
   if (!API) { err.textContent = "Preview mode: the backend isn't connected in this build."; return; }
   busy = true; b.textContent = "Finding…";
