@@ -624,6 +624,14 @@ function vProspect(id){
 }
 /* ---------- editing (replaces editing the sheet): venues, matches, research import, email templates, settings, jobs ---------- */
 const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "" };
+/** Floor plans have no public address: fetch through the API with the admin token, open as a private blob. */
+document.addEventListener("click", async e => {
+ const a = e.target.closest("[data-file]"); if (!a) return; e.preventDefault();
+ const w = window.open("", "_blank"); if (w) w.document.write("Opening…");
+ try { const r = await fetch(API + "/file?id=" + enc(a.dataset.file) + "&t=" + enc(TOKEN)); if (!r.ok) throw new Error(await r.text());
+  const u = URL.createObjectURL(await r.blob()); if (w) w.location.href = u; else location.href = u; }
+ catch (err) { if (w) w.close(); alert("Couldn't open the file: " + err.message); }
+});
 async function api(a, params, body){
  const q = new URLSearchParams(Object.assign({ a, t: TOKEN }, params || {}));
  const r = body ? await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ a, t: TOKEN }, params || {}, body)) }) : await fetch(API + "?" + q.toString());
@@ -651,7 +659,7 @@ function vEdit(id){
   <div class="card"><div class="cb"><button class="ebtn">Save</button></div></div></div></div></form>
   <div class="card"><div class="ch">Facts</div><div class="cb"><table class="et">${facts || "<tr><td class='mut'>None</td></tr>"}</table>
   <form id="factadd" data-ref="${esc(id)}" class="eg" style="margin-top:12px">${field("Field", inp("field", "", { ph: "capacity" }))}${field("Room", inp("room", ""))}${field("Layout", inp("layout", "", { ph: "seated / standing / max" }))}${field("Value", inp("value", ""))}${field("Source URL", inp("source_url", ""))}${field("Source type", inp("source_type", "", { ph: "venue_site / venue_confirmed / third_party" }))}<div><button class="ebtn">Add fact</button></div></form></div></div>
-  <div class="card"><div class="ch">Floor plans <span class="mut">By space, as the venue uploaded them</span></div><div class="cb"><table class="et">${(e.files || []).filter(f => f.kind === "floor_plan").map(f => `<tr><td><b>${esc(f.room || "No space given")}</b></td><td>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name || "Open")}</a>` : esc(f.name || "")}</td><td class="mut">${fmtD(f.at)}</td><td class="mut">${esc(f.uploaded_by || "")}</td></tr>`).join("") || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>
+  <div class="card"><div class="ch">Floor plans <span class="mut">By space, as the venue uploaded them. Private: only signed-in admins can open them.</span></div><div class="cb"><table class="et">${(e.files || []).filter(f => f.kind === "floor_plan").map(f => `<tr><td><b>${esc(f.room || "No space given")}</b></td><td><a href="#" data-file="${esc(f.id)}">${esc(f.name || "Open")}</a></td><td class="mut">${fmtD(f.at)}</td><td class="mut">${esc(f.uploaded_by || "")}</td></tr>`).join("") || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>
   <div class="card"><div class="ch">Changes</div><div class="cb"><table class="et">${changes || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>`;
 }
 function matchEditCard(l){
