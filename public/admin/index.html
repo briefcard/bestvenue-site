@@ -60,6 +60,9 @@ tr.row{cursor:pointer}tr.row:hover td{background:#f7f8fa}
 .ebtn.sec{background:#fff;color:#3c7a1e;border:1px solid #dde5d6}.ban.warn{background:#fff7e6;color:#8a5a00;border-radius:10px;padding:8px 12px}.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
 .tier{font-weight:700;font-size:11px;border-radius:6px;padding:2px 6px;background:var(--nS);color:#3d4450}.tier.t1{background:var(--bS);color:var(--bT)}.tier.t2{background:var(--gS);color:var(--gT)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.crp .crg{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}.crp .ef{margin-bottom:12px}.crc{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.crs{background:#fafbfb;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.crs dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 14px;font-size:14px}.crs dt{color:var(--muted)}.crs dd{margin:0}.crs .ebtn{width:100%}
+@media(max-width:800px){.crp .crg{grid-template-columns:1fr}}
 .notice{background:#fff7e6;border:1px solid #f4d8a6;border-radius:12px;padding:12px 16px;margin-bottom:16px}
 .mut{color:var(--muted)}
 /* detail */
@@ -316,7 +319,7 @@ function vLead(id){
  <div class="two"><div>
  ${matchEditCard(l)}
  <div class="card"><div class="ch">Activity</div>${actTable("la" + id, actLead(l.lead_id))}</div>
- <div class="card"><div class="ch">Venues for this lead</div>${table("lv" + id, { cols: [
+ <div class="card"><div class="ch">Venues for this lead<a class="badge" href="#/credits/${enc(l.lead_id)}">Claims &amp; credits</a></div>${table("lv" + id, { cols: [
    { h:"Venue", s: r => String(r.p[P.name] || r.pid), v: r => `<b>${esc(r.p[P.name] || r.pid)}</b>` },
    { h:"Type", v: r => esc(shortType(r.p[P.type])) }, { h:"Capacity", n:1, v: r => esc(r.p[P.stand] || "—") },
    { h:"Price band", v: r => esc(r.p[P.price] || "—") }, { h:"Answer", s: r => r.a.cls, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }],
@@ -624,6 +627,40 @@ function vProspect(id){
 }
 /* ---------- editing (replaces editing the sheet): venues, matches, research import, email templates, settings, jobs ---------- */
 const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "" };
+/* ---------- lead credits (like a refund) ---------- */
+const CR = { data: {}, open: null, msg: "" };
+const PAIDW = { statement: "Card", credit: "Plan credit", free: "Free lead", lead_credit: "Lead credit", group: "Group claim" };
+function vCredits(id){
+ const d = CR.data[id];
+ if (!d) { api("api_admin_claims", { lead: id }).then(r => { CR.data[id] = r; render(); }).catch(() => {}); return ph("Claims & credits", "", "leads/" + enc(id)) + `<div class="card empty">Loading…</div>`; }
+ if (!d.ok) return ph("Claims & credits", "", "leads/" + enc(id)) + `<div class="card empty">${esc(d.error)}</div>`;
+ const L = d.lead, rows = d.claims || [];
+ const sel = rows.find(c => c.opp_id === CR.open);
+ const tr = c => `<tr><td><b>${esc(c.venue)}</b><div class="mut">${esc(c.ref)}${c.account ? " · " + esc(c.account) : ""}</div></td><td>${esc(PAIDW[c.paid_with] || c.paid_with || "—")}${c.price ? " · " + money(c.price) : ""}</td><td>${fmtD(c.claimed_at)}</td><td><span class="badge">${esc(c.status)}</span></td>
+   <td style="text-align:right">${c.credited_at ? `<span class="badge g">Credited ${fmtD(c.credited_at)}</span>` : c.blocked ? `<span class="mut">${esc(c.blocked)}</span>` : `<button class="ebtn sec" data-crsel="${esc(c.opp_id)}">Credit</button>`}</td></tr>`;
+ const panel = !sel ? "" : `<div class="card crp"><div class="ch">Credit ${esc(sel.venue)}<button class="badge" data-crx>Cancel</button></div><div class="cb"><div class="crg">
+   <div>${field("Reason", `<select name="reason" class="ein" id="crr"><option value="">Choose a reason</option>${(d.reasons || []).map(r => `<option>${esc(r)}</option>`).join("")}</select>`)}
+   ${field("Note (optional, the venue sees it)", `<textarea id="crn" class="ein" rows="2" placeholder="They have a wedding booked that day"></textarea>`)}
+   <label class="crc"><input type="checkbox" id="crclose" ${/Open|Active|Quote Sent/.test(sel.status) ? "checked" : "disabled"}> Close this claim</label>
+   <label class="crc"><input type="checkbox" id="crnotify" checked> Email the venue</label></div>
+   <div class="crs"><div class="mut">Summary</div><dl><dt>Claim</dt><dd>${esc(sel.opp_id)}</dd><dt>Paid with</dt><dd>${esc(PAIDW[sel.paid_with] || sel.paid_with)}${sel.price ? " · " + money(sel.price) : ""}</dd><dt>Account</dt><dd>${esc(sel.account || sel.account_id || "—")}</dd><dt>Lead credits</dt><dd>${sel.balance} → <b>${sel.balance + 1}</b></dd></dl>
+   <button class="ebtn" id="crgo" data-crgo="${esc(sel.opp_id)}">Credit 1 lead</button><div class="mut" style="font-size:12px;margin-top:8px">Used on their next claim. Once per claim.</div></div></div></div></div>`;
+ return ph("Claims & credits", `<span class="badge">${esc(L.lead_id)}</span>`, "leads/" + enc(id)) + (CR.msg ? `<div class="notice">${esc(CR.msg)}</div>` : "")
+  + `<div class="card"><div class="ch">${esc(L.event_type || "Event")} · ${esc(L.guests || "?")} guests · ${fmtD(L.date)}<span class="mut">${esc(L.name || "")}</span></div>`
+  + (rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Venue</th><th>Paid with</th><th>Claimed</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(tr).join("")}</tbody></table></div>` : `<div class="cb mut">No venue has claimed this lead yet.</div>`) + `</div>` + panel;
+}
+document.addEventListener("click", async e => {
+ const t = e.target.closest("[data-crsel],[data-crx],[data-crgo]"); if (!t) return; e.preventDefault();
+ const id = route.id;
+ if (t.dataset.crsel) { CR.open = t.dataset.crsel; CR.msg = ""; render(); document.querySelector(".crp")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+ if (t.dataset.crx !== undefined) { CR.open = null; render(); return; }
+ const reason = document.getElementById("crr").value; if (!reason) { alert("Pick a reason."); return; }
+ t.disabled = true; t.textContent = "Crediting…";
+ try { const r = await api("api_admin_credit", { opp: t.dataset.crgo, reason, note: document.getElementById("crn").value, close: document.getElementById("crclose").checked, notify: document.getElementById("crnotify").checked });
+   if (!r.ok) { alert(r.error || "Something went wrong."); t.disabled = false; t.textContent = "Credit 1 lead"; return; }
+   CR.data[id] = r; CR.open = null; CR.msg = r.msg; render();
+ } catch (err) { t.disabled = false; t.textContent = "Credit 1 lead"; if (err.message !== "signed out") alert("Couldn't reach the server."); }
+});
 /** Rooms: preview, save, approve, reject, read again. */
 document.addEventListener("click", async e => {
  const t = e.target.closest("[data-roomprev],[data-roomsave],[data-roomok],[data-roomno],[data-roomreread]"); if (!t) return; e.preventDefault();
@@ -745,12 +782,12 @@ document.addEventListener("click", async e => {
  if (fb) { e.preventDefault(); await api("api_admin_fact_status", { id: fb.dataset.fact, status: fb.dataset.st }); ED.venue = {}; render(); }
  if (rb) { e.preventDefault(); rb.textContent = "Running…"; const r = await api("api_admin_run", { job: rb.dataset.run }); ED.msg = rb.dataset.run + ": " + (r.status || r.error) + (r.detail ? " · " + r.detail : ""); ED.set = null; render(); }
 });
-addEventListener("hashchange", () => { ED.msg = ""; });
+addEventListener("hashchange", () => { ED.msg = ""; CR.msg = ""; CR.open = null; if (/^#\/credits\//.test(location.hash)) CR.data = {}; });
 
 function render(){
  parseHash(); nav();
  $("dlabel").textContent = rangeLabel(); $("dmode").textContent = F.preset === "all" ? "" : (F.mode === "event" ? "· event" : "· received");
- const pages = { edit: () => vEdit(route.id), import: vImport, templates: vTemplates, settings: vSettings, home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? (/^PR-/i.test(route.id) ? vProspect(route.id) : vVenue(route.id)) : vVenues(), operators: () => route.id ? vOperator(route.id) : vOperators(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
+ const pages = { credits: () => vCredits(route.id), edit: () => vEdit(route.id), import: vImport, templates: vTemplates, settings: vSettings, home: vHome, leads: () => route.id ? vLead(route.id) : vLeads(), venues: () => route.id ? (/^PR-/i.test(route.id) ? vProspect(route.id) : vVenue(route.id)) : vVenues(), operators: () => route.id ? vOperator(route.id) : vOperators(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
  $("main").innerHTML = note + (pages[route.page] || vHome)();
  const ts = Object.values(stamp).filter(Boolean); $("fresh").textContent = ts.length ? new Date(Math.min(...ts)).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "Loading…";
 }
