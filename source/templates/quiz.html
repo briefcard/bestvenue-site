@@ -258,18 +258,10 @@ function runFlow(){
   T(1400, tick);
  }
  function reveal(){
-  const M = (RESULT && RESULT.matches) || [];
-  const box = sts[4].querySelector(".cards");
-  if(M.length && box){
-   box.innerHTML = M.slice(0,3).map(v=>`<div class="vc" data-win="1">${v.photos&&v.photos[0]?`<img src="${esc(v.photos[0].url)}" alt="${esc(v.name)}">`:art("hall")}<div><b>${esc(v.name)}</b>${esc(v.area||"")}<br><span class="sc">${esc(v.score)}% match</span></div></div>`).join("");
-   capT.textContent = "Your top " + Math.min(3,M.length) + " match" + (M.length===1?"":"es"); capD.textContent = M.length>3 ? "Plus " + (M.length-3) + " more on the next screen" : "Scored against everything you told us";
-  } else if(SUBMIT_URL){
-   box.innerHTML = ""; capT.textContent = "We're hand-picking yours"; capD.textContent = "Your event needs a closer look than the automatic match";
-  }
-  const cards = [...box.querySelectorAll(".vc")];
-  cards.forEach((c,j)=>T(300+j*260,()=>c.classList.add("on")));
-  T(1800,()=>cards.forEach(c=>c.dataset.win==="1"?c.classList.add("win"):c.classList.add("out")));
-  T(2600,()=>{ document.getElementById("seeSummary").textContent = M.length ? "See my matches" : "See what happens next"; document.getElementById("endbtn").classList.add("show"); });
+  // The backend returns a rundown (count, areas, styles, capacity), not venue cards: go straight to the summary.
+  const R = RESULT && RESULT.matches, n = R && R.count || 0;
+  if(n){ capT.textContent = "Your top " + n + " match" + (n===1?"":"es"); capD.textContent = ""; }
+  T(n ? 1200 : 300, next);
  }
 }
 function demo(){
@@ -381,7 +373,7 @@ function render(){
    <div class="cap"><b id="capT"></b><span id="capD"></span></div>
   </div>
   ${(PROPERTIES.length||SUBMIT_URL)?"":`<p class="sample">Preview: sample spaces shown as illustrations. Real matches use photos from venues in the network.</p>`}
-  <div class="endbtn" id="endbtn"><button class="go" id="seeSummary" data-next>See my summary</button></div>`;
+`;
   STEPS[i]._st = st;
  }
  if(s.type==="done"){
@@ -389,11 +381,11 @@ function render(){
   const R = RESULT && RESULT.matches, fn = A.name?", "+esc(A.name.split(" ")[0]):"";
   const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
   const cap = R && R.cap_max ? (R.cap_min===R.cap_max ? R.cap_max : R.cap_min+"–"+R.cap_max) : "";
-  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We've given them 48 hours to contact you if they're interested in taking on this event.</p>
+  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 48 hours.</p>
    <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
-   <div class="rstats">${cap?`<div><b>${esc(cap)}</b><span>guests</span></div>`:""}${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
+   <div class="rstats">${cap?`<div><b>${esc(cap)}</b><span>max capacity</span></div>`:""}${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
   else if(RESULT) h+=`<h1>Thank you${fn}.</h1><p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>`;
-  else h+=`<h1>We've got your matches${fn}!</h1><p class="hint">We've given them 48 hours to contact you if they're interested in taking on this event.</p>`;
+  else h+=`<h1>Thank you${fn}.</h1><p class="hint">We'll email your matches shortly.</p>`;
   h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
