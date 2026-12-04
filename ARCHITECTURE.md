@@ -63,7 +63,7 @@ flowchart LR
 | Part | Where | What it holds |
 | --- | --- | --- |
 | Front end | `bestvenue.ai`, repo `bestvenue-site`, branch `main` | Pages only. Built into `public/`; goes live a minute or two after a push. No data, no secrets (the site token in the page is public by design). |
-| Backend | `api.bestvenue.ai`, repo `bestvenue-api`, branch `matching-v6` | Every rule: matching, offers, claims, billing, emails, timed jobs. |
+| Backend | `api.bestvenue.ai`, repo `bestvenue-api`, branch `main` | Every rule: matching, offers, claims, billing, emails, timed jobs. |
 | Database | Render Postgres, linked to the backend | Leads, matches, venues and profiles, accounts, offers, statements, email templates, settings, activity. |
 | Settings and secrets | Render: env group `bestvenue_shared` plus the service's own variables | Keys and switches. Environment wins over the settings table, which the admin edits. |
 | Files | Bunny storage zone: `floorplans/`, `uploads/` | Venue floor plans and onboarding uploads. |
@@ -92,4 +92,6 @@ flowchart LR
 - `https://api.bestvenue.ai/health`: database, test mode, each job's last run.
 - `https://api.bestvenue.ai/health/setup`: which keys are set (yes or no only) and a live Bunny test.
 - `TEST_MODE=on` sends every email to the team inbox and charges nothing.
+- Backups: Render keeps 3 days of point-in-time recovery. On top of that, the nightly job writes an encrypted copy of every table to Bunny `backups/` and keeps 35 days. Restore: `node scripts/restore-backup.js`.
+- Alerts: Render emails on failed deploys and failed health checks (`/health`). The backend emails `TEAM_EMAIL` when a timed job fails (at most once every 6 hours per job).
 - Rollback steps: `bestvenue-api/docs/RUNBOOK.md`.
