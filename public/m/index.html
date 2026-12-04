@@ -218,7 +218,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .ev .idp span{color:var(--lime2);font-weight:600}
 .ev .sub{font-size:18px;color:var(--muted);margin:8px 0 0}
 /* progress */
-.ev .prog{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:30px 0 30px;counter-reset:s}
+.ev .prog{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:26px 0 24px;counter-reset:s}
 .ev .pg{position:relative;padding-top:26px;font-size:14px;font-weight:600;color:var(--muted)}
 .ev .pg:before{content:"";position:absolute;top:8px;left:0;right:0;height:3px;background:var(--line)}
 .ev .pg:after{content:"";position:absolute;top:2px;left:0;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--line);box-sizing:border-box}
@@ -226,18 +226,23 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .ev .pg.now{color:var(--ink)}.ev .pg.now:before{background:linear-gradient(90deg,var(--accent) 0 12px,var(--line) 12px)}
 .ev .pg.now:after{background:var(--lime);border-color:var(--ink);width:17px;height:17px;top:1px;box-shadow:0 0 0 5px rgba(184,230,46,.35)}
 /* cards */
-.ev .grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin:0 0 36px;align-items:start}
+.ev .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin:0 0 30px;align-items:start}
 .ev .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px}
 .ev .card h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 16px}
 .ev dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 20px;margin:0}
 .ev dt{font-size:13px;color:var(--muted);margin:0 0 3px}.ev dd{margin:0;font-weight:600;line-height:1.35}
 .ev .wide{grid-column:1/-1}
+.ev .dh{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}.ev .dh h3{margin:0}
+.ev .tog{display:inline-flex;gap:4px;align-items:center;border:0;background:none;padding:4px 0;font:inherit;font-size:14px;font-weight:700;color:var(--accent);cursor:pointer}
+.ev .tog .chev{width:16px;height:16px;color:var(--accent)}.ev .det-c.all .tog .chev{transform:rotate(180deg)}
+.ev dl.key{grid-template-columns:repeat(4,1fr)}
+.ev dl.rest{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .ev .tags{display:flex;flex-wrap:wrap;gap:6px}.ev .tag{padding:4px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600}
 .ev .vision{margin:18px 0 0;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.55;color:var(--ink)}
 .ev .dark{background:var(--ink);color:#fff;border-color:var(--ink)}
 .ev .dark h3{color:#a9bfb2}
-.ev .stats{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.ev .stats b{display:block;font-size:34px;line-height:1;letter-spacing:-.02em}.ev .stats b em{font-style:normal;color:var(--lime2)}
+.ev .stats{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:14px}
+.ev .stats b{display:block;font-size:30px;line-height:1;letter-spacing:-.02em}.ev .stats b em{font-style:normal;color:var(--lime2)}
 .ev .stats span{font-size:13px;color:#a9bfb2}
 .ev .dark .tag{background:rgba(255,255,255,.1);color:#fff}
 .ev .dark .rl{font-size:13px;color:#a9bfb2;margin:20px 0 8px}
@@ -297,7 +302,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .lb button{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;width:46px;height:46px;border-radius:50%;font-size:22px;cursor:pointer}
 .lb .x{top:14px;right:14px}.lb .p{left:12px;top:50%}.lb .n{right:12px;top:50%}
 .lb .cap{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#cfe0d6;font-size:14px}
-@media(max-width:900px){.ev .grid,.ev .dg{grid-template-columns:1fr}.ev dl{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.ev .grid,.ev .dg{grid-template-columns:1fr}.ev dl,.ev dl.key{grid-template-columns:1fr 1fr}.ev .stats{grid-template-columns:1fr 1fr}}
 @media(max-width:720px){
  .ev .prog{grid-template-columns:1fr;gap:12px;margin:22px 0}
  .ev .pg{padding:0 0 0 28px}.ev .pg:before{display:none}.ev .pg:after{top:2px}
@@ -327,7 +332,7 @@ const IC = {
  down: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>'
 };
 const STEPS = [["received", "Received"], ["matched", "Matched"], ["contacted", "Venues contacted"], ["interested", "Venues interested"], ["booked", "Booked"]];
-let D = null, open = null, busy = false, LB = { list: [], i: 0 };
+let D = null, open = null, busy = false, showAll = false, LB = { list: [], i: 0 };
 
 async function call(a, extra) {
   const q = new URLSearchParams(Object.assign({ a }, a === "api_track" ? {} : { k: K }, extra || {}));
@@ -365,10 +370,12 @@ function progress(stage) {
 }
 function details(L) {
   const when = [fdate(L.date) || "Date open", L.flex && L.flex !== "Exact date" ? L.flex.toLowerCase() : ""].filter(Boolean).join(" · ");
-  const items = [["Date", esc(when)], ["Guests", esc(L.guests || "—")], ["Budget", esc(L.budget || "—")], ["Setup", esc(L.seating || "—")], ["Days", esc(L.days || "1 day")], ["Setup time", esc(L.setup || "—")],
-    ["Areas", tags(L.area), 1], ["Feel", tags(L.style), 1], ["Needs", tags(L.must), 1]];
-  return `<div class="card"><h3>Event details</h3><dl>${items.map(([k, v, w]) => `<div class="${w ? "wide" : ""}"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-    ${L.vision ? `<p class="vision">${esc(L.vision)}</p>` : ""}</div>`;
+  const key = [["Date", esc(when)], ["Guests", esc(L.guests || "—")], ["Budget", esc(L.budget || "—")], ["Setup", esc(L.seating || "—")]];
+  const more = [["Days", esc(L.days || "1 day")], ["Setup time", esc(L.setup || "—")], ["Areas", tags(L.area), 1], ["Feel", tags(L.style), 1], ["Needs", tags(L.must), 1]];
+  const dl = xs => xs.map(([k, v, w]) => `<div class="${w ? "wide" : ""}"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  return `<div class="card det-c ${showAll ? "all" : ""}"><div class="dh"><h3>Event details</h3><button class="tog" data-tog aria-expanded="${showAll}">${showAll ? "Less" : "All details"} ${IC.down}</button></div>
+    <dl class="key">${dl(key)}</dl>
+    ${showAll ? `<dl class="rest">${dl(more)}</dl>${L.vision ? `<p class="vision">${esc(L.vision)}</p>` : ""}` : ""}</div>`;
 }
 function summary(D) {
   const R = D.rundown || {}, n = D.venues.length;
@@ -379,7 +386,6 @@ function summary(D) {
     <div><b><em>${esc(n)}</em></b><span>interested</span></div>
     ${R.fit ? `<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>` : ""}
     ${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div>
-    ${(R.areas || []).length ? `<p class="rl">Neighborhoods</p>${tags(R.areas.map(a => a.name))}` : ""}
     ${left ? `<p class="closes">Venues can respond until ${esc(left)}</p>` : ""}</div>`;
 }
 function statusPill(v) {
@@ -451,6 +457,7 @@ app.addEventListener("click", async e => {
   if (img) { e.stopPropagation(); const [k, t, j] = img.dataset.img.split(":"), v = D.venues[+k];
     const list = t === "p" ? v.photos.map(x => ({ url: x.url, cap: x.credit ? "Photo: " + x.credit : v.name })) : (v.layouts || []).map(l => ({ url: l.png, cap: "Your layout" + (l.space ? " · " + l.space : "") })).concat((v.floorplans || []).map(f => ({ url: f.url, cap: f.room || "Venue floor plan" })));
     const start = t === "p" ? +j : t === "l" ? +j : (v.layouts || []).length + +j; showLB(list, start); return; }
+  if (e.target.closest("[data-tog]")) { showAll = !showAll; render(); return; }
   if (e.target.closest(".ic a, .lk, a")) return;
   const r = e.target.closest("[data-row]");
   if (r) { const k = +r.dataset.row; open = open === k ? null : k; render(); return; }
