@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/brand/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BestVenue.ai Admin</title><meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f1f2f4;--card:#fff;--ink:#1a1c23;--muted:#6b7280;--line:#e5e7eb;--top:#0f1b3d;--accent:#3730a3;--accentSoft:#eef0fb;--gS:#dff5ea;--gT:#0b6e4d;--aS:#fff1d6;--aT:#8a4b00;--rS:#fde6df;--rT:#a3290a;--nS:#eceef1;--bS:#e3e8ff;--bT:#2c2a8a}
-*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+:root{--bg:#f1f2f4;--card:#fff;--ink:#1a1c23;--muted:#6b7280;--line:#e5e7eb;--top:#0f2e22;--accent:#3c7a1e;--accentSoft:#eef5dc;--gS:#eef5dc;--gT:#2f6418;--aS:#fff1d6;--aT:#8a4b00;--rS:#fde6df;--rT:#a3290a;--nS:#eceef1;--bS:#eef5dc;--bT:#2f6418}
+*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.45 "Hanken Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}a{color:var(--accent)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* top bar */
 .top{position:sticky;top:0;z-index:30;height:56px;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
-.brand{font-weight:700;white-space:nowrap;min-width:180px}.brand span{color:#9fb0ff}
+.brand{font-weight:700;white-space:nowrap;min-width:180px}.brand span{color:#c6f432}
 .search{flex:1;max-width:460px;position:relative}.search input{width:100%;height:36px;border-radius:10px;border:1px solid #2c3a66;background:#1b2a55;color:#fff;padding:0 12px 0 34px;font:inherit}
-.search input::placeholder{color:#a9b4d6}.search svg{position:absolute;left:10px;top:10px;opacity:.7}
+.search input::placeholder{color:#bfd3c4}.search svg{position:absolute;left:10px;top:10px;opacity:.7}
 .sres{position:absolute;top:42px;left:0;right:0;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden;display:none}.sres.on{display:block}
 .sres button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;border-bottom:1px solid var(--line)}
 .topr{margin-left:auto;display:flex;gap:8px;align-items:center}
@@ -24,8 +24,8 @@ button{font:inherit;color:inherit;cursor:pointer}a{color:var(--accent)}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--nS);border-radius:10px;padding:3px;margin-bottom:12px}.seg button{border:0;background:none;border-radius:8px;padding:8px}.seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.presets button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px;text-align:left}.presets button.on{border-color:var(--accent);background:var(--accentSoft);color:var(--accent);font-weight:600}
 .custom{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.custom label{font-size:12px;color:var(--muted)}.custom input{width:100%;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font:inherit}
-.apply{height:36px;border:0;border-radius:9px;background:var(--accent);color:#fff;padding:0 14px;font-weight:600}
-.scrim{position:fixed;inset:0;z-index:35;background:rgba(15,27,61,.25);display:none}.scrim.on{display:block}
+.apply{height:36px;border:0;border-radius:9px;background:#b8e62e;color:#0f2e22;padding:0 14px;font-weight:600}
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(15,46,34,.25);display:none}.scrim.on{display:block}
 /* shell */
 .shell{display:grid;grid-template-columns:216px 1fr;min-height:calc(100vh - 56px)}
 nav.side{padding:12px 10px;border-right:1px solid var(--line);background:#ebedf0}
@@ -57,7 +57,7 @@ tr.row{cursor:pointer}tr.row:hover td{background:#f7f8fa}
 .pg{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 14px;color:var(--muted);font-size:13px}
 .pg button{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:30px}.pg button:disabled{opacity:.35;cursor:default}
 .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;background:var(--nS);color:#3d4450;white-space:nowrap}
-.ebtn.sec{background:#fff;color:#3730a3;border:1px solid #e3e7f1}.ban.warn{background:#fff7e6;color:#8a5a00;border-radius:10px;padding:8px 12px}.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
+.ebtn.sec{background:#fff;color:#3c7a1e;border:1px solid #dde5d6}.ban.warn{background:#fff7e6;color:#8a5a00;border-radius:10px;padding:8px 12px}.badge.g{background:var(--gS);color:var(--gT)}.badge.a{background:var(--aS);color:var(--aT)}.badge.r{background:var(--rS);color:var(--rT)}.badge.b{background:var(--bS);color:var(--bT)}
 .tier{font-weight:700;font-size:11px;border-radius:6px;padding:2px 6px;background:var(--nS);color:#3d4450}.tier.t1{background:var(--bS);color:var(--bT)}.tier.t2{background:var(--gS);color:var(--gT)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .notice{background:#fff7e6;border:1px solid #f4d8a6;border-radius:12px;padding:12px 16px;margin-bottom:16px}
@@ -96,9 +96,9 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
  .two{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}.ph .rng{display:none}
 }
 @media (min-width:821px){.msort{display:none}}
-.ef{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.ein{width:100%;font:inherit;font-size:14px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;box-sizing:border-box}.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.ebtn{border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;padding:9px 14px}.ebtn.g{background:#047857}.ebtn.r{background:#b91c1c}.et{width:100%;border-collapse:collapse;font-size:14px}.et td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
-</style></head><body>
-<header class="top"><div class="brand">BestVenue<span>.ai</span> <em style="font-style:normal">Admin</em></div>
+.ef{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.ein{width:100%;font:inherit;font-size:14px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;box-sizing:border-box}.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.ebtn{border:0;border-radius:8px;background:#b8e62e;color:#0f2e22;font-weight:600;padding:9px 14px}.ebtn.g{background:#2f6418}.ebtn.r{background:#b91c1c}.et{width:100%;border-collapse:collapse;font-size:14px}.et td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style></head><body>
+<header class="top"><div class="brand"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tadmin"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#tadmin)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span> <em style="font-style:normal">Admin</em></div>
 <div class="search" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search leads, venues, operators…" autocomplete="off"><div class="sres" id="sres"></div></div>
 <div class="topr">
  <button class="tbtn" id="sbtn" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -118,7 +118,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
 <script>
 {
 let SHEET_URL = "#";
-const API = "https://api.bestvenue.ai";
+const API = "";
 const SERVER = "Google Sheets", TOOL = "get_values";
 const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
 const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
@@ -675,7 +675,7 @@ function vEdit(id){
   <div class="card"><div class="cb"><button class="ebtn">Save</button></div></div></div></div></form>
   <div class="card"><div class="ch">Facts</div><div class="cb"><table class="et">${facts || "<tr><td class='mut'>None</td></tr>"}</table>
   <form id="factadd" data-ref="${esc(id)}" class="eg" style="margin-top:12px">${field("Field", inp("field", "", { ph: "capacity" }))}${field("Room", inp("room", ""))}${field("Layout", inp("layout", "", { ph: "seated / standing / max" }))}${field("Value", inp("value", ""))}${field("Source URL", inp("source_url", ""))}${field("Source type", inp("source_type", "", { ph: "venue_site / venue_confirmed / third_party" }))}<div><button class="ebtn">Add fact</button></div></form></div></div>
-  <div class="card"><div class="ch">Rooms <span class="mut">Traced from the floor plans. Approved rooms are used to draw planners' layouts.</span></div><div class="cb">${(e.rooms || []).map(r => `<div class="room" style="border:1px solid #e3e7f1;border-radius:12px;padding:12px;margin:0 0 12px">
+  <div class="card"><div class="ch">Rooms <span class="mut">Traced from the floor plans. Approved rooms are used to draw planners' layouts.</span></div><div class="cb">${(e.rooms || []).map(r => `<div class="room" style="border:1px solid #dde5d6;border-radius:12px;padding:12px;margin:0 0 12px">
    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(r.space || r.room.name)}</b><span class="badge ${r.status === "approved" ? "g" : r.status === "rejected" ? "r" : "a"}">${esc(r.status.replace("_", " "))}</span></div>
    <div class="mut" style="font-size:13px;margin:4px 0 8px">${esc(r.area_sqft || "?")} sq ft · scale from ${esc(r.scale_source || "?")}${r.scale_notes ? " (" + esc(r.scale_notes) + ")" : ""} · confidence ${r.confidence != null ? Number(r.confidence).toFixed(2) : "?"}</div>
    ${r.issues ? `<div class="ban warn" style="display:block;margin:0 0 8px;font-size:13px">${r.issues.split("\n").map(esc).join("<br>")}</div>` : ""}
@@ -819,12 +819,12 @@ function applyCity(){
 $("cityf") && $("cityf").addEventListener("change", e => { CITY = e.target.value; try { localStorage.setItem("bv_admin_city", CITY); } catch (err) {} applyCity(); });
 try { if (/^#t=/.test(location.hash)) { localStorage.setItem("bv_admin", decodeURIComponent(location.hash.slice(3))); history.replaceState(null, "", location.pathname + "#/"); } TOKEN = localStorage.getItem("bv_admin"); } catch (e) {}
 function signin(msg){
- document.body.insertAdjacentHTML("beforeend", `<div id="login" style="position:fixed;inset:0;background:#f5f7fc;display:flex;align-items:center;justify-content:center;z-index:100;padding:20px">
-  <form id="lf" style="background:#fff;border:1px solid #e3e7f1;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,27,61,.1)">
-  <p style="margin:0 0 4px;font-weight:800;font-size:20px">BestVenue<span style="color:#4f46e5">.ai</span> admin</p>
+ document.body.insertAdjacentHTML("beforeend", `<div id="login" style="position:fixed;inset:0;background:#f3f6ec;display:flex;align-items:center;justify-content:center;z-index:100;padding:20px">
+  <form id="lf" style="background:#fff;border:1px solid #dde5d6;border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(15,46,34,.1)">
+  <p style="margin:0 0 4px;font-weight:800;font-size:20px">BestVenue<span style="color:#3c7a1e">.ai</span> admin</p>
   <p class="mut" style="margin:0 0 18px">Team only. We'll email you a sign-in link.</p>
   <input id="le" type="email" required placeholder="you@bestvenue.ai" style="width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font:inherit;margin-bottom:12px">
-  <button style="width:100%;padding:12px;border:0;border-radius:10px;background:#3730a3;color:#fff;font-weight:700;font:inherit;cursor:pointer">Email me a link</button>
+  <button style="width:100%;padding:12px;border:0;border-radius:10px;background:#b8e62e;color:#0f2e22;font-weight:700;font:inherit;cursor:pointer">Email me a link</button>
   <p id="lm" class="mut" style="margin:12px 0 0;font-size:14px">${esc(msg || "")}</p></form></div>`);
  $("lf").addEventListener("submit", async e => { e.preventDefault(); $("lm").textContent = "Sending…";
   try { const r = await (await fetch(API + "?a=api_admin_login&email=" + enc($("le").value.trim()))).json(); $("lm").textContent = r.message || r.error || "Check your email."; }
