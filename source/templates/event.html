@@ -207,7 +207,7 @@ function detail(v, k) {
 function venues(D) {
   const n = D.venues.length;
   const head = `<div class="sec"><h2>Interested venues${n ? `<span class="count">${n}</span>` : ""}</h2></div>`;
-  if (!n) return head + `<div class="empty"><img src="/brand/mark.svg" alt=""><div><b>No venues yet</b><span class="mut">${D.contacted ? `We've contacted ${esc(D.contacted)} venue${D.contacted === 1 ? "" : "s"}. ` : ""}Interested venues show up here, usually within 48 hours.</span></div></div>`;
+  if (!n) return head + `<div class="empty"><img src="/brand/mark.svg" alt=""><div><b>No venues yet</b><span class="mut">Your best matches will show up here once they confirm availability, interest &amp; pricing.</span></div></div>`;
   return head + `<table><thead><tr><th>Venue</th><th>Match</th><th class="cap-c">Capacity</th><th>Status</th><th>Contact</th><th class="chev-c"></th></tr></thead><tbody>${D.venues.map(row).join("")}</tbody></table>`;
 }
 function render() {
