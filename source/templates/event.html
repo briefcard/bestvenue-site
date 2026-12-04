@@ -55,7 +55,7 @@ function card(v) {
     <p class="area">${esc([v.area, v.city].filter(Boolean).join(" · "))}${v.rating ? ` · <b style="color:#0f1b3d">★ ${esc(v.rating.avg)}</b> (${esc(v.rating.count)})` : ""}</p>
     ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
     <p class="contact">${[c.name ? esc(c.name) : "", c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "", c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : "", c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener">Website</a>` : ""].filter(Boolean).join(" · ")}</p>
-    ${(v.floorplans || []).length ? `<div class="row"><button class="lnk" data-fp="${esc(v.floorplans[0].url)}">View floor plan</button></div>` : ""}</div></div>`;
+    ${(v.floorplans || []).length ? `<div class="row">${v.floorplans.slice(0, 6).map(fp => `<button class="lnk" data-fp="${esc(fp.url)}">${fp.room ? esc(fp.room) + " floor plan" : "View floor plan"}</button>`).join("")}</div>` : ""}</div></div>`;
 }
 function rundown(R) {
   if (!R || !R.count) return "";
