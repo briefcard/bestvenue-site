@@ -6,7 +6,8 @@ One config file per city in cities/. Run:
 """
 import glob, html, json, os, shutil, sys
 
-SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", "")}
+SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
+        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 PREVIEW = "--preview" in sys.argv
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview" if PREVIEW else "dist")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -621,7 +622,7 @@ def build():
                   "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
             if live_v: urls.append(vurl)
         cfg = {"name": c["name"], "label": city_label(c), "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
-        write(path + "start/index.html", quiz_tpl.replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
+        write(path + "start/index.html", quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
 
 
     # ---------- venue partner onboarding ----------

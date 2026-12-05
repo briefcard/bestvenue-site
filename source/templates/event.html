@@ -40,7 +40,11 @@
 .ev .closes{margin:18px 0 0;font-size:14px;color:#d9ef9a}
 /* interested venues */
 .ev .sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 14px}
-.ev .reach{margin:0 0 34px}.ev .rnote{margin:-6px 0 14px;font-size:15px}
+.ev .reach{margin:0 0 34px}
+.ev .int{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}.ev .int.on{background:var(--ink);border-color:var(--ink);color:var(--lime2)}
+.ev .cbox{background:var(--lime);border-radius:18px;padding:22px 24px;margin:0 0 24px}.ev .cbox h2{margin:0 0 4px}.ev .cbox .mut{color:var(--ink);opacity:.8}
+.ev .cfm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.ev .cfm input{width:170px;font:inherit;font-size:24px;letter-spacing:.3em;text-align:center;padding:9px 12px;border:1.5px solid var(--ink);border-radius:12px;background:#fff}
+.ev .cbox .btn{background:var(--ink);color:#fff}.ev .cbox .lk{cursor:pointer;font:inherit;font-size:14px}.ev .rnote{margin:-6px 0 14px;font-size:15px}
 .ev .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .ev .rc{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
 .ev .rc.off{opacity:.55}
@@ -139,7 +143,7 @@ const IC = {
  down: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>'
 };
 const STEPS = [["received", "Received"], ["matched", "Matched"], ["contacted", "Venues contacted"], ["interested", "Venues interested"], ["booked", "Booked"]];
-let D = null, open = null, busy = false, showAll = false, editing = false, saved = "", wdMsg = "", LB = { list: [], i: 0 };
+let D = null, open = null, busy = false, showAll = false, editing = false, saved = "", wdMsg = "", cMsg = "", LB = { list: [], i: 0 };
 
 async function call(a, extra) {
   const q = new URLSearchParams(Object.assign({ a }, a === "api_track" ? {} : { k: K }, extra || {}));
@@ -210,7 +214,7 @@ function statusPill(v) {
   if (s === "Won") return `<span class="pill won">Booked</span>`;
   if (/Lost|Declined|Closed/.test(s)) return `<span class="pill no">Not available</span>`;
   if (/Active|Quote Sent/.test(s)) return `<span class="pill yes">Responded</span>`;
-  return `<span class="pill wait">Interested</span>`;
+  return `<span class="pill yes">Available</span>`;
 }
 function row(v, k) {
   const c = v.contact || {}, p = (v.photos || [])[0];
@@ -251,7 +255,7 @@ function editor(L) {
     <label class="w">Anything else?<textarea name="note" rows="3" placeholder="A second space, dietary needs, a new deadline…"></textarea></label></div>
     <div class="eb"><button class="btn" type="submit">Save changes</button><button type="button" class="lk" id="edx">Cancel</button><span class="mut" id="ederr"></span></div></form>`;
 }
-const RS = { checking: ["wait", "Checking availability"], interested: ["yes", "Interested"], withdrawn: ["", "Withdrawn"], no_reply: ["", "No reply"], not_available: ["no", "Not available"] };
+const RS = { checking: ["wait", "Checking availability"], available: ["yes", "Available"], withdrawn: ["", "Withdrawn"], no_reply: ["", "No reply"], not_available: ["no", "Not available"] };
 function reached(D) {
   const list = D.reached || [];
   if (!list.length) return "";
@@ -262,6 +266,7 @@ function reached(D) {
       <small class="mut">${esc([c.area, c.city].filter(Boolean).join(" · "))}</small>
       <div class="ra"><span class="pill ${cls}">${esc(label)}</span>
       ${lay ? `<button class="lk sm" data-rlay="${k}">Your layout</button>` : ""}
+      ${c.state === "checking" || c.state === "available" ? `<button class="int ${c.interested ? "on" : ""}" data-int="${esc(c.id)}" aria-pressed="${!!c.interested}">${c.interested ? "Interested ✓" : "Interested"}</button>` : ""}
       ${c.state === "checking" ? `<button class="pass" data-wd="${esc(c.id)}">Not interested</button>` : ""}</div></div></div>`; };
   return `<section class="reach"><div class="sec"><h2>We've reached out to these venues</h2></div>
     <p class="mut rnote">Not interested in one? Let us know and we'll withdraw the request.</p>
@@ -269,9 +274,15 @@ function reached(D) {
 }
 function venues(D) {
   const n = D.venues.length;
-  const head = `<div class="sec"><h2>Interested venues${n ? `<span class="count">${n}</span>` : ""}</h2></div>`;
+  const head = `<div class="sec"><h2>Available venues${n ? `<span class="count">${n}</span>` : ""}</h2></div>`;
   if (!n) return head + `<div class="empty"><img src="/brand/mark.svg" alt=""><div><b>No venues yet</b><span class="mut">Your best matches will show up here once they confirm availability, interest &amp; pricing.</span></div></div>`;
   return head + `<table><thead><tr><th>Venue</th><th>Match</th><th class="cap-c">Capacity</th><th>Status</th><th>Contact</th><th class="chev-c"></th></tr></thead><tbody>${D.venues.map(row).join("")}</tbody></table>`;
+}
+function confirmBox(D) {
+  if (D.confirmed !== false) return "";
+  return `<div class="cbox"><h2>Confirm your email</h2><p class="mut">Enter the 6-digit code we sent to ${esc(D.email_hint || "your email")}. Then we'll send your request to venues.</p>
+    <div class="cfm"><input id="ccode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="cgo">Confirm</button><button class="lk" id="cre">Send a new code</button></div>
+    <p class="mut" id="cmsg">${esc(cMsg)}</p></div>`;
 }
 function render() {
   if (!D.ok) { lookup(D.error); return; }
@@ -279,6 +290,7 @@ function render() {
   document.title = (L.event_type || "Your event") + " | BestVenue.ai";
   app.innerHTML = `<div class="eyebrow"><span class="idp">EVENT ID <span>${esc(L.id)}</span></span>${L.company ? `<span class="mut">${esc(L.company)}</span>` : ""}</div>
     <h1>${esc(L.event_type || "Your event")}</h1><p class="sub">${esc([L.guests ? L.guests + " guests" : "", fdate(L.date)].filter(Boolean).join(" · "))}</p>
+    ${confirmBox(D)}
     ${progress(D.stage || "received")}
     <div class="grid">${details(L)}${summary(D)}</div>
     ${reached(D)}
@@ -305,6 +317,10 @@ app.addEventListener("click", async e => {
   if (img) { e.stopPropagation(); const [k, t, j] = img.dataset.img.split(":"), v = D.venues[+k];
     const list = t === "p" ? v.photos.map(x => ({ url: x.url, cap: x.credit ? "Photo: " + x.credit : v.name })) : (v.layouts || []).map(l => ({ url: l.png, cap: "Your layout" + (l.space ? " · " + l.space : "") })).concat((v.floorplans || []).map(f => ({ url: f.url, cap: f.room || "Venue floor plan" })));
     const start = t === "p" ? +j : t === "l" ? +j : (v.layouts || []).length + +j; showLB(list, start); return; }
+  const it = e.target.closest("[data-int]");
+  if (it && !busy) { busy = true; const x = await call("api_intent", { id: it.dataset.int, on: it.getAttribute("aria-pressed") !== "true" }); busy = false; if (x.reached) D = x; wdMsg = x.ok === false ? (x.error || "") : ""; render(); return; }
+  if (e.target.id === "cgo" && !busy) { const c = (document.getElementById("ccode").value || "").replace(/\D/g, ""); if (c.length !== 6) { cMsg = "Enter the 6-digit code."; render(); return; } await confirmWith(c); return; }
+  if (e.target.id === "cre" && !busy) { busy = true; const x = await call("api_resend"); busy = false; cMsg = x.msg || x.error || ""; render(); return; }
   const wd = e.target.closest("[data-wd]");
   if (wd && !busy) { if (wd.dataset.sure !== "1") { wd.dataset.sure = "1"; wd.textContent = "Tap again to withdraw"; return; }
     busy = true; wd.textContent = "Withdrawing…"; const x = await call("api_withdraw", { id: wd.dataset.wd }); busy = false;
@@ -322,10 +338,17 @@ app.addEventListener("click", async e => {
   if (e.target.id === "edx") { editing = false; render(); return; }
 });
 
+async function confirmWith(code) {
+  busy = true; const x = await call("api_confirm", { code }); busy = false;
+  if (x.lead) D = { ...x, ok: true }; cMsg = x.confirmed ? "" : (x.error || "Please try again."); render();
+}
 (async () => {
   if (!K) { const q = new URLSearchParams(location.search); lookup("", q.get("id") || "", ""); return; }
   if (!API) { D = { ok: false, error: "Preview mode: the backend isn't connected in this build." }; render(); return; }
   try { D = await call("api_event"); } catch (err) { D = { ok: false, error: "We couldn't load your event. Please refresh." }; }
   render(); if (location.hash === "#more") setTimeout(() => document.getElementById("more")?.scrollIntoView(), 50);
+  // the one-click link from the confirmation email
+  const code = new URLSearchParams(location.search).get("code");
+  if (code && D.ok && D.confirmed === false) { await confirmWith(code); history.replaceState(null, "", location.pathname + "?k=" + encodeURIComponent(K)); }
 })();
 </script>
