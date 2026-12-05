@@ -116,7 +116,7 @@ h3{font-size:17px;margin:0 0 4px}
 .check{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--green)}
 section.band{padding:clamp(40px,6vw,80px) 0}
 section.alt{background:var(--soft)}
-.cats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:22px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
 .cat{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;line-height:1.3;transition:border-color .2s,box-shadow .2s}
 .cat:hover{border-color:#c6f432;box-shadow:var(--shadow)}
 .cat svg{width:28px;height:28px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -451,7 +451,7 @@ function detail(v, k) {
   return `<div class="dg"><div>${gal}${plans ? `<div style="margin-top:12px">${plans}</div>` : ""}</div><div>${ct}${why}${pass}</div></div>`;
 }
 const FLEX = ["Exact date", "Flexible within a week", "Flexible within the month", "Just exploring"];
-const SEAT = ["Everyone seated for a meal", "Mostly standing, with some seating", "A mix: seated dinner plus a standing area", "Theater-style for presentations", "Walk-around gallery or pop-up", "Not sure, recommend one"];
+const SEAT = ["Everyone seated for a meal", "Mostly standing, with some seating", "A mix: seated dinner plus a standing area", "Theater-style for presentations", "Walk-around gallery or pop-up", "Yoga mats or open floor", "Not sure, recommend one"];
 const BUD = [["lt5", "$5k or less"], ["5-20", "$5k – $20k"], ["20-100", "$20k – $100k"], ["100-500", "$100k – $500k"], ["500+", "$500k+"]];
 const opt = (list, cur) => `<option value="">Choose</option>` + list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`; }).join("");
 function editor(L) {

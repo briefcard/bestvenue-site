@@ -144,7 +144,7 @@ h3{font-size:17px;margin:0 0 4px}
 .check{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--green)}
 section.band{padding:clamp(40px,6vw,80px) 0}
 section.alt{background:var(--soft)}
-.cats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:22px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
 .cat{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;line-height:1.3;transition:border-color .2s,box-shadow .2s}
 .cat:hover{border-color:#c6f432;box-shadow:var(--shadow)}
 .cat svg{width:28px;height:28px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -260,9 +260,10 @@ ICONS = {
  "Gallery": '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
  "Private": '<path d="M4 21h16M5 21v-7h14v7M12 14V9M12 6a1.5 1.5 0 1 0 0-.01"/>',
  "Wedding": '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="M10 5l2-2 2 2"/>',
+ "Wellness": '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M6 11l6 2 6-2M8 20l4-6 4 6M3 21h18"/>',
 }
 CATS = [("Corporate events", "Corporate"), ("Holiday & company parties", "Party"), ("Launches & activations", "Launch"),
-        ("Conferences & offsites", "Conference"), ("Gallery & pop-ups", "Gallery"), ("Private celebrations", "Private"), ("Weddings", "Wedding")]
+        ("Conferences & offsites", "Conference"), ("Gallery & pop-ups", "Gallery"), ("Private celebrations", "Private"), ("Weddings", "Wedding"), ("Wellness & fitness", "Wellness")]
 US_STATES = {"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"}
 def city_label(c):
     """Miami, FL · the one way a city is written in data, search and admin."""
@@ -270,7 +271,7 @@ def city_label(c):
     return f'{c["name"]}, {st}'
 
 QUIZ_TYPES = {"Corporate events": "Corporate event", "Holiday & company parties": "Company or holiday party", "Launches & activations": "Product launch or brand activation",
-              "Conferences & offsites": "Conference, meeting or offsite", "Gallery & pop-ups": "Gallery, pop-up or exhibition", "Private celebrations": "Private celebration", "Weddings": "Wedding"}
+              "Conferences & offsites": "Conference, meeting or offsite", "Gallery & pop-ups": "Gallery, pop-up or exhibition", "Private celebrations": "Private celebration", "Weddings": "Wedding", "Wellness & fitness": "Wellness or fitness"}
 
 def link(rel_root, path, query=""):
     p = rel_root + path
