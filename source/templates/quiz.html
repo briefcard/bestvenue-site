@@ -305,6 +305,7 @@ const STEPS = [
  {id:"role",type:"single",title:"What's your role?",opts:["Executive or office assistant","In-house events or marketing","Event planner or agency","HR or people team","Founder or executive","Planning a private event"]},
  {id:"company",type:"text",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
  {id:"contact",type:"contact",title:"Where should we send your matches?"},
+ {id:"verify",type:"verify",title:"Confirm your email"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
 ];
@@ -314,7 +315,7 @@ const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L = n => String.fromCharCode(65+n);
 const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
-const total = STEPS.length-3;
+const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
 function band(){return BANDS.find(b=>b.id===A.budget)}
 function countFor(b){const g=+A.guests||0;return PROPERTIES.filter(p=>p.band===b.id&&(!g||(g>=p.minGuests&&g<=p.maxGuests))).length}
@@ -324,12 +325,12 @@ function render(){
  document.getElementById("prog").style.width = (i/(STEPS.length-1)*100)+"%";
  document.getElementById("up").disabled = i===0||s.type==="done"||s.type==="matching";
  document.getElementById("down").disabled = s.type==="done"||s.type==="matching";
- document.querySelector(".nav").style.display = (s.type==="done"||s.type==="matching") ? "none" : "";
+ document.querySelector(".nav").style.display = (s.type==="done"||s.type==="matching"||s.type==="verify") ? "none" : "";
  const entering = i !== lastRenderedI; lastRenderedI = i;
  let h = `<div class="step${entering ? " enter" : ""}">`;
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
- if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching") h+=`<div class="num">${qNum()} of ${total}</div>`;
+ if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${qNum()} of ${total}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>`;
  if(s.type==="single"||s.type==="multi"){
@@ -365,6 +366,11 @@ function render(){
  }
 
 
+ if(s.type==="verify"){
+  h+=`<p class="hint">Enter the 6-digit code we sent to <b>${esc(A.email||"your email")}</b>.</p>
+  <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Confirm</button></div>
+  <p class="hint" style="margin-top:14px"><button class="chip" data-resend>Send a new code</button></p>`;
+ }
  if(s.type==="matching"){
   const pool = matchPool(), wins = pool.filter(v=>!v.why).slice(0,3);
   if(wins.length<3) pool.filter(v=>!wins.includes(v)).slice(0,3-wins.length).forEach(v=>{v.closest=true;wins.push(v)});
@@ -417,7 +423,7 @@ function render(){
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
  if(s.type==="contact" && TS_SITEKEY) loadTS();
- if(s.type==="done" && RESULT && RESULT.confirm && !CONFIRMED) setTimeout(()=>document.getElementById("code")?.focus(),50);
+ if(s.type==="verify") setTimeout(()=>document.getElementById("code")?.focus(),50);
  if(showPool){ const cur = poolAt(i); if(entering) setTimeout(()=>applyPool(cur), 380); else applyPool(cur); }
  lastPoolIdx = i;
 }
@@ -457,17 +463,24 @@ function next(){
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
  if(s.type==="contact"){
   A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
-  if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email."); if(!A.consent) return err("Please tick the box so we can send your matches.");
-  submit();
+  if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email.");
+  if(A.phone && !validPhone(A.phone)) return err("Check your phone number, or leave it blank.");
+  if(!A.consent) return err("Please tick the box so we can send your matches.");
+  if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
+  const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
+  submit().then(()=>{ if(!RESULT || RESULT.ok===false) return; i = idx(RESULT.confirm && !CONFIRMED ? "verify" : "matching"); render(); window.scrollTo(0,0); });
+  return;
  }
+ if(s.type==="verify") return;
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
-function prev(){ if(i>0){ i--; render(); } }
+function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
+function prev(){ if(i>0){ i--; if(STEPS[i].type==='verify') i--; render(); } }
 async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a, k: RESULT.k }, extra||{})); return (await fetch(SUBMIT_URL+"?"+q.toString())).json(); }
 async function confirmCode(b){
  const c = (document.getElementById("code").value||"").replace(/\D/g,""); if(c.length!==6) return err("Enter the 6-digit code.");
  b.disabled = true; b.textContent = "Confirming…";
- try { const r = await apiGet("api_confirm", { code: c }); if(r.confirmed){ CONFIRMED = true; render(); return; } err(r.error || "Please try again."); }
+ try { const r = await apiGet("api_confirm", { code: c }); if(r.confirmed){ CONFIRMED = true; i = idx("matching"); render(); window.scrollTo(0,0); return; } err(r.error || "Please try again."); }
  catch(e){ err("Please try again."); }
  b.disabled = false; b.textContent = "Confirm";
 }
@@ -477,8 +490,8 @@ async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { if(r && r.ok===false && r.error){ RESULT = null; i = idx("contact"); render(); err(r.error); TS_TOKEN = ""; return; } TS_TOKEN = ""; RESULT = r; if(STEPS[i].type==="done") render(); };
- try{ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false})); }catch(e){ done({ok:false}); }
+ const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("contact"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
+ return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false}));
 }
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
@@ -501,7 +514,7 @@ app.addEventListener("click",e=>{
 document.getElementById("up").addEventListener("click",prev);
 document.getElementById("down").addEventListener("click",next);
 document.addEventListener("keydown",e=>{
- const s = STEPS[i]; if(s.type==="done") return; if(s.type==="matching"){ if(e.key==="Enter"&&document.getElementById("endbtn")?.classList.contains("show")){e.preventDefault();next()} return; }
+ const s = STEPS[i]; if(s.type==="done") return; if(s.type==="verify"){ if(e.key==="Enter"){ e.preventDefault(); confirmCode(document.querySelector("[data-confirm]")); } return; } if(s.type==="matching"){ if(e.key==="Enter"&&document.getElementById("endbtn")?.classList.contains("show")){e.preventDefault();next()} return; }
  const inField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
  if(e.key==="Enter"){ if(s.type==="long"&&!(e.ctrlKey||e.metaKey)) return; if(document.activeElement.type==="checkbox") return; e.preventDefault(); next(); return; }
  if(inField) return;
