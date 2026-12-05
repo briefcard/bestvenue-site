@@ -157,7 +157,7 @@ section.alt{background:var(--soft)}
 .sample img{display:block;width:100%;height:auto;border-radius:8px}
 .sample figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:24px}
-.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 8px}.val{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}.val i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eef5dc;color:#2f6418;font-style:normal;font-weight:800;margin-bottom:10px}.val h3{font-size:18px;margin:0 0 6px}.val p{margin:0;color:var(--muted);font-size:15px}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 8px}.val{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}.val i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eef5dc;color:#2f6418;font-style:normal;font-weight:800;margin-bottom:10px}.val{display:flex;align-items:center;gap:12px}.val i{margin:0;flex:none}.val h3{font-size:17px;margin:0}.val p{margin:0;color:var(--muted);font-size:15px}
 .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .step i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef5dc;color:var(--accent);font-style:normal;font-weight:800;margin-bottom:12px}
 .step p{margin:0;color:var(--muted);font-size:15.5px}
@@ -421,10 +421,10 @@ def heart_hero(rel_root):
 
 import base64
 SAMPLE_IMG = "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(HERE, "sample_layout.jpg"), "rb").read()).decode()
-GETS = [("Match", "Venues that actually fit", "Matched to your guest count, budget range, dates and the feel you're after. No endless scrolling."),
-        ("Layout", "Floor plans laid out for your event", "See your event in each space: seated dinner, cocktail or presentation, set for your number of guests."),
-        ("Catering", "Catering options, when available", "In-house menus or the venue's preferred caterers, included with your matches. Where a venue has its own catering rules, we tell you up front."),
-        ("Intro", "Venues come to you", "Interested venues contact you directly within 3 business days. No inquiry forms.")]
+GETS = [("Match", "Venues that actually fit", "Guests, budget, date and feel."),
+        ("Layout", "Floor plans laid out for your event", "Seated, cocktail or presentation."),
+        ("Catering", "Catering options, when available", "In-house or preferred caterers."),
+        ("Intro", "Venues come to you", "Within 3 business days. No forms.")]
 def gets_html(sample_note=True):
     cards = "".join(f'<div class="get{" on" if i == 0 else ""}" data-i="{i}">{icon(k)}<div><h3>{e(t)}</h3><p>{e(d)}</p><div class="pr"><i></i></div></div></div>' for i, (k, t, d) in enumerate(GETS))
     vk = lambda k, n, a, c="": f'<div class="vk {c}">{art(k)}<p><b>{e(n)}</b><br>{e(a)}</p></div>'
@@ -466,15 +466,15 @@ VALUES = [("Less hassle, better options", "One request reaches every venue that 
           ("Doesn't care about SEO", "We match on fit, not on who ranks on Google."),
           ("Not sponsored", "Venues can't pay to rank higher."),
           ("Responses within 72 hours", "Weekends and holidays don't count. Then the request closes.")]
-VALUES_HTML = '<div class="vals">' + "".join(f'<div class="val"><i>✓</i><h3>{e(t)}</h3><p>{e(d)}</p></div>' for t, d in VALUES) + '</div>'
+VALUES_HTML = '<div class="vals">' + "".join(f'<div class="val"><i>✓</i><h3>{e(t)}</h3></div>' for t, d in VALUES) + '</div>'
 
 def why_ai(start_href, city=""):
-    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{VALUES_HTML}{race_html()}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
+    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2>{VALUES_HTML}{race_html()}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
 
 STEPS_HTML = """<div class="steps">
-<div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>
-<div class="step"><i>2</i><h3>Get your matches</h3><p>A shortlist of venues with floor plans laid out for your guests, plus catering options where the venue offers them.</p></div>
-<div class="step"><i>3</i><h3>Venues come to you</h3><p>Interested venues contact you directly within 3 business days.</p></div></div>"""
+<div class="step"><i>1</i><h3>Tell us about your event</h3><p>About 2 minutes.</p></div>
+<div class="step"><i>2</i><h3>Get your matches</h3><p>Floor plans included.</p></div>
+<div class="step"><i>3</i><h3>Venues come to you</h3><p>Within 3 business days.</p></div></div>"""
 
 
 import subprocess
@@ -522,20 +522,20 @@ def build():
     # ---------- homepage ----------
     city_opts = "".join(f'<option value="{link("", cpath(c) + "start/")}">{e(c["name"])}, {e(c["state"]["name"])}</option>' for c in live)
     cats = "".join(f'<a class="cat" href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{icon(k)}{e(n)}</a>' for n, k in CATS)
-    cityc = "".join(f'<a class="citycard" href="{link("", cpath(c))}"><div class="img">{art("city", c["name"] + " skyline illustration")}</div><div class="body"><span class="live">Live</span><h3 style="font-size:24px">{e(c["name"])}</h3><p class="sub" style="margin:6px 0 0">{e(c["lede"])}</p></div></a>' for c in live)
+    cityc = "".join(f'<a class="citycard" href="{link("", cpath(c))}"><div class="img">{art("city", c["name"] + " skyline illustration")}</div><div class="body"><span class="live">Live</span><h3 style="font-size:24px">{e(c["name"])}</h3><p class="sub" style="margin:6px 0 0">Find a venue ›</p></div></a>' for c in live)
     home_faq = FAQ_COMMON[:4]
     body = f"""<main>
 <section class="hero dark"><div class="wrap"><div><h1>Find the right venue for your <em>next event</em>.</h1>
-<p class="lede">Tell us what you're planning. We match you with venues that fit, lay out your event in each one, and the ones that want your event contact you within 3 business days. Free for planners.</p>
+<p class="lede">Venues that fit, with your event laid out in each. Free for planners.</p>
 {search_form("", city_opts)}
 <div class="popular">Popular: {''.join(f'<a href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{e(n)}</a>' for n, _ in CATS[:3])}</div></div>
 {heart_hero('')}</div></section>
-<section class="band" id="what"><div class="wrap"><h2>More than a list of venues</h2><p class="sub">Every match comes with everything you need to decide, and a direct line to the people who can say yes.</p>{gets_html()}</div></section>
+<section class="band" id="what"><div class="wrap"><h2>More than a list of venues</h2>{gets_html()}</div></section>
 {why_ai(link('', 'us/florida/miami/start/'))}
-<section class="band alt"><div class="wrap"><h2>What are you planning?</h2><p class="sub">From a team dinner to a three-day activation.</p><div class="cats">{cats}</div></div></section>
-<section class="band alt" id="how"><div class="wrap"><h2>How it works</h2><p class="sub">Planning help that feels like a concierge, without the back-and-forth.</p>{STEPS_HTML}</div></section>
-<section class="band" id="cities"><div class="wrap"><h2>Cities</h2><p class="sub">More cities are on the way.</p>{cityc}</div></section>
-<section class="band venues" id="venues"><div class="wrap"><h2>Own or manage a space?</h2><p class="sub">Property owners, managers and business tenants with unique concepts (warehouses, galleries, cafés, studios, rooftops, gardens and event venues) partner with {e(SITE['brand'])} to meet planners who have already shared their dates, budget and vision. We offer flexible partnership options built around the events we bring you.</p><a class="btn green" href="{link('', 'partners/')}">List your space</a></div></section>
+<section class="band alt"><div class="wrap"><h2>What are you planning?</h2><div class="cats">{cats}</div></div></section>
+<section class="band alt" id="how"><div class="wrap"><h2>How it works</h2>{STEPS_HTML}</div></section>
+<section class="band" id="cities"><div class="wrap"><h2>Cities</h2>{cityc}</div></section>
+<section class="band venues" id="venues"><div class="wrap"><h2>Own or manage a space?</h2><p class="sub">Meet planners with their date, budget and vision ready.</p><a class="btn green" href="{link('', 'partners/')}">List your space</a></div></section>
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(home_faq)}</div></section>
 </main>
 <script>{{document.querySelectorAll('[data-type]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{type:a.dataset.type}}))}}catch(e){{}}}}))}}</script>"""
@@ -573,7 +573,7 @@ def build():
         body = f"""<main>
 <section class="hero dark"><div class="wrap"><div><div class="crumbs"><a href="{link(root, '')}">Home</a> / <a href="{link(root, cs + '/')}">{e(c['country']['name'])}</a> / <a href="{link(root, cs + '/' + ss + '/')}">{e(c['state']['name'])}</a> / {e(c['name'])}</div>
 <h1>{e(c['headline'])}</h1><p class="lede">{e(c['lede'])}</p>{search_form(start, "")}</div>{heart_hero(root)}</div></section>
-<section class="band"><div class="wrap"><h2>What you get for your {e(c['name'])} event</h2><p class="sub">Every match comes with everything you need to decide, and a direct line to the people who can say yes.</p>{gets_html()}</div></section>
+<section class="band"><div class="wrap"><h2>What you get for your {e(c['name'])} event</h2>{gets_html()}</div></section>
 {why_ai(start, c['name'])}
 <section class="band alt"><div class="wrap"><h2>What are you planning in {e(c['name'])}?</h2><p class="sub">Pick an event type to start.</p><div class="cats">{cats}</div></div></section>
 {venues_sec}
