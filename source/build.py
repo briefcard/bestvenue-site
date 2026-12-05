@@ -157,6 +157,7 @@ section.alt{background:var(--soft)}
 .sample img{display:block;width:100%;height:auto;border-radius:8px}
 .sample figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:24px}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 8px}.val{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}.val i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eef5dc;color:#2f6418;font-style:normal;font-weight:800;margin-bottom:10px}.val h3{font-size:18px;margin:0 0 6px}.val p{margin:0;color:var(--muted);font-size:15px}
 .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .step i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef5dc;color:var(--accent);font-style:normal;font-weight:800;margin-bottom:12px}
 .step p{margin:0;color:var(--muted);font-size:15.5px}
@@ -203,7 +204,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .mcta{display:none}
 @media(max-width:980px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.hero .wrap{grid-template-columns:minmax(0,1fr)}.collage{max-width:560px}}
 @media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
- .steps{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
+ .steps{grid-template-columns:minmax(0,1fr)}.vals{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}.collage .listing:nth-child(3){display:none}.collage{grid-template-columns:1fr 1fr}.listing.big{grid-row:auto}.listing.big svg{aspect-ratio:4/3}
  .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta{padding-bottom:84px}}
 
@@ -461,8 +462,14 @@ def race_html():
 <p class="gem">✓ One of them is a studio that never advertises private events</p></div></div>
 <p style="margin:0 0 4px"><button class="replay" data-replay="race">↻ Replay</button> <span style="color:var(--muted);font-size:13px">Illustration</span></p>"""
 
+VALUES = [("Less hassle, better options", "One request reaches every venue that fits. No inquiry forms."),
+          ("Doesn't care about SEO", "We match on fit, not on who ranks on Google."),
+          ("Not sponsored", "Venues can't pay to rank higher."),
+          ("Responses within 72 hours", "Weekends and holidays don't count. Then the request closes.")]
+VALUES_HTML = '<div class="vals">' + "".join(f'<div class="val"><i>✓</i><h3>{e(t)}</h3><p>{e(d)}</p></div>' for t, d in VALUES) + '</div>'
+
 def why_ai(start_href, city=""):
-    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{race_html()}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
+    return f'<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event{(" in " + e(city)) if city else ""}, from the well-known to the ones you\'d never find on your own.</p>{VALUES_HTML}{race_html()}<p style="margin-top:22px"><a class="btn" href="{start_href}">Find my venue</a></p></div></section>'
 
 STEPS_HTML = """<div class="steps">
 <div class="step"><i>1</i><h3>Tell us about your event</h3><p>Type, guests, dates, budget range and the feel you're after. About two minutes.</p></div>

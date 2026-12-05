@@ -129,6 +129,7 @@ section.alt{background:var(--soft)}
 .sample img{display:block;width:100%;height:auto;border-radius:8px}
 .sample figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:24px}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 8px}.val{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}.val i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eef5dc;color:#2f6418;font-style:normal;font-weight:800;margin-bottom:10px}.val h3{font-size:18px;margin:0 0 6px}.val p{margin:0;color:var(--muted);font-size:15px}
 .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .step i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef5dc;color:var(--accent);font-style:normal;font-weight:800;margin-bottom:12px}
 .step p{margin:0;color:var(--muted);font-size:15.5px}
@@ -175,7 +176,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 .mcta{display:none}
 @media(max-width:980px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.hero .wrap{grid-template-columns:minmax(0,1fr)}.collage{max-width:560px}}
 @media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
- .steps{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
+ .steps{grid-template-columns:minmax(0,1fr)}.vals{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}.collage .listing:nth-child(3){display:none}.collage{grid-template-columns:1fr 1fr}.listing.big{grid-row:auto}.listing.big svg{aspect-ratio:4/3}
  .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta{padding-bottom:84px}}
 
@@ -225,7 +226,7 @@ h.querySelectorAll('.hh-th button').forEach(function(b){b.addEventListener('clic
 <div data-sc="2"><div class="card2"><b>Catering at this venue</b><div class="ln">In-house menu, plated or family style</div><div class="ln">3 preferred caterers on file</div><div class="ln">Outside catering allowed with a kitchen fee</div><div class="ln">Full bar run by the venue</div></div></div>
 <div data-sc="3"><div class="card2"><b>The venue's events manager contacts you</b><div class="ln">Your date, guest count and layout already in hand</div><div class="ln">Within 3 business days</div><div class="ln">No inquiry forms</div></div><span class="tag">✓ Interested</span></div>
 </div></div></div></section>
-<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event, from the well-known to the ones you'd never find on your own.</p><div class="race" data-anim="race">
+<section class="band" id="why"><div class="wrap"><h2>Why BestVenue.ai over ChatGPT or Claude?</h2><p class="sub">AI chat assistants are great for ideas. They recommend the venues that are easiest to find online. We find the ones that fit your event, from the well-known to the ones you'd never find on your own.</p><div class="vals"><div class="val"><i>✓</i><h3>Less hassle, better options</h3><p>One request reaches every venue that fits. No inquiry forms.</p></div><div class="val"><i>✓</i><h3>Doesn&#x27;t care about SEO</h3><p>We match on fit, not on who ranks on Google.</p></div><div class="val"><i>✓</i><h3>Not sponsored</h3><p>Venues can&#x27;t pay to rank higher.</p></div><div class="val"><i>✓</i><h3>Responses within 72 hours</h3><p>Weekends and holidays don&#x27;t count. Then the request closes.</p></div></div><div class="race" data-anim="race">
 <div class="pn"><p class="lbl">An AI chat assistant</p>
 <div class="bub me" data-s="1">Event venue in Miami for 160 people, industrial feel, under $60k?</div>
 <div class="bub ai" data-s="2"><div class="nm"><span>The most-reviewed hotel ballroom</span><s>capacity unverified</s></div><div class="nm"><span>A big-name rooftop bar</span><s>may not host 160</s></div><div class="nm"><span>The venue every list mentions</span><s>date not checked</s></div></div>
