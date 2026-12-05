@@ -275,7 +275,7 @@ const PRESETS = [
  {label:"Conference · 200", a:{event_type:"Conference, meeting or offsite",guests:200,seating:"Theater-style for presentations",style:["Blank canvas"],must:["Sound and AV","Stage or screen"]}},
  {label:"Cocktail party · 80", a:{event_type:"Company or holiday party",guests:80,seating:"Mostly standing, with some seating",style:["Rooftop / views"],must:["Full bar"]}},
  {label:"Product launch · 150", a:{event_type:"Product launch or brand activation",guests:150,seating:"Mostly standing, with some seating",style:["Gallery / creative"],must:["Sound and AV","Full bar"]}},
- {label:"Wellness offsite · 40", a:{event_type:"Conference, meeting or offsite",guests:40,seating:"Not sure, recommend one",style:["Garden / outdoor","Waterfront"],must:["Outdoor area"]}},
+ {label:"Wellness offsite · 40", a:{event_type:"Wellness or fitness",guests:40,seating:"Yoga mats or open floor",style:["Garden / outdoor","Waterfront"],must:["Outdoor area"]}},
  {label:"Welcome dinner · 60", a:{event_type:"Private celebration",guests:60,seating:"Everyone seated for a meal",style:["Garden / outdoor"],must:["In-house catering"]}}
 ];
 function preset(k){ const p=PRESETS[k]; if(!p) return; Object.assign(A, JSON.parse(JSON.stringify(p.a))); i = idx("event_type"); render(); }
@@ -289,9 +289,9 @@ let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; c
 
 const STEPS = [
  {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Answer a few questions and we'll send you venues matched to your event, and the ones that want your event contact you within 3 business days. About 2 minutes, and free."},
- {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Wedding","Something else"]},
+ {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Wedding","Wellness or fitness","Something else"]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
- {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Not sure, recommend one"]},
+ {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Yoga mats or open floor","Not sure, recommend one"]},
  {id:"days",type:"single",title:"How many days does the event run?",opts:["1 day","2 days","3 days or more"]},
  {id:"setup",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day, or skip if you're still exploring."},
@@ -356,7 +356,7 @@ function render(){
  }
  if(s.type==="contact"){
   h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
-  <div class="field"><label for="e">${/^(Private celebration|Wedding)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
   <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
   <div class="field"><label for="p">Phone (optional, for a faster reply)</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
   <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>

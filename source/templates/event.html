@@ -241,7 +241,7 @@ function detail(v, k) {
   return `<div class="dg"><div>${gal}${plans ? `<div style="margin-top:12px">${plans}</div>` : ""}</div><div>${ct}${why}${pass}</div></div>`;
 }
 const FLEX = ["Exact date", "Flexible within a week", "Flexible within the month", "Just exploring"];
-const SEAT = ["Everyone seated for a meal", "Mostly standing, with some seating", "A mix: seated dinner plus a standing area", "Theater-style for presentations", "Walk-around gallery or pop-up", "Not sure, recommend one"];
+const SEAT = ["Everyone seated for a meal", "Mostly standing, with some seating", "A mix: seated dinner plus a standing area", "Theater-style for presentations", "Walk-around gallery or pop-up", "Yoga mats or open floor", "Not sure, recommend one"];
 const BUD = [["lt5", "$5k or less"], ["5-20", "$5k – $20k"], ["20-100", "$20k – $100k"], ["100-500", "$100k – $500k"], ["500+", "$500k+"]];
 const opt = (list, cur) => `<option value="">Choose</option>` + list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`; }).join("");
 function editor(L) {
