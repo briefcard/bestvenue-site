@@ -56,6 +56,7 @@ button.newv{width:100%;background:none;border:0;border-top:1px solid var(--line)
 .nvf{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #d1d5db;border-radius:999px;font-size:14px;cursor:pointer;background:#fff}
 .chips input{width:auto;margin:0;accent-color:var(--acc)}.chips label:has(input:checked){border-color:var(--acc);background:#eef5dc;color:var(--acc);font-weight:600}
+.pill.prem,.t .pill.prem{background:#0f2e22;color:#c6f36b;font-size:11px;padding:1px 8px;vertical-align:2px;display:inline-block}.why{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#f3f6ec}.why summary{cursor:pointer;font-weight:600}.why ul{margin:8px 0 0;padding-left:20px}.why li{margin:2px 0}
 .lh{display:flex;align-items:center;gap:8px}.lh .pill{font-size:11px;padding:1px 8px}.pill.res{background:#fff1d6;color:#8a4b00}
 .sprow{display:grid;grid-template-columns:1fr 1fr 1fr 28px;gap:8px;row-gap:6px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid #eef2e6}.sprow>input:first-child{grid-column:1/-1}.sprow.mut{border:0;padding:0}.sprow.mut span:first-child{display:none}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#dde5d6);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef5dc;color:#3c7a1e;border-color:#d9ef9a;font-weight:700}.fp input{display:none}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.savebar{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(15,46,34,.15),0 0 0 1px var(--line)}
@@ -288,11 +289,17 @@ function nav(){
 }
 const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc([l.venue_name].concat((l.also || []).map(a => a.venue_name)).join(" + "))}</span>` : "";
 const matchList = l => [{ venue_name: l.venue_name, score: l.score }].concat(l.also || []).map(a => `${esc(a.venue_name)}${a.score ? " · " + esc(a.score) + "%" : ""}`).join("<br>");
+const PREM = l => l.premium ? ` <span class="pill prem">Premium</span>` : "";
+function whyPremium(l){
+  if (!l.premium) return "";
+  return `<details class="why"><summary>Why Premium?</summary><ul><li>Budget of $20k or more</li><li>Deciding within 4 weeks</li><li>Set event date</li><li>Verified business email</li></ul></details>`;
+}
+function roundPill(l){ return l.wave === 2 ? ` <span class="pill Won">Half price</span>` : l.wave >= 3 ? ` <span class="pill Won">65% off</span>` : ""; }
 function leadRow(l){
-  if (l.offer) return `<div class="row" data-lead="${esc(l.opp_id)}">${admin() ? `<input type="checkbox" class="pick" data-pick="${esc(l.opp_id)}" ${PICK.has(l.opp_id) ? "checked" : ""} aria-label="Select">` : ""}<div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}${l.budget ? " · " + esc(l.budget) : ""}</span><br><span class="due">Claim by ${esc(when(l.deadline))}</span></div><span class="pill lock">New request</span><span class="chev">›</span></div>`;
-  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}</span></div><span class="pill">Expired</span><span class="chev">›</span></div>`;
+  if (l.offer) return `<div class="row" data-lead="${esc(l.opp_id)}">${admin() ? `<input type="checkbox" class="pick" data-pick="${esc(l.opp_id)}" ${PICK.has(l.opp_id) ? "checked" : ""} aria-label="Select">` : ""}<div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests${PREM(l)}</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}${l.budget ? " · " + esc(l.budget) : ""}</span><br><span class="due">Claim by ${esc(when(l.deadline))}</span></div><span class="pill lock">New request</span><span class="chev">›</span></div>`;
+  if (l.locked) return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests${PREM(l)}</b><span>${vlabel(l)}${esc(fdate(l.date) || l.month)}</span></div><span class="pill">Expired</span><span class="chev">›</span></div>`;
   const sub = l.needs_booking ? `<span class="due">Add the booking amounts</span>` : l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : `<span>${esc(l.name || "")}${l.company ? " · " + esc(l.company) : ""} · ${esc(l.date || l.month)}</span>`;
-  return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests</b><span>${vlabel(l)}</span>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
+  return `<div class="row" data-lead="${esc(l.opp_id)}"><div class="t"><b>${esc(l.event_type || "Event")} · ${esc(l.guests || "?")} guests${PREM(l)}</b><span>${vlabel(l)}</span>${sub}</div><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span><span class="chev">›</span></div>`;
 }
 function banners(){
   const b = [], locked = LEADS().filter(l => l.offer).length;
@@ -334,13 +341,13 @@ function vLead(l){
   if (l.locked) {
     const facts = [["Date", fdate(l.date) || l.month], ["Guests", l.guests + (l.seating ? " · " + l.seating : "")], ["Budget", l.budget]].filter(x => x[1]).map(x => `<div class="kv"><span class="mut">${x[0]}</span><b>${esc(x[1])}</b></div>`).join("") +
       `<div class="kv"><span class="mut">${(l.also || []).length ? "Your matching venues" : "Match"}</span><b>${(l.also || []).length ? matchList(l) : esc(l.score ? l.score + "%" : "–")}</b></div>`;
-    if (!l.offer) return head + `<div class="card"><h2>Expired</h2>${facts}</div>`;
+    if (!l.offer) return head + `<div class="card"><h2>Expired${PREM(l)}</h2>${facts}${whyPremium(l)}</div>`;
     const n = freeLeft(l), a = D.account, cr = a.credits_left || 0, billing = !!a.payment;
     const btn = (how, label, sec) => `<button class="btn${sec ? " sec" : ""}" data-claim="${esc(l.opp_id)}" data-how="${how}">${label}</button>`;
     const cta = !admin() ? `<p class="mut" style="margin:14px 0 0">Only owners and managers can claim leads.</p>`
       : n > 0 ? btn("free", `Claim free · ${n} left`)
       : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim · $${l.price}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="account">Claim · $${l.price}</button>`].join(" ");
-    return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${l.wave === 2 ? ` <span class="pill Won">Half price</span>` : ""}</h2>${facts}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p></div>`;
+    return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${PREM(l)}${roundPill(l)}</h2>${facts}${whyPremium(l)}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p></div>`;
   }
   const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
    <div id="lostbox" style="display:none"><label class="f">Why was it lost?</label><select id="reason"><option value="">Choose a reason</option>${D.lost_reasons.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>
@@ -351,7 +358,7 @@ function vLead(l){
    <label class="f">Other payments, one per line (date, amount)</label><textarea id="schedule" rows="3" placeholder="2027-03-01, 8000"></textarea>
    <p class="mut" style="font-size:13px">Tip: BCC ${esc(D.terms.proof_email)} on the invoice you send the planner and we'll match it for you.</p>
    <p style="margin:14px 0 0"><button class="btn" data-won="${esc(l.opp_id)}">Save booking</button></p></div>` : "";
-  return head + `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px"><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span>${l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : ""}</div>
+  return head + `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px"><span><span class="pill ${esc(String(l.status).split(" ")[0])}">${esc(l.status)}</span>${PREM(l)}</span>${l.deadline ? `<span class="due">Respond by ${esc(when(l.deadline))}</span>` : ""}</div>
    <div class="kv"><span>Planner</span><div><b>${esc(l.name)}</b>${l.company ? "<br>" + esc(l.company) : ""}</div>
    <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
    <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
