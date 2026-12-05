@@ -473,10 +473,11 @@ async function confirmCode(b){
 }
 async function resendCode(b){ b.disabled = true; try { const r = await apiGet("api_resend"); err(r.msg || r.error || ""); } catch(e){ err("Please try again."); } b.disabled = false; }
 let RESULT = null;
-function submit(){
+async function submit(){
  if(!SUBMIT_URL) return;
+ for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { if(r && r.ok===false && r.error){ RESULT = null; i = idx("contact"); render(); err(r.error); if(window.turnstile&&TS_SITEKEY) try{turnstile.reset("#ts")}catch(e){} return; } RESULT = r; if(STEPS[i].type==="done") render(); };
+ const done = r => { if(r && r.ok===false && r.error){ RESULT = null; i = idx("contact"); render(); err(r.error); TS_TOKEN = ""; return; } TS_TOKEN = ""; RESULT = r; if(STEPS[i].type==="done") render(); };
  try{ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false})); }catch(e){ done({ok:false}); }
 }
 function pick(k){
