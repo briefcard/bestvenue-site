@@ -7,7 +7,7 @@ One config file per city in cities/. Run:
 import glob, html, json, os, shutil, sys
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
-        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 PREVIEW = "--preview" in sys.argv
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview" if PREVIEW else "dist")
 HERE = os.path.dirname(os.path.abspath(__file__))
