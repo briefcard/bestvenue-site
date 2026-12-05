@@ -52,6 +52,8 @@ textarea:focus{border-color:var(--accent)}
 .go{display:inline-flex;align-items:center;gap:10px;margin-top:26px;min-height:48px;padding:12px 24px;border:0;border-radius:10px;background:var(--lime);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .go:focus-visible,.opt:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .go small{font-weight:500;opacity:.85;font-size:13px}
+.hpf{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ts{margin:14px 0 0}
+.cfm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cfm input{width:180px;font-size:26px;letter-spacing:.3em;text-align:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit}.cfm .go{margin:0}
 .eid{margin:-4px 0 14px;font-size:15px;color:var(--muted)}.eid b{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lime);letter-spacing:.03em}
 .trk{margin-top:18px;text-decoration:none}
 .card{margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--soft);border-left:4px solid var(--accent)}
@@ -147,6 +149,7 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 <script>
 {
 const CITY = {{CITY_JSON}};
+const TS_SITEKEY = "{{TS_SITEKEY}}"; let STARTED = 0, TS_TOKEN = "", CONFIRMED = false;
 const SUBMIT_URL = ""; // production: Google Apps Script web-app URL that writes to the Leads tab
 const PROPERTIES = []; // network inventory: {band, minGuests, maxGuests}; empty until properties are signed
 
@@ -353,9 +356,11 @@ function render(){
  }
  if(s.type==="contact"){
   h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
-  <div class="field"><label for="e">Work email</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  <div class="field"><label for="e">${/^(Private celebration|Wedding)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
   <div class="field"><label for="p">Phone (optional, for a faster reply)</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
   <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>
+  ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}
   <button class="go" data-next>Get my matches</button>`;
  }
 
@@ -394,18 +399,25 @@ function render(){
   const eid = RESULT && RESULT.lead_id ? `<p class="eid">Event ID <b>${esc(RESULT.lead_id)}</b></p>` : "";
   const trk = RESULT && RESULT.k ? `<a class="go trk" href="/m/?k=${encodeURIComponent(RESULT.k)}">Track my event</a>` : "";
   const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
-  if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 3 business days.</p>${trk}
+  if(RESULT && RESULT.confirm && !CONFIRMED){
+   h+=`<h1>Confirm your email</h1>${eid}<p class="hint">Enter the 6-digit code we sent to ${esc(A.email||"your email")}. Then we'll send your request to venues.</p>
+   <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Confirm</button></div>
+   <p class="hint" style="margin-top:14px"><button class="chip" data-resend>Send a new code</button></p>`;
+  } else if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 3 business days.</p>${trk}
    <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
    <div class="rstats">${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
   else if(RESULT) h+=`<h1>Thank you${fn}.</h1>${eid}<p class="hint">We're hand-picking spaces for your event. You'll hear from us by email.</p>${trk}`;
   else h+=`<h1>Thank you${fn}.</h1>${eid}<p class="hint">We'll email your matches shortly.</p>${trk}`;
-  h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
+  if(!(RESULT && RESULT.confirm && !CONFIRMED)) h+=`<div class="card"><h3>Your brief</h3><p>${esc(A.event_type||"")} · ${esc(A.guests||"?")} guests · ${esc(A.days||"1 day")} · ${esc(b?b.label:"")}</p><p>${esc(A.date||"Date open")} (${esc(A.flex||"")})</p></div>
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
  h+=`<div class="err" id="err"></div></div>`;
  app.innerHTML = h;
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
+ if(!STARTED && s.type!=="intro") STARTED = Date.now();
+ if(s.type==="contact" && TS_SITEKEY) loadTS();
+ if(s.type==="done" && RESULT && RESULT.confirm && !CONFIRMED) setTimeout(()=>document.getElementById("code")?.focus(),50);
  if(showPool){ const cur = poolAt(i); if(entering) setTimeout(()=>applyPool(cur), 380); else applyPool(cur); }
  lastPoolIdx = i;
 }
@@ -422,9 +434,16 @@ function payload(){
  const q = new URLSearchParams(location.search); const utm = {};
  try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
- return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...A,budget_band:band()?band().label:"",tier:tier(),...utm};
+ return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...A,budget_band:band()?band().label:"",tier:tier(),...utm,
+  website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
 }
 function err(m){document.getElementById("err").textContent=m}
+function loadTS(){
+ const draw = () => { const el = document.getElementById("ts"); if(!el || el.dataset.done) return; el.dataset.done = "1"; turnstile.render(el, { sitekey: TS_SITEKEY, appearance: "interaction-only", callback: t => { TS_TOKEN = t; }, "expired-callback": () => { TS_TOKEN = ""; } }); };
+ if(window.turnstile) return draw();
+ if(document.getElementById("tsjs")) return;
+ const sc = document.createElement("script"); sc.id = "tsjs"; sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true; sc.onload = draw; document.head.appendChild(sc);
+}
 
 function next(){
  const s = STEPS[i];
@@ -444,11 +463,20 @@ function next(){
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
 function prev(){ if(i>0){ i--; render(); } }
+async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a, k: RESULT.k }, extra||{})); return (await fetch(SUBMIT_URL+"?"+q.toString())).json(); }
+async function confirmCode(b){
+ const c = (document.getElementById("code").value||"").replace(/\D/g,""); if(c.length!==6) return err("Enter the 6-digit code.");
+ b.disabled = true; b.textContent = "Confirming…";
+ try { const r = await apiGet("api_confirm", { code: c }); if(r.confirmed){ CONFIRMED = true; render(); return; } err(r.error || "Please try again."); }
+ catch(e){ err("Please try again."); }
+ b.disabled = false; b.textContent = "Confirm";
+}
+async function resendCode(b){ b.disabled = true; try { const r = await apiGet("api_resend"); err(r.msg || r.error || ""); } catch(e){ err("Please try again."); } b.disabled = false; }
 let RESULT = null;
 function submit(){
  if(!SUBMIT_URL) return;
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { RESULT = r; if(STEPS[i].type==="done") render(); };
+ const done = r => { if(r && r.ok===false && r.error){ RESULT = null; i = idx("contact"); render(); err(r.error); if(window.turnstile&&TS_SITEKEY) try{turnstile.reset("#ts")}catch(e){} return; } RESULT = r; if(STEPS[i].type==="done") render(); };
  try{ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false})); }catch(e){ done({ok:false}); }
 }
 function pick(k){
@@ -466,6 +494,8 @@ app.addEventListener("click",e=>{
  else if(t.dataset.next!==undefined) next();
  else if(t.dataset.preset!==undefined) preset(+t.dataset.preset);
  else if(t.dataset.demo!==undefined) demo();
+ else if(t.dataset.confirm!==undefined) confirmCode(t);
+ else if(t.dataset.resend!==undefined) resendCode(t);
 });
 document.getElementById("up").addEventListener("click",prev);
 document.getElementById("down").addEventListener("click",next);
