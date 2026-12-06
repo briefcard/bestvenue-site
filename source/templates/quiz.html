@@ -138,6 +138,7 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 .wait{margin-top:26px;color:#6b7280;display:flex;gap:10px;align-items:center}.wait i{width:16px;height:16px;border:2px solid #d9ef9a;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
+.dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style>
 </head>
 <body>
@@ -181,13 +182,13 @@ function art(k){
 }
 function matchPool(){
  const pool = (PROPERTIES.length ? PROPERTIES : SAMPLE);
- const g = +A.guests||0, b = A.budget, st = A.style||[], ar = A.area||[];
+ const g = +A.guests||0, b = A.budget, st = A.setting||[], ar = A.area||[];
  return pool.map(v=>{
   let why = "";
   if(g && g > v.max) why = `Fits ${v.max} · you need ${g}`;
   else if(g && g < v.min*0.6) why = `Built for ${v.min}+ guests`;
   else if(b && !v.bands.includes(b)) why = "Outside your budget range";
-  let score = why ? 0 : 10 + st.filter(x=>v.style.includes(x)).length*3 + (ar.includes(v.area)||ar.includes("No preference")?2:0);
+  let score = why ? 0 : 10 + st.filter(x=>(v.setting||[]).includes(x)).length*3 + (ar.includes(v.area)||ar.includes("No preference")?2:0);
   return {...v, why, score};
  }).sort((x,y)=>y.score-x.score);
 }
@@ -198,19 +199,19 @@ const idx = id => STEPS.findIndex(x=>x.id===id);
 let lastPoolIdx = -1;
 function has(id, upto){ const v=A[id]; return idx(id) < upto && v!==undefined && v!=="" && !(Array.isArray(v)&&!v.length); }
 function poolAt(upto){
- const pool = PROPERTIES.length ? PROPERTIES : SAMPLE, g=+A.guests||0, b=A.budget, st=A.style||[], ar=A.area||[];
+ const pool = PROPERTIES.length ? PROPERTIES : SAMPLE, g=+A.guests||0, b=A.budget, st=A.setting||[], ar=A.area||[];
  const items = pool.map(v=>{
   const out = (has("guests",upto) && (g>v.max || g<v.min*0.6)) || (has("budget",upto) && !v.bands.includes(b));
-  const strong = !out && ((has("style",upto) && st.some(x=>v.style.includes(x))) || (has("area",upto) && ar.includes(v.area)));
+  const strong = !out && ((has("setting",upto) && st.some(x=>(v.setting||[]).includes(x))) || (has("area",upto) && ar.includes(v.area)));
   return {v,out,strong};
  });
  const left = items.filter(x=>!x.out).length, strong = items.filter(x=>x.strong).length, total = items.length;
  let msg = `<b>${total} spaces</b> in play`;
  if(has("guests",upto)) msg = `<b>${g} guests</b> · ${left} of ${total} spaces fit`;
  if(has("budget",upto)) msg = `<b>${esc(band().label)}</b> · ${left} space${left===1?"":"s"} left`;
- if(has("style",upto)||has("area",upto)) msg = `<b>${strong} strong fit${strong===1?"":"s"}</b> for your feel · ${left} in play`;
+ if(has("setting",upto)||has("area",upto)) msg = `<b>${strong} strong fit${strong===1?"":"s"}</b> for your space · ${left} in play`;
  if((has("guests",upto)||has("budget",upto)) && left===0) msg = `<b>No exact fits yet</b> · we'll show the closest options`;
- const marks = ["guests","budget","style","contact"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
+ const marks = ["guests","budget","setting","contact"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
  if(!PROPERTIES.length) msg += ` <span style="opacity:.7">· sample pool</span>`;
  return {items,msg,p:Math.min(100,upto/(STEPS.length-2)*100),marks};
 }
@@ -271,16 +272,16 @@ function runFlow(){
  }
 }
 const PRESETS = [
- {label:"Seated dinner · 120", a:{event_type:"Corporate event",guests:120,seating:"Everyone seated for a meal",style:["Industrial / warehouse"],must:["In-house catering","Full bar"]}},
- {label:"Conference · 200", a:{event_type:"Conference, meeting or offsite",guests:200,seating:"Theater-style for presentations",style:["Blank canvas"],must:["Sound and AV","Stage or screen"]}},
- {label:"Cocktail party · 80", a:{event_type:"Company or holiday party",guests:80,seating:"Mostly standing, with some seating",style:["Rooftop / views"],must:["Full bar"]}},
- {label:"Product launch · 150", a:{event_type:"Product launch or brand activation",guests:150,seating:"Mostly standing, with some seating",style:["Gallery / creative"],must:["Sound and AV","Full bar"]}},
- {label:"Wellness offsite · 40", a:{event_type:"Wellness or fitness",guests:40,seating:"Yoga mats or open floor",style:["Garden / outdoor","Waterfront"],must:["Outdoor area"]}},
- {label:"Welcome dinner · 60", a:{event_type:"Private celebration",guests:60,seating:"Everyone seated for a meal",style:["Garden / outdoor"],must:["In-house catering"]}}
+ {label:"Seated dinner · 120", a:{event_type:"Corporate event",guests:120,seating:"Everyone seated for a meal",setting:["Warehouse or loft"],style:["Industrial"],must:["In-house catering","Full bar"]}},
+ {label:"Conference · 200", a:{event_type:"Conference, meeting or offsite",guests:200,seating:"Theater-style for presentations",setting:["Ballroom or hall"],dials:{canvas:"Blank canvas"},must:["Sound and AV","Stage or screen"]}},
+ {label:"Cocktail party · 80", a:{event_type:"Company or holiday party",guests:80,seating:"Mostly standing, with some seating",setting:["Rooftop"],must:["Full bar"]}},
+ {label:"Product launch · 150", a:{event_type:"Product launch or brand activation",guests:150,seating:"Mostly standing, with some seating",setting:["Gallery or studio","Warehouse or loft"],style:["Modern"],must:["Sound and AV","Full bar"]}},
+ {label:"Wellness offsite · 40", a:{event_type:"Wellness or fitness",guests:40,seating:"Yoga mats or open floor",setting:["Garden or courtyard","Waterfront"],style:["Natural"],dials:{light:"Bright"},must:["Outdoor area"]}},
+ {label:"Welcome dinner · 60", a:{event_type:"Private celebration",guests:60,seating:"Everyone seated for a meal",setting:["Garden or courtyard"],must:["In-house catering"]}}
 ];
 function preset(k){ const p=PRESETS[k]; if(!p) return; Object.assign(A, JSON.parse(JSON.stringify(p.a))); i = idx("event_type"); render(); }
 function demo(){
- Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",style:["Industrial / warehouse"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
+ Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",setting:["Warehouse or loft"],style:["Industrial"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
  i = STEPS.findIndex(x=>x.type==="matching"); render();
 }
 if(location.hash==="#demo") setTimeout(demo,0);
@@ -297,7 +298,9 @@ const STEPS = [
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day, or skip if you're still exploring."},
  {id:"flex",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
  {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
- {id:"style",type:"multi",title:"What feel are you after?",hint:"Choose any that fit.",opts:["Industrial / warehouse","Garden / outdoor","Rooftop / views","Gallery / creative","Upscale / luxury","Waterfront","Blank canvas"]},
+ {id:"setting",type:"multi",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar","Open to anything"]},
+ {id:"style",type:"multi",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical","No preference"]},
+ {id:"dials",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
  {id:"must",type:"multi",title:"What do you need from the space?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar","Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access","Other"],other:true},
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas,"No preference"]},
  {id:"vision",type:"long",title:"Describe your event in your own words.",hint:"We will generate floor plans for your event using this response. Please note your vision as clearly as possible.",min:20},
@@ -333,6 +336,11 @@ function render(){
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${qNum()} of ${total}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>`;
+ if(s.type==="dials"){
+  const cur = A.dials||{};
+  h+=`<div class="dials">`+s.dials.map(([k,label,steps])=>`<div class="dial"><span class="dl">${esc(label)}</span><div class="dopts">${steps.map(o=>`<button class="opt dopt" data-dial="${k}" data-val="${esc(o)}" aria-pressed="${cur[k]===o}"><b>${esc(o)}</b></button>`).join("")}</div></div>`).join("")+`</div>`;
+  h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+ }
  if(s.type==="single"||s.type==="multi"){
   const cur = A[s.id]||(s.type==="multi"?[]:"");
   h+=`<div class="opts ${s.opts.length>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+`</div>`;
@@ -376,12 +384,12 @@ function render(){
   if(wins.length<3) pool.filter(v=>!wins.includes(v)).slice(0,3-wins.length).forEach(v=>{v.closest=true;wins.push(v)});
   const outs = pool.filter(v=>!wins.includes(v)).slice(0,2);
   const shown = [outs[0], wins[0], wins[1], outs[1], wins[2]].filter(Boolean);
-  const words = [A.event_type, (A.guests||"?")+" guests", band()?band().label:"", ...(A.style||[]).slice(0,1), ...(A.area||[]).slice(0,1), A.days].filter(Boolean);
+  const words = [A.event_type, (A.guests||"?")+" guests", band()?band().label:"", ...(A.setting||[]).filter(x=>x!=="Open to anything").slice(0,1), ...(A.area||[]).slice(0,1), A.days].filter(Boolean);
   const st = [
    {c:"Your event", d:"Everything you shared, in one place"},
    {c:"Checking capacity", d:"Spaces that fit your group", g:(A.guests||"?")+" guests"},
    {c:"Matching your budget", d:"Only spaces in your range", g:band()?band().label:""},
-   {c:"Finding your feel", d:"Style, area and must-haves", g:[...(A.style||[]).slice(0,1),...(A.area||[]).slice(0,1)].join(" · ")||"Your style"},
+   {c:"Finding your feel", d:"Space, style and must-haves", g:[...(A.setting||[]).filter(x=>x!=="Open to anything").slice(0,1),...(A.style||[]).filter(x=>x!=="No preference").slice(0,1)].join(" · ")||"Your style"},
    {c:"Your matches", d:"Spaces laid out for your event"}
   ];
   h+=`<div class="stage" id="stage"><div class="track" id="track">
@@ -495,13 +503,14 @@ async function submit(){
 }
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
- if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A[s.id+"_other"]=ot.value; const a=A[s.id]||[]; A[s.id]=a.includes(o)?a.filter(x=>x!==o):a.concat(o); render(); if(o==="Other"&&A[s.id].includes("Other")) document.getElementById("oth")?.focus(); }
+ if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A[s.id+"_other"]=ot.value; const a=A[s.id]||[]; let nx=a.includes(o)?a.filter(x=>x!==o):a.concat(o); if(s.max&&nx.length>s.max) nx=nx.slice(-s.max); A[s.id]=nx; render(); if(o==="Other"&&A[s.id].includes("Other")) document.getElementById("oth")?.focus(); }
  else { A[s.id]=o; render(); setTimeout(next,320); }
 }
 
 app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
- if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
+ if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; render(); }
+ else if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
  else if(t.dataset.band){ A.budget=t.dataset.band; render(); }
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
  else if(t.dataset.skip!==undefined){ A.date=""; i++; render(); }
