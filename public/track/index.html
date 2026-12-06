@@ -421,7 +421,7 @@ function summary(D) {
   const left = cl && cl > new Date() ? cl.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
   return `<div class="card dark"><h3>Your matches</h3><div class="stats">
     <div><b>${esc(R.count || 0)}</b><span>top matches</span></div>
-    <div><b><em>${esc(n)}</em></b><span>interested</span></div>
+    <div><b><em>${esc(n)}</em></b><span>confirmed</span></div>
     ${R.fit ? `<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>` : ""}
     ${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div>
     ${left ? `<p class="closes">Venues can respond until ${esc(left)}</p>` : ""}</div>`;
