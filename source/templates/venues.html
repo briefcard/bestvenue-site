@@ -58,7 +58,7 @@ button.newv{width:100%;background:none;border:0;border-top:1px solid var(--line)
 .chips input{width:auto;margin:0;accent-color:var(--acc)}.chips label:has(input:checked){border-color:var(--acc);background:#eef5dc;color:var(--acc);font-weight:600}
 .pill.prem,.t .pill.prem{background:#0f2e22;color:#c6f36b;font-size:11px;padding:1px 8px;vertical-align:2px;display:inline-block}.why{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#f3f6ec}.why summary{cursor:pointer;font-weight:600}.why ul{margin:8px 0 0;padding-left:20px}.why li{margin:2px 0}
 .lh{display:flex;align-items:center;gap:8px}.lh .pill{font-size:11px;padding:1px 8px}.pill.res{background:#fff1d6;color:#8a4b00}
-.sprow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 28px;gap:8px;row-gap:6px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid #eef2e6}.sprow>input:first-child{grid-column:1/-1}.sprow.mut{border:0;padding:0}.sprow.mut span:first-child{display:none}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#dde5d6);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef5dc;color:#3c7a1e;border-color:#d9ef9a;font-weight:700}.fp input{display:none}.rights{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:13px;color:var(--mut)}.rights input{width:auto;margin-top:2px}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
+.sprow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 28px;gap:8px;row-gap:6px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid #eef2e6}.sprow>input:first-child{grid-column:1/-1}.sprow.mut{border:0;padding:0}.sprow.mut span:first-child{display:none}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#dde5d6);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef5dc;color:#3c7a1e;border-color:#d9ef9a;font-weight:700}.fp input{display:none}#sps.cl .sprow,.sprow.mut.cl{grid-template-columns:1fr 1fr 1fr 28px}.rights{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:13px;color:var(--mut)}.rights input{width:auto;margin-top:2px}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.savebar{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(15,46,34,.15),0 0 0 1px var(--line)}
 @media(max-width:760px){.g2{grid-template-columns:1fr}.sprow{grid-template-columns:1fr 1fr 1fr 1fr 24px}.savebar{bottom:78px}}
 nav.tabs{display:none}
@@ -124,17 +124,17 @@ function login(msg){
 /** The claim form's spaces, starting from what the venue's own site or listings say. */
 function claimSpaces(rooms){
   const rs = rooms.length ? rooms : [{ name: "", seated: "", standing: "" }], srcs = [...new Set(rooms.map(r => r.src).filter(Boolean))];
-  const row = r => `<div class="sprow"><input placeholder="Space name" value="${esc(r.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(r.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" placeholder="${r.max && !r.standing ? "≤" + esc(r.max) : ""}" value="${esc(r.standing)}">${planCell(false)}${photoCell(0)}<button type="button" data-sprm aria-label="Remove">×</button></div>`;
+  const row = r => `<div class="sprow"><input placeholder="Space name" value="${esc(r.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(r.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" placeholder="${r.max && !r.standing ? "≤" + esc(r.max) : ""}" value="${esc(r.standing)}">${planCell(false)}<button type="button" data-sprm aria-label="Remove">×</button></div>`;
   return `<div class="lh" style="margin:16px 0 6px"><b style="font-size:14px">Your spaces</b>${srcs.map(x => `<span class="pill res">${esc(x)}</span>`).join("")}</div>
-   <div class="sprow mut" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Floor Plan</span><span>Photos</span><span></span></div>
-   <div id="sps">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>${RIGHTS}`;
+   <div class="sprow mut cl" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Floor Plan</span><span></span></div>
+   <div id="sps" class="cl">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`;
 }
 function spaceLines(sep){ sep = sep || "|"; return [...document.querySelectorAll("#sps .sprow")].map(r => valInputs(r).map(i => i.value.replace(sep === "|" ? /\|/g : /[|,]/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + sep + x[1] + sep + x[2]).join("\n"); }
 /** One floor plan per space: an Upload button in each space row. has = a plan is already on file for that space. */
 const planCell = (has, ro) => `<label class="fp${has ? " has" : ""}" title="${has ? "Floor plan on file. Choose a file to replace it." : "Add this space's floor plan"}">${has ? "✓ Added" : "Upload"}${ro ? "" : `<input type="file" accept=".pdf,image/png,image/jpeg,image/webp" data-fpin>`}</label>`;
 /** Photos per space: several at once. Shown to planners, so only with the venue's word that they may share them. */
 const photoCell = (n, ro) => `<label class="fp${n ? " has" : ""}" title="${n ? n + " photo" + (n === 1 ? "" : "s") + " on file. Add more." : "Add photos of this space"}">${n ? "✓ " + n : "Add"}${ro ? "" : `<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-phin>`}</label>`;
-const RIGHTS = `<label class="rights"><input type="checkbox" name="photo_rights" value="yes" data-rights> <span>These photos are ours to share, and BestVenue.ai may show them to planners.</span></label>`;
+const RIGHTS = `<label class="rights"><input type="checkbox" name="photo_rights" value="yes" data-rights> <span>Photos we add here are ours to share, and BestVenue.ai may show them to planners.</span></label>`;
 const rightsOk = () => !!(document.querySelector("[data-rights]") || {}).checked;
 async function uploadPhoto(file, auth, room){
   if (file.size > 10 * 1024 * 1024) return { ok: false, error: "Keep photos under 10 MB." };
@@ -177,8 +177,6 @@ async function claim(p){
     if (!r.ok) { b.disabled = false; b.textContent = label; return toast(r.error); }
     const ups = [...document.querySelectorAll("#sps .sprow")].map(row => ({ room: valInputs(row)[0].value.trim() || "Space", file: (row.querySelector("[data-fpin]") || {}).files ? row.querySelector("[data-fpin]").files[0] : null })).filter(x => x.file);
     if (ups.length && r.claim_id) { b.textContent = "Uploading floor plans…"; for (const x of ups) { const u = await uploadFloorplan(x.file, { claim: r.claim_id, email: f.email }, x.room); if (!u.ok) toast(u.error || "A floor plan didn't upload. Add it later from your listing."); } }
-    const pups = [...document.querySelectorAll("#sps .sprow")].flatMap(row => { const inp = row.querySelector("[data-phin]"); const room = valInputs(row)[0].value.trim() || "Space"; return inp && inp.files ? [...inp.files].map(file => ({ room, file })) : []; });
-    if (pups.length && r.claim_id && f.photo_rights === "yes") { b.textContent = "Uploading photos…"; for (const x of pups) { const u = await uploadPhoto(x.file, { claim: r.claim_id, email: f.email }, x.room); if (!u.ok) toast(u.error || "A photo didn't upload. Add it later from your listing."); } }
     claimNext(r, f.email, v.venue.name);
   });
 }
@@ -417,7 +415,6 @@ document.addEventListener("change", async e => {
   if ("phin" in e.target.dataset && e.target.files.length) {
     const cell = e.target.closest(".fp"), row = e.target.closest(".sprow"), room = valInputs(row)[0].value.trim(), files = [...e.target.files];
     if (!rightsOk()) { e.target.value = ""; return toast("Tick the photo box below the spaces first."); }
-    if (document.getElementById("cf")) { cell.classList.add("has"); cell.firstChild.textContent = "✓ " + files.length; return; }   // claim: uploaded after the claim goes through
     if (!room) { e.target.value = ""; return toast("Name the space first."); }
     e.target.disabled = true; let ok = 0;
     for (const [i, file] of files.entries()) { toast(`Uploading ${i + 1} of ${files.length}…`); const r = await uploadPhoto(file, { venue: LVEN, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }, room); if (r.ok) ok++; else toast(r.error || "A photo didn't upload."); }
