@@ -42,6 +42,11 @@
 .ev .sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 14px}
 .ev .reach{margin:0 0 34px}
 .ev .int{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}.ev .int.on{background:var(--ink);border-color:var(--ink);color:var(--lime2)}
+.bvload{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:#fff;max-width:560px}.bvload b{display:block}.bvload .mut{font-size:14px}
+.bvl-mark{width:46px;height:46px;flex:none}.bvl-mark .dome{animation:bvlUp 1.6s ease-in-out infinite}.bvl-mark .vee{animation:bvlFade 1.6s ease-in-out infinite}
+.bvl-bar{display:block;position:relative;height:4px;border-radius:4px;background:var(--soft,#eef2e6);overflow:hidden;margin-top:10px;width:220px;max-width:100%}.bvl-bar u{position:absolute;inset:0 auto 0 0;width:40%;border-radius:4px;background:var(--lime);animation:bvlBar 1.4s ease-in-out infinite}
+@keyframes bvlUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes bvlFade{0%,100%{opacity:1}50%{opacity:.55}}@keyframes bvlBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.bvl-mark g,.bvl-bar u{animation:none}}
 .ev .cbox{background:var(--lime);border-radius:18px;padding:22px 24px;margin:0 0 24px}.ev .cbox h2{margin:0 0 4px}.ev .cbox .mut{color:var(--ink);opacity:.8}
 .ev .cfm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.ev .cfm input{width:170px;font:inherit;font-size:24px;letter-spacing:.3em;text-align:center;padding:9px 12px;border:1.5px solid var(--ink);border-radius:12px;background:#fff}
 .ev .cbox .btn{background:var(--ink);color:#fff}.ev .cbox .lk{cursor:pointer;font:inherit;font-size:14px}.ev .rnote{margin:-6px 0 14px;font-size:15px}
@@ -128,7 +133,7 @@
 }
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}
 </style>
-<div id="app"><p class="mut">Loading your event…</p></div>
+<div id="app"><div class="bvload" role="status" aria-live="polite"><svg class="bvl-mark" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="bvlc"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath></defs><g class="dome"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#bvlc)"/></g><g class="vee"><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></g></svg><div><b>Loading your event</b><span class="mut">One moment.</span><i class="bvl-bar"><u></u></i></div></div></div>
 </main>
 <div class="lb" id="lb" role="dialog" aria-label="Image viewer"><button class="x" data-lb="x" aria-label="Close">×</button><button class="p" data-lb="p" aria-label="Previous">‹</button><img id="lbimg" alt=""><button class="n" data-lb="n" aria-label="Next">›</button><div class="cap" id="lbcap"></div></div>
 <script>
@@ -143,6 +148,8 @@ const IC = {
  down: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>'
 };
 const STEPS = [["received", "Received"], ["matched", "Matched"], ["contacted", "Venues contacted"], ["interested", "Venues interested"], ["booked", "Booked"]];
+let watching = false;
+const loader = (t, sub) => `<div class="bvload" role="status" aria-live="polite"><svg class="bvl-mark" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="bvlc"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath></defs><g class="dome"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#bvlc)"/></g><g class="vee"><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></g></svg><div><b>${esc(t)}</b><span class="mut">${esc(sub)}</span><i class="bvl-bar"><u></u></i></div></div>`;
 let D = null, open = null, busy = false, showAll = false, editing = false, saved = "", wdMsg = "", cMsg = "", LB = { list: [], i: 0 };
 
 async function call(a, extra) {
@@ -277,6 +284,7 @@ function reached(D) {
 function venues(D) {
   const n = D.venues.length;
   const head = `<div class="sec"><h2>Confirmed interest${n ? `<span class="count">${n}</span>` : ""}</h2></div>`;
+  if (!n && watching) return head + loader("Matching your event to venues", "Checking fit, availability and pricing. This page updates on its own.");
   if (!n) return head + `<div class="empty"><img src="/brand/mark.svg" alt=""><div><b>No venues yet</b><span class="mut">Your best matches will show up here once they confirm availability, interest &amp; pricing.</span></div></div>`;
   return head + `<table><thead><tr><th>Venue</th><th>Match</th><th class="cap-c">Capacity</th><th>Status</th><th>Contact</th><th class="chev-c"></th></tr></thead><tbody>${D.venues.map(row).join("")}</tbody></table>`;
 }
@@ -341,21 +349,22 @@ app.addEventListener("click", async e => {
 });
 
 async function confirmWith(code) {
+  const box = document.querySelector(".cbox"); if (box) box.insertAdjacentHTML("afterend", loader("Confirming your email", "Then we start matching."));
   busy = true; const x = await call("api_confirm", { code }); busy = false;
   if (x.lead) D = { ...x, ok: true }; cMsg = x.confirmed ? "" : (x.error || "Please try again."); render();
   if (x.confirmed) watch();
 }
 // Matching runs for a minute or two after the email is confirmed: refresh quietly until venues appear, so nobody has to reload.
-let watching = false;
+
 function waiting() { return D && D.ok && D.confirmed !== false && !(D.reached || []).length && !(D.venues || []).length; }
 async function watch(tries = 30) {
-  if (watching) return; watching = true;
+  if (watching) return; watching = true; if (waiting()) render();
   for (let i = 0; i < tries && waiting(); i++) {
     await new Promise(r => setTimeout(r, 4000));
     if (busy || editing || document.getElementById("lb")?.classList.contains("show")) continue;
     try { const x = await call("api_event"); if (x.ok && JSON.stringify(x) !== JSON.stringify(D)) { D = x; render(); } } catch (e) {}
   }
-  watching = false;
+  watching = false; render();
 }
 (async () => {
   if (!K) { const q = new URLSearchParams(location.search); lookup("", q.get("id") || "", ""); return; }
