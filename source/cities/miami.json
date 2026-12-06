@@ -26,13 +26,13 @@
   ],
   "timing": "Winter and spring are the busiest months for events in Miami, so the best spaces book early. Flexible dates and weekdays open up more options at the same budget.",
   "sample": [
-    {"name": "Industrial warehouse", "area": "Little River / Upper East Side", "art": "warehouse", "min": 80, "max": 600, "bands": ["5-20", "20-100", "100-500"], "style": ["Industrial / warehouse", "Blank canvas"]},
-    {"name": "Rooftop terrace", "area": "Downtown / Brickell", "art": "rooftop", "min": 40, "max": 180, "bands": ["5-20", "20-100"], "style": ["Rooftop / views", "Upscale / luxury"]},
-    {"name": "Garden courtyard", "area": "Little River / Upper East Side", "art": "garden", "min": 30, "max": 150, "bands": ["lt5", "5-20", "20-100"], "style": ["Garden / outdoor"]},
-    {"name": "Gallery loft", "area": "Wynwood / Design District", "art": "gallery", "min": 50, "max": 300, "bands": ["5-20", "20-100"], "style": ["Gallery / creative", "Blank canvas"]},
-    {"name": "Waterfront deck", "area": "Miami Beach", "art": "water", "min": 60, "max": 250, "bands": ["20-100", "100-500"], "style": ["Waterfront", "Upscale / luxury"]},
-    {"name": "Raw warehouse", "area": "Wynwood / Design District", "art": "warehouse2", "min": 200, "max": 1500, "bands": ["20-100", "100-500", "500+"], "style": ["Industrial / warehouse", "Blank canvas"]},
-    {"name": "Studio loft", "area": "Wynwood / Design District", "art": "loft", "min": 15, "max": 80, "bands": ["lt5", "5-20"], "style": ["Gallery / creative", "Industrial / warehouse"]},
-    {"name": "Event hall", "area": "Downtown / Brickell", "art": "hall", "min": 150, "max": 800, "bands": ["20-100", "100-500", "500+"], "style": ["Upscale / luxury", "Blank canvas"]}
+    {"name": "Industrial warehouse", "area": "Little River / Upper East Side", "art": "warehouse", "min": 80, "max": 600, "bands": ["5-20", "20-100", "100-500"], "setting": ["Warehouse or loft"]},
+    {"name": "Rooftop terrace", "area": "Downtown / Brickell", "art": "rooftop", "min": 40, "max": 180, "bands": ["5-20", "20-100"], "setting": ["Rooftop"]},
+    {"name": "Garden courtyard", "area": "Little River / Upper East Side", "art": "garden", "min": 30, "max": 150, "bands": ["lt5", "5-20", "20-100"], "setting": ["Garden or courtyard"]},
+    {"name": "Gallery loft", "area": "Wynwood / Design District", "art": "gallery", "min": 50, "max": 300, "bands": ["5-20", "20-100"], "setting": ["Gallery or studio", "Warehouse or loft"]},
+    {"name": "Waterfront deck", "area": "Miami Beach", "art": "water", "min": 60, "max": 250, "bands": ["20-100", "100-500"], "setting": ["Waterfront"]},
+    {"name": "Raw warehouse", "area": "Wynwood / Design District", "art": "warehouse2", "min": 200, "max": 1500, "bands": ["20-100", "100-500", "500+"], "setting": ["Warehouse or loft"]},
+    {"name": "Studio loft", "area": "Wynwood / Design District", "art": "loft", "min": 15, "max": 80, "bands": ["lt5", "5-20"], "setting": ["Gallery or studio", "Warehouse or loft"]},
+    {"name": "Event hall", "area": "Downtown / Brickell", "art": "hall", "min": 150, "max": 800, "bands": ["20-100", "100-500", "500+"], "setting": ["Ballroom or hall"]}
   ]
 }
