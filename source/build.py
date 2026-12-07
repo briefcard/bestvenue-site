@@ -8,6 +8,14 @@ import glob, html, json, os, shutil, sys
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+# Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
+# the conversion fires only on /confirmed/, once per event (transaction_id = the event key).
+GADS_ID = "AW-17713342687"
+GADS_TAG = f"""<script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GADS_ID}');</script>
+"""
+GADS_CONVERSION = f"""<script>gtag('event','conversion',{{'send_to':'{GADS_ID}/LJyGCKLjo8cdEN_RsP5B','transaction_id':new URLSearchParams(location.search).get('k')||''}});</script>
+"""
 PREVIEW = "--preview" in sys.argv
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview" if PREVIEW else "dist")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -366,7 +374,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>{CSS}</style>
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
-</head><body class="{'has-mcta' if mcta else ''}">
+{GADS_TAG}</head><body class="{'has-mcta' if mcta else ''}">
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="hdr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#hdr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, 'us/florida/miami/start/')}">Find a venue</a></div></header>
 {body}{sticky}
 <footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a></div></footer>
@@ -630,7 +638,7 @@ def build():
                   "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
             if live_v: urls.append(vurl)
         cfg = {"name": c["name"], "label": city_label(c), "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
-        write(path + "start/index.html", quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
+        write(path + "start/index.html", quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";").replace("</head>", GADS_TAG + "</head>", 1))
 
 
     # ---------- venue partner onboarding ----------
@@ -650,7 +658,7 @@ def build():
     ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"])
     write("m/index.html", page(f"Your event | {SITE['brand']}", "Your event, your matches and the venues that want to host it.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # where every planner lands right after confirming their email, whatever the city (the ads conversion page)
-    write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
+    write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow").replace("</head>", GADS_CONVERSION + "</head>", 1))
     # look up an event by Event ID and last name (same page, no key)
     write("track/index.html", page(f"Track my event | {SITE['brand']}", "Look up your event with your Event ID and last name.", base + "track/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,follow"))
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
