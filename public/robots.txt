@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /m/
+Disallow: /confirmed/
 Disallow: /admin/
 Disallow: /venues/
 Sitemap: https://bestvenue.ai/sitemap.xml
