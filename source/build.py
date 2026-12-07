@@ -9,13 +9,12 @@ import glob, html, json, os, shutil, sys
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
-# the conversion fires only on /confirmed/, once per event (transaction_id = the event key).
+# the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
 GADS_ID = "AW-17713342687"
 GADS_TAG = f"""<script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GADS_ID}');</script>
 """
-GADS_CONVERSION = f"""<script>gtag('event','conversion',{{'send_to':'{GADS_ID}/LJyGCKLjo8cdEN_RsP5B','transaction_id':new URLSearchParams(location.search).get('k')||''}});</script>
-"""
+GADS_LEAD = GADS_ID + "/LJyGCKLjo8cdEN_RsP5B"   # "BestVenue.ai - Planner request confirmed"; fired by event.html on /confirmed/ (enhanced conversions)
 PREVIEW = "--preview" in sys.argv
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview" if PREVIEW else "dist")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -655,10 +654,10 @@ def build():
     write("admin/index.html", open(os.path.join(HERE, "templates", "admin.html")).read().replace("{{API}}", SITE["submit_url"]))
 
     # ---------- planner event page (private, signed link from email; never indexed) ----------
-    ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"])
+    ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{GADS_LEAD}}", GADS_LEAD)
     write("m/index.html", page(f"Your event | {SITE['brand']}", "Your event, your matches and the venues that want to host it.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # where every planner lands right after confirming their email, whatever the city (the ads conversion page)
-    write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow").replace("</head>", GADS_CONVERSION + "</head>", 1))
+    write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # look up an event by Event ID and last name (same page, no key)
     write("track/index.html", page(f"Track my event | {SITE['brand']}", "Look up your event with your Event ID and last name.", base + "track/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,follow"))
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")

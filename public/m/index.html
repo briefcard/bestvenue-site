@@ -353,6 +353,14 @@ const API = "https://api.bestvenue.ai";
 let K = new URLSearchParams(location.search).get("k") || "";
 // /confirmed/ is the same page, reached only right after a planner confirms their email (tracked as the conversion).
 const ON_CONFIRMED = /^\/confirmed\//.test(location.pathname);
+// The Google Ads lead conversion, once per page load on /confirmed/ only. Sent with the planner's email already
+// SHA-256 hashed by the API (enhanced conversions), so a confirmation opened on another device still matches the ad click.
+let adsSent = false;
+function adsLead(d) {
+  if (!ON_CONFIRMED || adsSent || typeof gtag !== "function" || !K) return; adsSent = true;
+  if (d && d.email_sha256) gtag("set", "user_data", { sha256_email_address: d.email_sha256 });
+  gtag("event", "conversion", { send_to: "AW-17713342687/LJyGCKLjo8cdEN_RsP5B", transaction_id: K });
+}
 const app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IC = {
@@ -586,6 +594,7 @@ async function watch(tries = 30) {
   if (!K) { const q = new URLSearchParams(location.search); lookup("", q.get("id") || "", ""); return; }
   if (!API) { D = { ok: false, error: "Preview mode: the backend isn't connected in this build." }; render(); return; }
   try { D = await call("api_event"); } catch (err) { D = { ok: false, error: "We couldn't load your event. Please refresh." }; }
+  adsLead(D);
   render(); if (location.hash === "#more") setTimeout(() => document.getElementById("more")?.scrollIntoView(), 50);
   // the one-click link from the confirmation email
   const code = new URLSearchParams(location.search).get("code");
