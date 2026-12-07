@@ -4,7 +4,7 @@ One config file per city in cities/. Run:
   python3 build.py            -> dist/     (clean URLs for the live site)
   python3 build.py --preview  -> preview/  (explicit index.html links, for artifact preview)
 """
-import glob, html, json, os, shutil, sys
+import glob, html, json, os, re, shutil, sys
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
@@ -630,7 +630,11 @@ def build():
                   "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
             if live_v: urls.append(vurl)
         cfg = {"name": c["name"], "label": city_label(c), "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
-        write(path + "start/index.html", quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";"))
+        quiz_html = quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";")
+        write(path + "start/index.html", quiz_html)
+        # /confirmed/: one page for every city, right after a planner confirms (the ads conversion); written once
+        if not os.path.exists(os.path.join(OUT, "confirmed", "index.html")):
+            write("confirmed/index.html", re.sub(r"<title>.*?</title>", "<title>You're confirmed | BestVenue.ai</title>", quiz_html.replace(url + "start/", base + "confirmed/").replace('content="noindex,follow"', 'content="noindex,nofollow"'), count=1))
 
 
     # ---------- venue partner onboarding ----------
@@ -650,7 +654,6 @@ def build():
     ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"])
     write("m/index.html", page(f"Your event | {SITE['brand']}", "Your event, your matches and the venues that want to host it.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # where every planner lands right after confirming their email, whatever the city (the ads conversion page)
-    write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # look up an event by Event ID and last name (same page, no key)
     write("track/index.html", page(f"Track my event | {SITE['brand']}", "Look up your event with your Event ID and last name.", base + "track/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,follow"))
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
