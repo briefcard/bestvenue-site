@@ -349,8 +349,6 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 <script>
 const API = "https://api.bestvenue.ai";
 let K = new URLSearchParams(location.search).get("k") || "";
-// /confirmed/ is the same page, reached only right after a planner confirms their email (tracked as the conversion).
-const ON_CONFIRMED = /^\/confirmed\//.test(location.pathname);
 const app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IC = {
@@ -512,7 +510,6 @@ function render() {
   document.title = (L.event_type || "Your event") + " | BestVenue.ai";
   app.innerHTML = `<div class="eyebrow"><span class="idp">EVENT ID <span>${esc(L.id)}</span></span>${L.company ? `<span class="mut">${esc(L.company)}</span>` : ""}</div>
     <h1>${esc(L.event_type || "Your event")}</h1><p class="sub">${esc([L.guests ? L.guests + " guests" : "", fdate(L.date)].filter(Boolean).join(" · "))}</p>
-    ${ON_CONFIRMED && D.confirmed !== false ? `<div class="cbox"><h2>You're confirmed</h2><p class="mut">We're sending your request to venues that fit.</p></div>` : ""}
     ${confirmBox(D)}
     ${progress(D.stage || "received")}
     <div class="grid">${details(L)}${summary(D)}</div>
@@ -564,7 +561,7 @@ app.addEventListener("click", async e => {
 async function confirmWith(code) {
   const box = document.querySelector(".cbox"); if (box) box.insertAdjacentHTML("afterend", loader("Confirming your email", "Then we start matching."));
   busy = true; const x = await call("api_confirm", { code }); busy = false;
-  if (x.confirmed && !ON_CONFIRMED) { location.replace("/confirmed/?k=" + encodeURIComponent(K)); return; }
+  if (x.confirmed) { location.replace("/confirmed/?k=" + encodeURIComponent(K)); return; }
   if (x.lead) D = { ...x, ok: true }; cMsg = x.confirmed ? "" : (x.error || "Please try again."); render();
   if (x.confirmed) watch();
 }
