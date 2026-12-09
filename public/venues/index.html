@@ -18,6 +18,8 @@ nav.side button:hover{background:#e0e3e8}nav.side button.on{background:#fff;box-
 nav.side button i,nav.tabs button i{font-style:normal;margin-left:auto;font-size:11px;font-weight:600;background:#fde68a;color:#8a4b00;border-radius:999px;padding:0 7px}
 main{padding:20px 28px 60px;max-width:1100px;width:100%;min-width:0}
 h1{font-size:20px;margin:2px 0 14px;letter-spacing:-.01em}
+.mng{margin-top:12px;border-radius:12px;background:#f3f6ec;padding:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.mng>div{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:4px}.mprice{font-size:22px;font-weight:700}.pill.dk{background:#0f2e22;color:#c6f36b;font-size:11px}.pill.wip{background:#fff1d6;color:#8a4b00}.btn.dk{background:#0f2e22;color:#fff}.btn.dk:disabled{background:#d5d9de;color:#6b7280;cursor:not-allowed}.mapply{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.mapply .mut{font-size:12px}.mrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line,#e5e7eb);align-items:center}.mrow.first{border-top:0}.mrow b{font-variant-numeric:tabular-nums}.mv{font-weight:700;margin:12px 0 0;cursor:pointer}
+.vp{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.vp .side>.card{margin-bottom:16px}.vhead{display:flex;align-items:center;gap:12px;margin:0 0 16px}.vhead h1{margin:0}.vthumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#eef1ea;flex:none;display:block}.vname{display:flex;align-items:center;gap:12px}.bk{background:none;border:0;padding:0;color:var(--muted,#667);font-size:14px;cursor:pointer;margin:0 0 8px}.model{margin:0;padding-left:18px}.model li{margin:0 0 8px}.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.kv span{color:var(--muted,#667)}
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);padding:16px 18px;margin:0 0 16px}
 .card h2{font-size:14px;margin:0 0 10px}.card.pad{padding:24px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
@@ -69,7 +71,7 @@ nav.tabs{display:none}
 .vload{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--mut);min-height:50vh}
 .vload i{width:16px;height:16px;border:2px solid #d9ef9a;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:760px){
- .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles{grid-template-columns:1fr 1fr}
+ .vp{grid-template-columns:1fr} .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles{grid-template-columns:1fr 1fr}
  .plans{grid-template-columns:1fr} .cbar{bottom:78px} .tbl .hm{display:none} .tbl td,.tbl th{padding-left:4px;padding-right:4px} .kv{grid-template-columns:1fr}.kv span{margin-top:6px}.brand small{display:none}
  nav.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  nav.tabs button{flex:1;border:0;background:none;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
@@ -95,9 +97,11 @@ const ICON = {
  leads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
  analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+ venues: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg>',
  listing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg>',
+ billing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
  account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>' };
-let AUTH = null, D = null, TAB = "home", OPEN = null, VEN = "all", busy = false;
+let AUTH = null, D = null, TAB = "home", OPEN = null, VEN = "all", busy = false, VPAGE = null;   // VPAGE: the venue whose page is open on the Venues tab
 const saveAuth = a => { AUTH = a; try { a ? localStorage.setItem("bv_vauth", JSON.stringify(a)) : localStorage.removeItem("bv_vauth"); } catch (e) {} };
 const storedAuth = () => { try { const a = JSON.parse(localStorage.getItem("bv_vauth") || "null"); return a && +a.v > Date.now() ? a : null; } catch (e) { return null; } };
 function hashParams(){ const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); const s = new URLSearchParams(location.search).get("session_id"); if (s) o.session_id = s; return o; }
@@ -291,8 +295,8 @@ function claimBar(){
 }
 const freeLeft = l => ((D.venues.find(v => v.id === l.venue_id) || D.venues[0] || {}).free_left) || 0;
 function nav(){
-  const items = [["home","Home"],["leads","Leads"],["listing","Listing"],["analytics","Analytics"],["account","Account"]], n = openCount(), nl = toCheck().length;
-  const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "listing" && nl ? `<i>${nl}</i>` : "";
+  const items = [["home","Home"],["leads","Leads"],["venues","Venues"],["analytics","Analytics"], ...(admin() ? [["billing","Billing"]] : []), ["account","Account"]], n = openCount(), nl = toCheck().length;
+  const badge = k => k === "leads" && n ? `<i>${n}</i>` : k === "venues" && nl ? `<i>${nl}</i>` : "";
   const sw = false && multi() ? `<select id="vsw" style="margin:0 0 12px;font-size:14px;padding:8px 10px"><option value="all">All venues (${D.venues.length})</option>${D.venues.map(v => `<option value="${esc(v.id)}" ${VEN === v.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : "";
   return { side: `<nav class="side">${sw}${items.map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${ICON[k]}${l}${badge(k)}</button>`).join("")}</nav>`,
            sw: multi() ? `<div class="mswitch">${sw}</div>` : "",
@@ -326,13 +330,13 @@ function vHome(){
   const xs = RLEADS(), todo = LEADS().filter(l => l.offer || (!l.locked && (l.status === "Open" || l.needs_booking || l.needs_final)));
   const vs = D.venues.filter(v => VEN === "all" || v.id === VEN);
   const row = v => { const ls = D.leads.filter(l => forVen(l, v.id) && inRange(l.created)), cl = ls.filter(l => !l.locked).length;
-    return `<tr data-ven="${esc(v.id)}"><td><b>${esc(v.name)}</b></td><td class="hm"><span class="pill ${/paused|hidden|ranked|review/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health === "in review" ? "In review" : v.health)}</span></td>
+    return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b></td><td class="hm"><span class="pill ${/paused|hidden|ranked|review/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health === "in review" ? "In review" : v.health)}</span></td>
       <td class="num">${ls.length}</td><td class="num">${cl}</td><td class="num">${v.ratings ? `${esc(v.rating)} ★ <span class="mut">(${esc(v.ratings)})</span>` : `<span class="mut">–</span>`}</td><td class="num hm">${esc(v.free_left || 0)}</td></tr>`; };
   return `<h1>Home</h1>${banners()}${filterBar()}
   <div class="tiles"><div class="tile"><span>New requests</span><b>${xs.filter(l => l.offer).length}</b></div><div class="tile"><span>Waiting on you</span><b>${todo.filter(l => !l.offer).length}</b></div>
   <div class="tile"><span>Leads</span><b>${xs.length}</b></div><div class="tile"><span>Claimed</span><b>${xs.filter(l => !l.locked).length}</b></div></div>
   <div class="card"><h2>Venues</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th class="hm">Status</th><th class="num">Leads</th><th class="num">Claimed</th><th class="num">Rating</th><th class="num hm">Free leads</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div>
-   ${admin() ? `<div class="addv" id="addv"><label class="f" for="vfind">Add a venue</label>${CITIES.length > 1 ? citySelect("vcity", (D.venues[0] || {}).city) : `<input type="hidden" id="vcity" value="${esc(CITIES[0] || "")}">`}<input id="vfind" placeholder="Start typing the venue's name" autocomplete="off"><div id="vres"></div></div>` : ""}</div>
+</div>
   ${todo.length ? `<div class="card"><h2>Waiting on you</h2>${todo.slice(0, 8).map(leadRow).join("")}</div>` : ""}`;
 }
 function vLeads(){
@@ -357,7 +361,7 @@ function vLead(l){
     const btn = (how, label, sec) => `<button class="btn${sec ? " sec" : ""}" data-claim="${esc(l.opp_id)}" data-how="${how}">${label}</button>`;
     const cta = !admin() ? `<p class="mut" style="margin:14px 0 0">Only owners and managers can claim leads.</p>`
       : n > 0 ? btn("free", `Claim free · ${n} left`)
-      : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim · $${l.price}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="account">Claim · $${l.price}</button>`].join(" ");
+      : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim · $${l.price}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="billing">Claim · $${l.price}</button>`].join(" ");
     return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${PREM(l)}${roundPill(l)}</h2>${facts}${whyPremium(l)}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p></div>`;
   }
   const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
@@ -384,11 +388,46 @@ function vLead(l){
    <span>${(l.also || []).length ? "Your venues" : "Match"}</span><div>${(l.also || []).length ? matchList(l) : `<b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}`}</div>${l.paid_with ? `<span>Paid</span><div>${l.paid_with === "free" ? "Free lead" : l.paid_with === "credit" ? "1 credit" : money(l.paid)}</div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
    ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${finalCard}${statusCard}`;
 }
+
+/* ----- Venues: the operator's venues, each with its own page (like products in a store) ----- */
+const vStatus = v => v.health === "ok" ? "Live" : v.health === "in review" ? "In review" : v.health;
+const vPill = v => `<span class="pill ${/paused|hidden|ranked|review/i.test(v.health) ? "Open" : "Won"}">${esc(vStatus(v))}</span>`;
+const vThumb = v => v.photo ? `<img class="vthumb" src="${esc(v.photo)}" alt="" loading="lazy">` : `<span class="vthumb"></span>`;
+const vLeadsOf = id => D.leads.filter(l => forVen(l, id));
+function vVenues(){
+  if (VPAGE) { const v = D.venues.find(x => x.id === VPAGE); if (v) return vVenue(v); VPAGE = null; }
+  const toC = v => v.listing ? v.listing.total - v.listing.confirmed : 0;
+  const row = v => { const ls = vLeadsOf(v.id);
+    return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><div class="vname">${vThumb(v)}<span><b>${esc(v.name)}</b><br><span class="mut">${esc([v.type, v.area || v.city].filter(Boolean).join(" · "))}</span></span></div></td>
+      <td>${vPill(v)}</td><td class="num">${ls.length}</td><td class="num hm">${ls.filter(l => !l.locked).length}</td>
+      <td class="num hm">${v.ratings ? `${esc(v.rating)} ★` : `<span class="mut">–</span>`}</td><td class="hm">${toC(v) ? `<span class="pill res">${toC(v)} to check</span>` : `<span class="mut">Confirmed</span>`}</td></tr>`; };
+  return `<h1>Venues</h1>
+  <div class="card">${D.venues.length ? `<div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th>Status</th><th class="num">Leads</th><th class="num hm">Claimed</th><th class="num hm">Rating</th><th class="hm">Details</th></tr></thead><tbody>${D.venues.map(row).join("")}</tbody></table></div>` : `<div class="empty">No venues yet.</div>`}
+  ${admin() ? `<div class="addv" id="addv"><label class="f" for="vfind">Add a venue</label>${CITIES.length > 1 ? citySelect("vcity", (D.venues[0] || {}).city) : `<input type="hidden" id="vcity" value="${esc(CITIES[0] || "")}">`}<input id="vfind" placeholder="Start typing the venue's name" autocomplete="off"><div id="vres"></div></div>` : ""}</div>`;
+}
+function vVenue(v){
+  const ls = vLeadsOf(v.id), open = ls.filter(l => l.offer || (!l.locked && (l.status === "Open" || l.needs_booking || l.needs_final)));
+  const side = `<div class="side">
+    <div class="card"><h2>Status</h2><div class="kv"><span>Status</span><div>${vPill(v)}</div><span>Free leads left</span><div>${esc(v.free_left || 0)} of ${esc(D.terms.free_leads)}</div>
+      <span>Rating</span><div>${v.ratings ? `${esc(v.rating)} ★ <span class="mut">(${esc(v.ratings)})</span>` : `<span class="mut">No ratings yet</span>`}</div></div></div>
+    <div class="card"><h2>Leads</h2><div class="kv"><span>Leads</span><div>${ls.length}</div><span>Claimed</span><div>${ls.filter(l => !l.locked).length}</div><span>Won</span><div>${ls.filter(l => l.status === "Won").length}</div><span>Close rate</span><div>${esc(v.metrics.close_rate)}</div></div>
+      ${open.length ? `<div style="margin-top:10px"><b style="font-size:13px">Waiting on you</b>${open.slice(0, 6).map(l => `<div class="mrow" data-lead="${esc(l.opp_id)}" style="cursor:pointer"><span>${esc(l.event_type || "Event")} · ${esc(l.guests)}</span><span class="pill ${l.offer ? "Open" : ""}">${l.offer ? "New request" : l.needs_booking ? "Add amounts" : l.needs_final ? "Final spend" : esc(l.status)}</span></div>`).join("")}</div>` : ""}</div>
+    ${trustedCard(v)}</div>`;
+  return `<button class="bk" data-vback>← Venues</button><div class="vhead">${vThumb(v)}<h1>${esc(v.name)}</h1>${vPill(v)}</div>
+  <div class="vp"><div>${listingBody(v)}</div>${side}</div>`;
+}
+/* ----- Trusted Venue milestones: what opens Managed ----- */
+function trustedCard(v){
+  const x = v.trusted; if (!x || !x.replies) return "";
+  const r = (label, val, first) => `<div class="mrow${first ? " first" : ""}"><span>${label}</span><b>${val}</b></div>`;
+  return `<div class="card"><div class="lh" style="justify-content:space-between;margin:0 0 4px"><h2 style="margin:0">Trusted Venue</h2>${x.trusted ? `<span class="pill Won">Trusted</span>` : `<span class="pill wip">In progress</span>`}</div>
+    ${r("Confirmed bookings", `${x.bookings.count} of ${x.bookings.need}`, true)}${r("Planner rating", x.rating.avg != null ? `${x.rating.avg} ★` : "None yet")}${r("Replies within 24h", x.replies.offers >= x.replies.min ? `${x.replies.rate}%` : `${x.replies.offers} of ${x.replies.min} matches`)}</div>`;
+}
 /* ----- Listing: the details we match planners on ----- */
 const toCheck = () => (D.venues || []).filter(v => v.listing && Object.values(v.listing.fields).some(f => f.src !== "venue"));
 let LVEN = "";
-function vListing(){
-  const v = D.venues.find(x => x.id === LVEN) || D.venues.find(x => x.id === VEN) || D.venues[0]; if (!v || !v.listing) return `<h1>Listing</h1><div class="card"><div class="empty">No venues yet.</div></div>`;
+function listingBody(v){
+  if (!v.listing) return "";
   LVEN = v.id; const F = v.listing.fields, O = D.options, ro = !admin() ? "disabled" : "";
   const tag = k => F[k] && F[k].src === "research" ? ` <span class="pill res">Check</span>` : "";
   const lab = (k, t, id) => `<label class="f lh" for="${id || "l_" + k}">${t}${tag(k)}</label>`;
@@ -403,8 +442,7 @@ function vListing(){
   const sprow = s => `<div class="sprow" data-orig="${esc(s.name)}"><input placeholder="Space name" value="${esc(s.name)}" ${ro}><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(s.seated)}" ${ro}><input type="number" inputmode="numeric" aria-label="Standing" value="${esc(s.standing)}" ${ro}>${planCell(hasPlan(s.name), ro)}${photoCell(photoCount(s.name), ro)}<button type="button" data-sprm aria-label="Remove">×</button></div>`;
   const pick = D.venues.length > 1 ? `<select data-lpick style="margin:0 0 14px;max-width:360px">${D.venues.map(x => `<option value="${esc(x.id)}" ${x.id === v.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : "";
   const n = v.listing.total - v.listing.confirmed;
-  return `<h1>Listing</h1>${pick}
-  <div class="ban ${n ? "warn" : "info"}"><div><b>${n ? `${n} detail${n === 1 ? "" : "s"} to check` : "All details confirmed"}</b><div class="mut">We match planners on these details. Planners don't see this page.</div></div></div>
+  return `<div class="ban ${n ? "warn" : "info"}"><div><b>${n ? `${n} detail${n === 1 ? "" : "s"} to check` : "All details confirmed"}</b><div class="mut">We match planners on these details. Planners don't see this page.</div></div></div>
   <div class="card"><h2>Basics</h2><div class="g2"><div>${sel("space_type", "Venue type", O.space_types.map(x => [x, x]))}</div><div>${inp("area", "Neighborhood")}</div>
    <div>${inp("website", "Website", "yourvenue.com", "url")}</div><div>${inp("events_page", "Events page", "yourvenue.com/events", "url")}</div></div></div>
   <div class="card"><h2>Contact for planners</h2><p class="mut" style="margin:0">Planners get these once you claim their request.</p><div class="g2"><div>${inp("contact_name", "Name")}</div><div>${inp("contact_email", "Email", "events@yourvenue.com", "email")}</div><div>${inp("contact_phone", "Phone", "", "tel")}</div></div></div>
@@ -453,46 +491,80 @@ function listingFields(){
   return f;
 }
 function vAnalytics(){
-  const a = D.account, plan = (D.plans || []).find(p => p.key === a.plan) || {}, xs = RLEADS(), claimed = xs.filter(l => !l.locked);
-  const value = claimed.reduce((s, l) => s + budgetValue(l.budget), 0);
+  const xs = RLEADS(), claimed = xs.filter(l => !l.locked), value = claimed.reduce((s, l) => s + budgetValue(l.budget), 0);
+  const won = xs.filter(l => l.status === "Won").length, lost = xs.filter(l => l.status === "Lost").length;
   const tiles = `<div class="tiles"><div class="tile"><span>Total leads</span><b>${xs.length}</b></div><div class="tile"><span>Leads claimed</span><b>${claimed.length}</b></div>
-    <div class="tile"><span>Claimed opportunity value</span><b>${money(value)}</b></div><div class="tile"><span>Floor Plan</span><b>${esc(plan.name || "")}</b>${plan.credits ? `<span>${esc(a.credits_left || 0)} credits left</span>` : ""}</div></div>`;
-  if (!admin()) return `<h1>Analytics</h1>${filterBar()}${tiles}`;
+    <div class="tile"><span>Claimed opportunity value</span><b>${money(value)}</b></div><div class="tile"><span>Close rate</span><b>${won + lost ? Math.round(100 * won / (won + lost)) + "%" : "–"}</b></div></div>`;
+  const vs = D.venues.filter(v => VEN === "all" || v.id === VEN);
+  const row = v => { const ls = D.leads.filter(l => forVen(l, v.id) && inRange(l.created)), w = ls.filter(l => l.status === "Won").length, lo = ls.filter(l => l.status === "Lost").length;
+    return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b></td><td class="num">${ls.length}</td><td class="num">${ls.filter(l => !l.locked).length}</td><td class="num">${w}</td><td class="num hm">${w + lo ? Math.round(100 * w / (w + lo)) + "%" : "–"}</td></tr>`; };
+  return `<h1>Analytics</h1>${filterBar()}${tiles}
+   ${vs.length > 1 ? `<div class="card"><h2>By venue</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th class="num">Leads</th><th class="num">Claimed</th><th class="num">Won</th><th class="num hm">Close rate</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div></div>` : ""}`;
+}
+function vBilling(){
+  const t = D.terms, a = D.account;
+  const pay = a.payment ? `<p style="margin:0"><b>${esc(a.payment)}</b></p><p class="mut">Used for all your venues. To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
+    `<p class="mut" style="margin:0 0 12px">Bank account or debit card: no fee. Credit card: ${t.card_fee}% fee.</p><button class="btn" data-pay>Add payment method</button>
+     <p class="mut" style="margin:10px 0 0;font-size:13px">By adding a payment method you agree to the ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">partner terms</a>` : "partner terms"}.</p>`;
+  const plans = `<div class="plans">${(D.plans || []).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
+    return `<div class="plan${on ? " on" : ""}"><b>${esc(p.name)}</b><div class="price">${p.fee ? "$" + p.fee + "<span>/mo</span>" : "$0"}</div><div class="mut">${p.credits ? p.credits + " credits a month<br>$" + p.price + " per extra lead" : "$" + p.price + " per lead"}</div>
+      ${on ? `<span class="pill Won">${a.plan_next ? "Ends " + esc(day(a.cycle_end)) : p.fee ? "Renews " + esc(day(a.cycle_end)) : "Current"}</span>` : next ? `<span class="pill">Starts ${esc(day(a.cycle_end))}</span>` : `<button class="btn${p.fee > ((D.plans.find(x => x.key === a.plan) || {}).fee || 0) ? "" : " sec"}" data-plan="${esc(p.key)}">Switch</button>`}</div>`; }).join("")}</div>
+`;
   const leadOf = id => D.leads.find(l => l.opp_id === id);
   const tx = (D.charges || []).filter(c => inRange(c.at) && (VEN === "all" || !c.venue_id || c.venue_id === VEN) && (FILT.type === "all" || FILT.type === c.type)).sort((x, y) => new Date(y.at) - new Date(x.at));
   const ST = { owed: ["Owed", "Open"], charging: ["Charging", ""], paid: ["Paid", "Won"], failed: ["Failed", "Lost"], credit: ["Credit", ""] };
   const desc = c => { const l = c.type === "lead" && leadOf(c.opp_id); return l ? `${esc(l.event_type || "Lead")} · ${esc(l.guests)} guests` : esc(c.kind); };
   const owed = (D.charges || []).filter(c => c.state === "owed").reduce((s, c) => s + c.amount, 0), sum = st => tx.filter(c => st.indexOf(c.state) > -1).reduce((s, c) => s + c.amount, 0);
   const fb = filterBar(`<select data-f="type"><option value="all" ${FILT.type === "all" ? "selected" : ""}>All charges</option><option value="lead" ${FILT.type === "lead" ? "selected" : ""}>Leads</option><option value="plan" ${FILT.type === "plan" ? "selected" : ""}>Plan</option></select>`);
-  return `<h1>Analytics</h1>${fb}${tiles}
+  const anyT = D.venues.some(v => (v.trusted || {}).trusted);
+  const managed = `<div class="mng"><div><div class="lh"><b style="font-size:15px">Managed</b><span class="pill dk">Setting team included</span></div>
+    <div><span class="mprice">10–15%</span><span class="mut"> per booked event · $0 to claim</span></div>
+    <div class="mut" style="font-size:13px">We reply in minutes, send floor plans and event details to your team, and book the showing.</div></div>
+    ${anyT ? `<button class="btn dk" data-managed>Apply</button>` : `<div class="mapply"><button class="btn dk" disabled aria-describedby="mhelp">Apply</button><span id="mhelp" class="mut">Available for Trusted Venues</span></div>`}</div>`;
+  const row = (label, val, first) => `<div class="mrow${first ? " first" : ""}"><span>${label}</span><b>${val}</b></div>`;
+  const tv = v => { const x = v.trusted || {}; if (!x.replies) return "";
+    return `${multi() ? `<div class="mv" data-lvenue="${esc(v.id)}">${esc(v.name)}</div>` : ""}
+      ${row("Bookings confirmed by planners", `${x.bookings.count} of ${x.bookings.need}`, true)}
+      ${row("Planner rating", `${x.rating.avg != null ? x.rating.avg + " ★" : "No ratings yet"} · needs ${x.rating.need}`)}
+      ${row("Replies within 24 hours", x.replies.offers >= x.replies.min ? `${x.replies.rate}% · needs ${x.replies.need}%` : `${x.replies.offers} of ${x.replies.min} matches`)}`; };
+  const allT = D.venues.length && D.venues.every(v => (v.trusted || {}).trusted);
+  const trusted = `<div class="card"><div class="lh" style="justify-content:space-between;margin:0 0 4px"><h2 style="margin:0">Trusted Venue</h2>${allT ? `<span class="pill Won">Trusted Venue</span>` : `<span class="pill wip">In progress</span>`}</div>
+    ${D.venues.map(tv).join("")}
+    <p class="mut" style="margin:6px 0 0;font-size:13px">Reply rate starts counting after 10 matches. Reviewed monthly. The badge shows on your venue and quotes.</p></div>`;
+  return `<h1>Billing</h1>
+   <div class="card"><h2>Plan</h2>${plans}${managed}</div>
+   ${trusted}
+   <div class="card"><h2>Payment method</h2>${pay}</div>
+   ${filterBar(`<select data-f="type"><option value="all" ${FILT.type === "all" ? "selected" : ""}>All charges</option><option value="lead" ${FILT.type === "lead" ? "selected" : ""}>Leads</option><option value="plan" ${FILT.type === "plan" ? "selected" : ""}>Plan</option></select>`)}
    <div class="card"><h2>Transactions</h2>${tx.length ? `<div class="tw"><table class="tbl"><thead><tr><th>Date</th><th>Description</th>${multi() ? `<th class="hm">Venue</th>` : ""}<th class="hm">Paid with</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
     ${tx.map(c => `<tr><td class="nw">${esc(new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }))}</td><td>${desc(c)}</td>${multi() ? `<td class="hm">${esc(c.venue)}</td>` : ""}<td class="hm">${c.paid_with === "credit" ? "Credit" : c.paid_with === "free" ? "Free" : "Card"}</td><td><span class="pill ${ST[c.state][1]}">${ST[c.state][0]}</span></td><td class="num">${c.state === "credit" ? "–" : money(c.amount)}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td colspan="3">Charged</td>${multi() ? `<td class="hm"></td>` : ""}<td class="hm"></td><td class="num">${money(sum(["paid", "charging"]))}</td></tr><tr><td colspan="3">Owed now · charged at ${money(a.bill_at)} or on the 1st</td>${multi() ? `<td class="hm"></td>` : ""}<td class="hm"></td><td class="num"><b>${money(owed)}</b></td></tr></tfoot></table></div>`
-    : `<div class="empty">No charges for these filters.</div>`}</div>`;
+    : `<div class="empty">No charges for these filters.</div>`}</div>
+   <div class="card"><h2>Booking proof</h2><p class="mut" style="margin:0">BCC <b>${esc(t.proof_email)}</b> on the invoice or contract you send a planner, and we'll match it to the booking for you.</p></div>`;
 }
 function vAccount(){
-  const t = D.terms, a = D.account;
+  const a = D.account;
   if (!admin()) return `<h1>Account</h1><div class="card"><h2>Your access</h2><p style="margin:0">${esc(D.me.email)} · staff</p><p class="mut">You can see and update leads for ${D.venues.map(v => esc(v.name)).join(", ")}. An owner or manager handles terms, payment and team.</p></div>`;
-  const pay = a.payment ? `<p style="margin:0"><b>${esc(a.payment)}</b></p><p class="mut">Used for all your venues. To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
-    `<p class="mut" style="margin:0 0 12px">Bank account or debit card: no fee. Credit card: ${t.card_fee}% fee.</p><button class="btn" data-pay>Add payment method</button>
-     <p class="mut" style="margin:10px 0 0;font-size:13px">By adding a payment method you agree to the ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">partner terms</a>` : "partner terms"}.</p>`;
+  const ro = admin() ? "" : "disabled";
+  const f = (id, label, val, type, ph) => `<div><label class="f" for="${id}">${label}</label><input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(val || "")}" placeholder="${esc(ph || "")}" ${ro}></div>`;
+  const operator = `<div class="card"><h2>Business</h2><div class="g2">${f("op_name", "Company name", a.name)}${f("op_web", "Website", a.website, "url", "yourcompany.com")}</div>
+    <div class="g2">${f("op_cname", "Contact name", a.contact_name)}${f("op_cemail", "Contact email", a.contact_email, "email")}</div>
+    <div class="g2">${f("op_cphone", "Phone", a.contact_phone, "tel")}${f("op_addr", "Business address", a.address)}</div>
+    <p style="margin:14px 0 0"><button class="btn" data-opsave>Save</button></p></div>`;
+  const emails = `<div class="card"><h2>Emails</h2><p class="mut" style="margin:0 0 8px">Lead emails: new requests, reminders and booking checks. Billing emails: statements and payments.</p>
+    <div class="tw"><table class="tbl"><thead><tr><th>Person</th><th>Lead emails</th><th>Billing emails</th><th></th></tr></thead><tbody>${D.team.map(m => `<tr><td><b>${esc(m.name || m.email)}</b><br><span class="mut">${esc(m.email)}</span></td>
+      <td><input type="checkbox" data-nl ${m.notify_leads ? "checked" : ""} style="width:auto"></td><td>${m.role === "staff" ? `<span class="mut">–</span>` : `<input type="checkbox" data-nb ${m.notify_billing ? "checked" : ""} style="width:auto">`}</td>
+      <td class="num"><button class="btn sec" data-notify="${esc(m.id)}" style="height:30px;font-size:13px">Save</button></td></tr>`).join("")}</tbody></table></div></div>`;
   const team = D.team.map(m => `<div class="line"><span><b>${esc(m.name || m.email)}</b>${m.you ? " <span class='mut'>(you)</span>" : ""}<br><span class="mut">${esc(m.email)} · ${esc(m.role)}${m.role === "staff" && m.venues !== "*" ? " · " + esc(m.venues.split(",").map(id => (D.venues.find(v => v.id === id) || {}).name || id).join(", ")) : ""}</span></span>${m.you ? "" : `<button class="btn sec" data-rm="${esc(m.id)}">Remove</button>`}</div>`).join("");
-  const ready = !!a.payment;
-  const plans = `<div class="plans">${(D.plans || []).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
-    return `<div class="plan${on ? " on" : ""}"><b>${esc(p.name)}</b><div class="price">${p.fee ? "$" + p.fee + "<span>/mo</span>" : "$0"}</div><div class="mut">${p.credits ? p.credits + " credits a month<br>$" + p.price + " per extra lead" : "$" + p.price + " per lead"}</div>
-      ${on ? `<span class="pill Won">${a.plan_next ? "Ends " + esc(day(a.cycle_end)) : p.fee ? "Renews " + esc(day(a.cycle_end)) : "Current"}</span>` : next ? `<span class="pill">Starts ${esc(day(a.cycle_end))}</span>` : `<button class="btn${p.fee > ((D.plans.find(x => x.key === a.plan) || {}).fee || 0) ? "" : " sec"}" data-plan="${esc(p.key)}">Switch</button>`}</div>`; }).join("")}</div>
-`;
   const venueChecks = D.venues.map(v => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><input type="checkbox" class="vchk" value="${esc(v.id)}" style="width:auto"> ${esc(v.name)}</label>`).join("");
-  return `<h1>Account</h1>
-   <div class="card"><h2>Plan</h2>${plans}</div>
-   <div class="card"><h2>Payment method</h2>${pay}</div>
+  return `<h1>Account</h1>${operator}${emails}
    <div class="card"><h2>Team</h2>${team}
     <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><b style="font-size:14px">Invite someone</b>
     <label class="f">Email</label><input id="iemail" type="email"><label class="f">Name</label><input id="iname">
     <label class="f">Role</label><select id="irole"><option value="staff">Staff: leads for chosen venues</option><option value="manager">Manager: everything except removing owners</option>${D.me.role === "owner" ? `<option value="owner">Owner: full access</option>` : ""}</select>
     <div id="ivenues"><label class="f">Venues they can see</label>${venueChecks}</div>
     <p style="margin:12px 0 0"><button class="btn" data-invite>Send invite</button></p></div></div>
-   <div class="card"><h2>Booking proof</h2><p class="mut" style="margin:0">BCC <b>${esc(t.proof_email)}</b> on the invoice or contract you send a planner, and we'll match it to the booking for you.</p></div>`;
+   </div>`;
 }
 /* ----- add a venue: type-ahead over our list, or add a new one ----- */
 let ADDQ = "", ADDFOCUS = false;
@@ -519,8 +591,9 @@ function newVenueForm(){
 }
 function draw(){
   topbar(true); document.getElementById("vname").textContent = D.account.name;
-  if (TAB === "money") TAB = "analytics";
-  const n = nav(), view = { home: vHome, leads: vLeads, listing: vListing, analytics: vAnalytics, account: vAccount }[TAB]();
+  if (TAB === "money") TAB = "analytics"; if (TAB === "listing") TAB = "venues";
+  if (TAB === "billing" && !admin()) TAB = "account";
+  const n = nav(), view = { home: vHome, leads: vLeads, venues: vVenues, analytics: vAnalytics, billing: vBilling, account: vAccount }[TAB]();
   app.innerHTML = `<div class="shell">${n.side}<main>${n.sw}${view}</main></div>${n.tabs}`;
   claimBar();
   const seg = document.getElementById("seg");
@@ -537,12 +610,16 @@ app.addEventListener("input", e => { if (!(e.target.dataset && e.target.dataset.
   FILT.h = setTimeout(() => { const pos = e.target.selectionStart; draw(); const q = document.querySelector('[data-f="q"]'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); });
 app.addEventListener("click", e => {
   if (!D || e.target.closest(".simple,.login")) return;
-  const t = e.target.closest("[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
+  const t = e.target.closest("[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-vback],[data-opsave],[data-notify],[data-managed],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
   if ("newv" in t.dataset) { newVenueForm(); return; }
   if ("nvcancel" in t.dataset) { const vf = document.getElementById("vfind"); findVenues(vf.value, document.getElementById("vcity").value); return; }
   if ("addv" in t.dataset) { const g = id => document.getElementById(id).value.trim();
     act("addvenue", { name: g("nv_name"), city: document.getElementById("vcity").value, space_type: g("nv_type"), area: g("nv_area"), website: g("nv_site"), instagram: g("nv_ig") }); return; }
-  if (t.dataset.lvenue) { LVEN = t.dataset.lvenue; TAB = "listing"; OPEN = null; draw(); scrollTo(0, 0); return; }
+  if (t.dataset.lvenue) { LVEN = VPAGE = t.dataset.lvenue; TAB = "venues"; OPEN = null; draw(); scrollTo(0, 0); return; }
+  if ("managed" in t.dataset) { act("managed", {}); return; }
+  if ("vback" in t.dataset) { VPAGE = null; draw(); scrollTo(0, 0); return; }
+  if ("opsave" in t.dataset) { const g = id => document.getElementById(id).value.trim(); act("operator", { name: g("op_name"), contact_name: g("op_cname"), contact_email: g("op_cemail"), contact_phone: g("op_cphone"), website: g("op_web"), address: g("op_addr") }); return; }
+  if (t.dataset.notify) { const row = t.closest("tr"); act("notify", { id: t.dataset.notify, leads: row.querySelector("[data-nl]").checked, billing: (row.querySelector("[data-nb]") || {}).checked }); return; }
   if ("lsave" in t.dataset) { act("listing", listingFields()); return; }
   if ("spadd" in t.dataset) { const box = document.getElementById("sps"), r = box.querySelector(".sprow").cloneNode(true); r.querySelectorAll("input").forEach(i => i.value = ""); r.removeAttribute("data-orig"); r.querySelectorAll(".fp").forEach((pc, i) => { pc.classList.remove("has"); pc.firstChild.textContent = i ? "Add" : "Upload"; pc.title = i ? "Add photos of this space" : "Add this space's floor plan"; }); box.appendChild(r); r.querySelector("input").focus(); return; }
   if ("sprm" in t.dataset) { const box = document.getElementById("sps"); if (box.children.length > 1) t.closest(".sprow").remove(); else t.closest(".sprow").querySelectorAll("input").forEach(i => i.value = ""); return; }
@@ -550,7 +627,7 @@ app.addEventListener("click", e => {
   if (t.dataset.pick) { t.checked ? PICK.add(t.dataset.pick) : PICK.delete(t.dataset.pick); claimBar(); return; }
   if ("pickall" in t.dataset) { const xs = LEADS().filter(l => l.offer); const on = xs.every(l => PICK.has(l.opp_id)); xs.forEach(l => on ? PICK.delete(l.opp_id) : PICK.add(l.opp_id)); draw(); return; }
   if ("bulk" in t.dataset) { const ids = [...PICK]; PICK.clear(); act("claim", { ids: ids.join(",") }); return; }
-  if (t.dataset.tab) { TAB = t.dataset.tab; OPEN = null; draw(); scrollTo(0, 0); }
+  if (t.dataset.tab) { TAB = t.dataset.tab; OPEN = null; if (TAB === "venues") VPAGE = null; draw(); scrollTo(0, 0); }
   else if (t.dataset.lead) { TAB = "leads"; OPEN = t.dataset.lead; draw(); scrollTo(0, 0); }
   else if ("back" in t.dataset) { OPEN = null; draw(); }
   else if (t.dataset.claim) { act("claim", { id: t.dataset.claim, how: t.dataset.how }); }
