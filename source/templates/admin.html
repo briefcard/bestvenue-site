@@ -296,6 +296,7 @@ function vHome(){
  const att = [...replies.map(l => [`#/opportunities/${enc(l.lead_id)}`, `${l.name || l.lead_id} replied`, "b", "Reply"]),
   ...venueReplies.map(p => [`#/venues/${enc(p[P.id])}`, `${p[P.name]} emailed you`, "b", "Reply"]),
   ...toApprove.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Approve venues for ${nm(m[M.lead])}`, "a", "Approve"]),
+  ...BCHK().map(o => [`#/bookings`, `Check booking: ${o.venue_name || ""} · ${nm(o.lead_id)}`, "r", "Booking check"]),
   ...toInvoice.map(b => [`#/bookings`, `Invoice ${money(num(b["Amount due ($)"]))} commission · ${(propById(b["Property ID"]) || {})[P.name] || b["Property ID"]}`, "g", "Invoice"]),
   ...yesNotSent.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Send layouts to ${nm(m[M.lead])}`, "g", "Venue said yes"]),
   ...noMatch.map(l => [`#/opportunities/${enc(l.lead_id)}`, `Shortlist venues for ${l.name || l.lead_id}`, "b", "New opportunity"]),
@@ -456,17 +457,28 @@ function vOnboarding(){
   sort: 1, dir: 1, rows: D.pipe, href: p => `#/venues/${enc(p["Property ID"])}`, m: p => ({ t: esc(p["Space name"]), s: esc(p["Next step"] && p["Next step"] !== "—" ? "Next: " + p["Next step"] : ""), r: `<span class="badge ${stageNum(p.Stage) === 9 ? "g" : stageNum(p.Stage) === -1 ? "r" : "a"}">${esc(String(p.Stage || "").replace(/^\d+ /, ""))}</span>` }), empty: "No spaces in onboarding." })}</div>
  <div class="foot">Onboarding isn't date-filtered: it's your venue supply, not leads.</div>`;
 }
+// a booking counts when both sides agree; the API flags each offer where the planner and the venue don't
+const BCHK = () => (D.opps || []).filter(o => o.booking_flag);
+const BKS = () => (RAW.bookings || []).filter(b => { const l = leadById(b.lead_id); if (!l) return false; if (!filtered()) return true;
+ return inRange(F.mode === "event" ? parseD(b.event_date) || parseD(l.date) : parseD(l.submitted_at)); });
 function vBookings(){
- const bk = BK();
- return ph("Bookings") + `<div class="card">${table("book", { cols: [
-  { h:"Event date", s: b => String(b["Event date"]), v: b => fmtD(b["Event date"]), ms:"Event date" },
-  { h:"Lead", v: b => `<b>${esc((leadById(b.Lead) || {}).name || b.Lead)}</b>` },
-  { h:"Venue", v: b => esc((propById(b["Property ID"]) || {})[P.name] || b["Property ID"]) },
-  { h:"Booked", n:1, s: b => num(b["Booked value ($)"]), v: b => money(num(b["Booked value ($)"])), ms:"Booked" },
-  { h:"Commission", n:1, s: b => num(b["Amount due ($)"]), v: b => money(num(b["Amount due ($)"])) },
-  { h:"Paid", v: b => b["Paid (date)"] ? fmtD(b["Paid (date)"]) : `<span class="badge a">Unpaid</span>` }],
-  sort: 0, rows: bk, href: b => `#/opportunities/${enc(b.Lead)}`, m: b => ({ t: esc((leadById(b.Lead) || {}).name || b.Lead), s: `${fmtD(b["Event date"])} · ${esc((propById(b["Property ID"]) || {})[P.name] || "")}`, r: `<b>${money(num(b["Booked value ($)"]))}</b>${b["Paid (date)"] ? `<span class="badge g">Paid</span>` : `<span class="badge a">Unpaid</span>`}` }),
-  totals: [["Bookings", bk.length], ["Booked", money(bk.reduce((s, b) => s + num(b["Booked value ($)"]), 0))], ["Commission", money(bk.reduce((s, b) => s + num(b["Amount due ($)"]), 0))], ["Paid", money(bk.filter(b => b["Paid (date)"]).reduce((s, b) => s + num(b["Amount due ($)"]), 0))]],
+ const bk = BKS(), ck = BCHK(), oppOf = b => (D.opps || []).find(o => o.opp_id === b.opp_id) || {};
+ const vn = ref => (propById(ref) || {})[P.name] || ref;
+ const checks = ck.length ? `<div class="card"><h3 style="margin:0 0 10px">Needs a check <span class="mut">${ck.length}</span></h3>${table("bchk", { cols: [
+  { h:"Lead", v: o => `<b>${esc((leadById(o.lead_id) || {}).name || o.lead_id)}</b>` },
+  { h:"Venue", v: o => esc(o.venue_name || vn(o.venue_id)) },
+  { h:"What doesn't match", v: o => esc(o.booking_flag) }],
+  sort: 0, rows: ck, href: o => `#/opportunities/${enc(o.lead_id)}`, m: o => ({ t: esc((leadById(o.lead_id) || {}).name || o.lead_id), s: esc(o.venue_name || ""), r: `<span class="badge r">Check</span>` }),
+  empty: "" })}</div>` : "";
+ return ph("Bookings") + checks + `<div class="card">${table("book", { cols: [
+  { h:"Event date", s: b => String(b.event_date), v: b => fmtD(b.event_date), ms:"Event date" },
+  { h:"Lead", v: b => `<b>${esc((leadById(b.lead_id) || {}).name || b.lead_id)}</b>` },
+  { h:"Venue", v: b => esc(vn(b.venue_id)) },
+  { h:"Contract", n:1, s: b => num(b.contract_total), v: b => money(num(b.contract_total)), ms:"Contract" },
+  { h:"Final spend", n:1, s: b => num(b.final_spend), v: b => b.final_spend !== "" && b.final_spend != null ? money(num(b.final_spend)) : `<span class="mut">${b.final_asked_at ? "Asked" : "—"}</span>` },
+  { h:"Check", v: b => oppOf(b).booking_flag ? `<span class="badge r">Check</span>` : `<span class="badge g">Matches</span>` }],
+  sort: 0, rows: bk, href: b => `#/opportunities/${enc(b.lead_id)}`, m: b => ({ t: esc((leadById(b.lead_id) || {}).name || b.lead_id), s: `${fmtD(b.event_date)} · ${esc(vn(b.venue_id))}`, r: `<b>${money(num(b.contract_total))}</b>` }),
+  totals: [["Bookings", bk.length], ["Contract", money(bk.reduce((s, b) => s + num(b.contract_total), 0))], ["Final spend", money(bk.reduce((s, b) => s + num(b.final_spend), 0))], ["Needs a check", ck.length]],
   empty: "No bookings in this date range." })}</div>`;
 }
 function vConnections(){
