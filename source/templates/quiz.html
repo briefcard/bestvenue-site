@@ -365,7 +365,7 @@ function render(){
  if(s.type==="budget"){
   const sug = suggestedBand();
   if(sug && (!A.budget || (!A.budget_picked && A.budget === A.budget_suggested))){ A.budget = sug; A.budget_suggested = sug; }
-  h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b>${b.id===sug?` <span class="sug">Suggested minimum</span>`:""}</span></button>`).join("")+`</div>`;
+  h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b>${b.id===sug?` <span class="sug">Suggested Minimum For This Event</span>`:""}</span></button>`).join("")+`</div>`;
   const b = band();
   if(b && A.guests) h+=`<p class="pg">${esc(perGuest(b))}</p>`;
   if(b){
