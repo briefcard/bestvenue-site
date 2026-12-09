@@ -63,6 +63,8 @@ textarea:focus{border-color:var(--accent)}
 .rchips{display:flex;flex-wrap:wrap;gap:8px}.rchip{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:14px}.rchip b{color:var(--accent);margin-left:2px}
 .rstats{display:flex;gap:28px;margin-top:16px}.rstats div{display:flex;flex-direction:column}.rstats b{font-size:24px}.rstats span{color:var(--muted);font-size:13px}
 @keyframes rin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sug{margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;white-space:nowrap}
+.pg{margin:12px 0 0;font-size:15px;color:var(--muted)}
 .warn{margin-top:12px;padding:12px 14px;border-radius:10px;border:1.5px dashed var(--accent);font-size:15px}
 .err{color:var(--accent);font-size:15px;font-weight:600;min-height:22px;margin-top:10px}
 .check{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--muted);margin-top:6px}
@@ -299,12 +301,12 @@ const STEPS = [
  {id:"setup",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day, or skip if you're still exploring."},
  {id:"flex",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
- {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
  {id:"setting",type:"multi",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar","Open to anything"]},
  {id:"style",type:"multi",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical","No preference"]},
  {id:"dials",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
  {id:"must",type:"multi",title:"What do you need from the space?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar","Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access","Other"],other:true},
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas,"No preference"]},
+ {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
  {id:"vision",type:"long",title:"Describe your event in your own words.",hint:"We will generate floor plans for your event using this response. Please note your vision as clearly as possible.",min:20},
  {id:"decide",type:"single",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
  {id:"role",type:"single",title:"What's your role?",opts:["Executive or office assistant","In-house events or marketing","Event planner or agency","HR or people team","Founder or executive","Planning a private event"]},
@@ -323,6 +325,13 @@ const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
 const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
 function band(){return BANDS.find(b=>b.id===A.budget)}
+// Minimum total spend per guest by event type: a floor, not an estimate. Pre-selects the budget range until we have real price data.
+const FLOOR_PP = {"Wedding":100,"Corporate event":75,"Product launch or brand activation":75,"Company or holiday party":60,"Conference, meeting or offsite":50,"Private celebration":50,"Gallery, pop-up or exhibition":25,"Wellness or fitness":20};
+const BAND_TOP = {"lt5":5000,"5-20":20000,"20-100":100000,"100-500":500000,"500+":Infinity}, BAND_LOW = {"lt5":0,"5-20":5000,"20-100":20000,"100-500":100000,"500+":500000};
+function suggestedBand(){const g=+A.guests||0; if(!g) return ""; const min=g*(FLOOR_PP[A.event_type]||50); const b=BANDS.find(x=>min<=BAND_TOP[x.id]); return b?b.id:""}
+const usd = n => "$"+Math.round(n).toLocaleString("en-US");
+function perGuest(b){const g=+A.guests||0; if(!g||!b) return ""; const lo=BAND_LOW[b.id]/g, hi=BAND_TOP[b.id]/g;
+ return (hi===Infinity? usd(lo)+"+" : lo? usd(lo)+"–"+usd(hi) : "Up to "+usd(hi))+" per guest for "+g.toLocaleString("en-US")+" guests";}
 function countFor(b){const g=+A.guests||0;return PROPERTIES.filter(p=>p.band===b.id&&(!g||(g>=p.minGuests&&g<=p.maxGuests))).length}
 
 function render(){
@@ -356,8 +365,11 @@ function render(){
  if(s.type==="text") h+=`<input id="f" type="text" placeholder="Type your answer" value="${esc(A[s.id]||"")}"><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea><button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
  if(s.type==="budget"){
-  h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b></span></button>`).join("")+`</div>`;
+  const sug = suggestedBand();
+  if(sug && (!A.budget || (!A.budget_picked && A.budget === A.budget_suggested))){ A.budget = sug; A.budget_suggested = sug; }
+  h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b>${b.id===sug?` <span class="sug">Suggested minimum</span>`:""}</span></button>`).join("")+`</div>`;
   const b = band();
+  if(b && A.guests) h+=`<p class="pg">${esc(perGuest(b))}</p>`;
   if(b){
    const n = countFor(b);
    h+=`<div class="card"><h3>What to expect at ${esc(b.label)}</h3><p>${esc(b.fac)}</p><p><b>${n>=3?n+" spaces in our network fit your group.":"A curated shortlist, prepared by our team."}</b></p></div>`;
@@ -515,7 +527,7 @@ app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
  if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; render(); }
  else if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
- else if(t.dataset.band){ A.budget=t.dataset.band; render(); }
+ else if(t.dataset.band){ A.budget=t.dataset.band; A.budget_picked=true; render(); }
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
  else if(t.dataset.skip!==undefined){ A.date=""; i++; render(); }
  else if(t.dataset.next!==undefined) next();
@@ -533,7 +545,7 @@ document.addEventListener("keydown",e=>{
  if(inField) return;
  const k = e.key.toUpperCase().charCodeAt(0)-65;
  if(e.key.length===1&&k>=0&&!e.ctrlKey&&!e.metaKey){ e.preventDefault();
-  if(s.type==="budget"&&BANDS[k]){ A.budget=BANDS[k].id; render(); }
+  if(s.type==="budget"&&BANDS[k]){ A.budget=BANDS[k].id; A.budget_picked=true; render(); }
   else if(s.opts&&k<s.opts.length) pick(k);
  }
 });
