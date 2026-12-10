@@ -652,14 +652,15 @@ def build():
                 # indexed only with enough venues, and only if it isn't mostly the same venues as a page listed before it
                 kept = []
                 for pg in cfg["pages"]:
-                    vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
+                    vs = [v for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or [] if v["id"] not in cfg.get("exclude", [])]
                     ids = {v["id"] for v in vs}
+                    if pg.get("hold"): continue
                     if len(vs) < cfg.get("min_venues", 8): continue
                     twin = next((k for k, kid in kept if len(ids & kid) > cfg.get("max_overlap", 0.6) * min(len(ids), len(kid))), None)
                     if twin: print(f"seo: {pg['slug']} noindex, mostly the same venues as {twin}", file=sys.stderr); continue
                     kept.append((pg["slug"], ids)); listed.append(pg)
                 for pg in cfg["pages"]:
-                    vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
+                    vs = [v for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or [] if v["id"] not in cfg.get("exclude", [])]
                     lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
                     q = "?" + "&".join(x for x in [("type=" + urllib.parse.quote(pg["type"])) if pg.get("type") else "", f'guests={pg["guests"]}'] if x)
                     lstart = link(lroot, path + "start/") + q

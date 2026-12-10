@@ -356,7 +356,8 @@
     "corporate-event-venues",
     "brickell-event-spaces",
     "holiday-party-venues"
-   ]
+   ],
+   "hold": true
   },
   {
    "slug": "wynwood-event-spaces",
@@ -410,5 +411,9 @@
     "area": "Downtown / Brickell"
    }
   }
+ ],
+ "exclude": [
+  "PR-1230",
+  "PR-0568"
  ]
 }
