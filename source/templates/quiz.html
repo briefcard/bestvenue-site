@@ -297,7 +297,7 @@ const STEPS = [
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Yoga mats or open floor","Not sure, recommend one"]},
  {id:"days",type:"single",title:"How many days does the event run?",opts:["1 day","2 days","3 days or more"]},
  {id:"setup",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
- {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day, or skip if you're still exploring."},
+ {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day. A best guess is fine."},
  {id:"flex",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
  {id:"setting",type:"multi",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar","Open to anything"]},
  {id:"style",type:"multi",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical","No preference"]},
@@ -368,7 +368,7 @@ function render(){
  if(s.type==="number"){
   h+=`<input id="f" type="number" inputmode="numeric" min="1" placeholder="Type a number" value="${esc(A.guests||"")}"><div class="chips">`+s.presets.map(p=>`<button class="chip" data-chip="${p}" aria-pressed="${+A.guests===p}">${p===1000?"1,000+":p}</button>`).join("")+`</div><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  }
- if(s.type==="date") h+=`<input id="f" type="date" value="${esc(A.date||"")}"><div><button class="go" data-next>OK <small>press Enter ↵</small></button> <button class="chip" data-skip>Skip</button></div>`;
+ if(s.type==="date") h+=`<input id="f" type="date" min="${today()}" value="${esc(A.date||"")}"><div><button class="go" data-next>OK <small>press Enter ↵</small></button></div>`;
  if(s.type==="text") h+=`<input id="f" type="text" placeholder="Type your answer" value="${esc(A[s.id]||"")}"><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea><button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
  if(s.type==="budget"){
@@ -388,7 +388,7 @@ function render(){
   h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
   <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
   <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-  <div class="field"><label for="p">Phone (optional, for a faster reply)</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
+  <div class="field"><label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
   <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>
   ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}
   <button class="go" data-next>Get my matches</button>`;
@@ -486,14 +486,15 @@ function next(){
  if(s.other && (A[s.id]||[]).includes("Other")){ const v=(document.getElementById("oth")||{}).value?.trim()||""; if(!v) return err("Tell us what else you need, or unselect Other."); A[s.id+"_other"]=v; }
  if(s.other && !(A[s.id]||[]).includes("Other")) delete A[s.id+"_other"];
  if(s.type==="number"){const v=+document.getElementById("f").value; if(!v||v<1) return err("Enter the number of guests."); A.guests=v}
- if(s.type==="date"){const v=document.getElementById("f").value; if(v) A.date=v}
+ if(s.type==="date"){const v=document.getElementById("f").value; if(!v) return err("Pick a date. A best guess is fine."); if(v<today()) return err("Pick a date that hasn't passed."); A.date=v}
+ if(s.type==="multi"&&!(A[s.id]||[]).length) return err("Choose at least one to continue.");
  if(s.type==="text"){const v=document.getElementById("f").value.trim(); if(!v&&!s.optional) return err("Please answer to continue."); A[s.id]=v}
  if(s.type==="long"){const v=document.getElementById("f").value.trim(); if(v.length<s.min) return err("A sentence or two helps us match you well."); A.vision=v}
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
  if(s.type==="contact"){
   A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
   if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email.");
-  if(A.phone && !validPhone(A.phone)) return err("Check your phone number, or leave it blank.");
+  if(!A.phone) return err("Add your phone number."); if(!validPhone(A.phone)) return err("Check your phone number.");
   if(!A.consent) return err("Please tick the box so we can send your matches.");
   if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
   const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
@@ -504,6 +505,7 @@ function next(){
  if(s.type==="verify") return;
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
 function prev(){ if(i>0){ track("quiz_back_" + stepKey(i)); i--; if(STEPS[i].type==='verify') i--; render(); } }
 async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a, k: RESULT.k }, extra||{})); return (await fetch(SUBMIT_URL+"?"+q.toString())).json(); }
