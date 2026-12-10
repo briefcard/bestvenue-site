@@ -4,7 +4,7 @@ One config file per city in cities/. Run:
   python3 build.py            -> dist/     (clean URLs for the live site)
   python3 build.py --preview  -> preview/  (explicit index.html links, for artifact preview)
 """
-import glob, html, json, os, shutil, sys
+import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.request
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
@@ -39,7 +39,13 @@ FAQ_COMMON = [
     ("Who handles permits, insurance and staffing?", "Each venue is responsible for its own permits, insurance and event operations. We match you with the right spaces."),
 ]
 
-CSS = r"""
+CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.lv{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:#fff}
+.lv h3{margin:0;font-size:18px}.lv .sub{margin:4px 0 0;font-size:14px}.lv .cap{margin:8px 0 0;font-size:14px;font-weight:600}.lv .cap.muted{color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
+.rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
+
 
 /* ---- homepage animations ---- */
 .race{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 18px}
@@ -518,6 +524,44 @@ def starter_layouts(v, outdir):
             print("layout skipped:", v["slug"], lead["title"], (r.stdout + r.stderr).strip()[-160:])
     return made
 
+
+# ---------- SEO list pages (seo/<city>.json) ----------
+# Each page sends a typical request to the API's matcher (the same one the quiz uses); the venues it returns fill the page.
+# The response is cached in seo/cache/ so a build without the API still has the last good data.
+def fetch_seo(city, cfg):
+    cache = os.path.join(HERE, "seo", "cache", city["slug"] + ".json")
+    briefs = [{"id": p["slug"], "req": p["brief"], "min": 70, "limit": 24} for p in cfg["pages"]]
+    if SITE["submit_url"] and not os.environ.get("BV_SEO_OFFLINE"):
+        try:
+            body = json.dumps({"secret": SITE["submit_secret"], "type": "seo_match", "city": city["name"], "briefs": briefs}).encode()
+            r = json.loads(urllib.request.urlopen(urllib.request.Request(SITE["submit_url"], body, {"Content-Type": "application/json"}), timeout=120).read())
+            if r.get("ok"):
+                os.makedirs(os.path.dirname(cache), exist_ok=True); json.dump(r, open(cache, "w"), indent=1); return r
+            print("seo: API said", r.get("error"), file=sys.stderr)
+        except Exception as ex: print("seo: API unreachable:", ex, file=sys.stderr)
+    return json.load(open(cache)) if os.path.exists(cache) else None
+
+def plural_areas(xs):
+    xs = [x for x in xs if x]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+
+def seo_facts(vs):
+    hoods = {}
+    for v in vs:
+        if v["neighborhood"]: hoods[v["neighborhood"]] = hoods.get(v["neighborhood"], 0) + 1
+    top = [h for h, _ in sorted(hoods.items(), key=lambda kv: (-kv[1], kv[0]))[:3]]
+    seated = sorted(v["seated"] for v in vs if v.get("seated")); standing = sorted(v["standing"] for v in vs if v.get("standing"))
+    return top, seated, standing
+
+def seo_card(v, start, root):
+    meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
+    cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
+    chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
+    return (f'<article class="lv"><div><h3>{e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
+            + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
+            + (f'<div class="chips">{chips}</div>' if chips else "")
+            + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
+
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, "static"), OUT, dirs_exist_ok=True)
@@ -595,6 +639,49 @@ def build():
         trail = [("Home", base), (c["country"]["name"], f"{base}{cs}/"), (c["state"]["name"], f"{base}{cs}/{ss}/"), (c["name"], url)]
         service = {"@type": "Service", "name": f"Event venue matching in {c['name']}", "serviceType": "Event venue matching", "provider": org,
                    "areaServed": {"@type": "City", "name": c["name"], "containedInPlace": {"@type": "State", "name": c["state"]["name"]}}}
+        # list pages first, so the city page can link the ones that made it
+        cfg_path = os.path.join(HERE, "seo", c["slug"] + ".json")
+        listed = []
+        if os.path.exists(cfg_path):
+            cfg = json.load(open(cfg_path)); data = fetch_seo(c, cfg)
+            by_slug = {p["slug"]: p for p in cfg["pages"]}
+            if data:
+                for pg in cfg["pages"]:
+                    vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
+                    if len(vs) >= cfg.get("min_venues", 8): listed.append(pg)
+                for pg in cfg["pages"]:
+                    vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
+                    lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
+                    q = "?" + "&".join(x for x in [("type=" + urllib.parse.quote(pg["type"])) if pg.get("type") else "", f'guests={pg["guests"]}'] if x)
+                    lstart = link(lroot, path + "start/") + q
+                    top, seated, standing = seo_facts(vs); n = len(vs)
+                    where = f", mostly in {plural_areas(top)}" if top else ""
+                    capline = f" Listed seated capacity runs from {seated[0]:,} to {seated[-1]:,} guests." if len(seated) >= 2 else ""
+                    intro = f"{n} {pg['noun']} in {c['name']} that fit {pg['for']}{where}.{capline}"
+                    faqs_l = [(f"How many {pg['noun']} are there in {c['name']}?", f"This page lists {n} that fit {pg['for']}. Tell us your date, guest count and budget and we match from every venue in our network, including ones not shown here.")]
+                    if top: faqs_l.append((f"Which areas have the most {pg['noun']}?", f"Among the venues on this page: {plural_areas(top)}."))
+                    if len(seated) >= 2 or len(standing) >= 2:
+                        parts = [f"seated from {seated[0]:,} to {seated[-1]:,} guests" if len(seated) >= 2 else "", f"standing from {standing[0]:,} to {standing[-1]:,}" if len(standing) >= 2 else ""]
+                        faqs_l.append(("How many guests do they hold?", "Where the venue lists it: " + " and ".join(x for x in parts if x) + "."))
+                    faqs_l.append(FAQ_COMMON[0])
+                    rel = [by_slug[r] for r in pg.get("related", []) if r in by_slug and by_slug[r] in listed]
+                    rel_html = "".join(f'<a href="{link(lroot, path + r["slug"] + "/")}">{e(r["h1"])}</a>' for r in rel)
+                    lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
+<div class="crumbs"><a href="{link(lroot, '')}">Home</a> / <a href="{link(lroot, path)}">{e(c['name'])}</a> / {e(pg['h1'])}</div>
+<h1>{e(pg['h1'])}</h1><p class="lede">{e(intro)}</p><a class="btn" href="{lstart}">Get matched for your date</a></div></section>
+<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot) for v in vs)}</div>
+<p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
+{f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
+<section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+                    ltrail = trail + [(pg["h1"], lurl)]
+                    items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": v["name"]} for i, v in enumerate(vs)]}
+                    desc = f"{n} {pg['noun']} in {c['name']} matched for {pg['for']}. See capacity and area, then get matched for your date. Free for planners."
+                    title = pg["title"] if len(pg["title"]) > 52 else pg["title"] + " | " + SITE["brand"]
+                    write(lpath + "index.html", page(title, desc, lurl, lbody, lroot, {"@context": "https://schema.org", "@graph": [crumbs_schema(ltrail), items, faq_schema(faqs_l)]},
+                          "index,follow" if pg in listed else "noindex,follow", mcta=lstart))
+        browse = "".join(f'<a href="{link(root, path + pg["slug"] + "/")}">{e(pg["h1"].replace(" in " + c["name"], ""))}</a>' for pg in listed)
+        if browse: body = body.replace('<section class="band alt" id="how">', f'<section class="band" id="browse"><div class="wrap"><h2>Browse {e(c["name"])} venues</h2><div class="rel">{browse}</div></div></section>\n<section class="band alt" id="how">', 1)
         write(path + "index.html", page(f"Event Venues in {c['name']} | Matched to Your Event | {SITE['brand']}", c["meta_description"], url, body, root,
               {"@context": "https://schema.org", "@graph": [crumbs_schema(trail), service, faq_schema(faqs)]}, mcta=start))
         urls.append(url)
@@ -660,8 +747,26 @@ def build():
     write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # look up an event by Event ID and last name (same page, no key)
     write("track/index.html", page(f"Track my event | {SITE['brand']}", "Look up your event with your Event ID and last name.", base + "track/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,follow"))
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+    # sitemap and uniqueness check from the pages actually written: every indexable page, and no two share a title, description or H1
+    pages_idx, seen, dupes = [], {}, []
+    for f in sorted(glob.glob(os.path.join(OUT, "**", "index.html"), recursive=True)):
+        h = open(f).read()
+        rb = re.search(r'<meta name="robots" content="([^"]*)"', h)
+        if rb and "noindex" in rb.group(1): continue
+        can = re.search(r'<link rel="canonical" href="([^"]+)"', h)
+        if not can: continue
+        title = re.search(r"<title>(.*?)</title>", h, re.S); desc = re.search(r'<meta name="description" content="([^"]*)"', h); h1 = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
+        pages_idx.append(can.group(1))
+        for k, v in (("title", title), ("description", desc), ("h1", h1)):
+            val = re.sub(r"<[^>]+>|\s+", " ", v.group(1)).strip().lower() if v else ""
+            if not val: continue
+            if (k, val) in seen: dupes.append(f"{k} '{val}' on {seen[(k, val)]} and {can.group(1)}")
+            seen[(k, val)] = can.group(1)
+    if dupes: sys.exit("Duplicate page fields:\n  " + "\n  ".join(dupes))
+    today = datetime.date.today().isoformat()
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in sorted(set(pages_idx), key=lambda u: (u.count("/"), u))) + "</urlset>\n")
+    print(f"sitemap: {len(set(pages_idx))} pages")
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /confirmed/\nDisallow: /admin/\nDisallow: /venues/\nSitemap: {base}sitemap.xml\n")
-    print("built", OUT, "| sitemap pages:", len(urls))
+    print("built", OUT)
 
 build()
