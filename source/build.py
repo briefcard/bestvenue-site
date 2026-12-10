@@ -44,6 +44,7 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .lv h3{margin:0;font-size:18px}.lv .sub{margin:4px 0 0;font-size:14px}.lv .cap{margin:8px 0 0;font-size:14px;font-weight:600}.lv .cap.muted{color:var(--muted);font-weight:400}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
+.lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
 
@@ -530,10 +531,10 @@ def starter_layouts(v, outdir):
 # The response is cached in seo/cache/ so a build without the API still has the last good data.
 def fetch_seo(city, cfg):
     cache = os.path.join(HERE, "seo", "cache", city["slug"] + ".json")
-    briefs = [{"id": p["slug"], "req": p["brief"], "min": 70, "limit": 24} for p in cfg["pages"]]
+    briefs = [{"id": p["slug"], "req": p["brief"], "min": 70, "limit": 24, "boats": bool(p.get("boats")), **p.get("require", {})} for p in cfg["pages"]]
     if SITE["submit_url"] and not os.environ.get("BV_SEO_OFFLINE"):
         try:
-            body = json.dumps({"secret": SITE["submit_secret"], "type": "seo_match", "city": city["name"], "briefs": briefs}).encode()
+            body = json.dumps({"secret": SITE["submit_secret"], "type": "seo_match", "city": city["name"], "briefs": briefs, "audit": bool(os.environ.get("BV_SEO_AUDIT"))}).encode()
             r = json.loads(urllib.request.urlopen(urllib.request.Request(SITE["submit_url"], body, {"Content-Type": "application/json"}), timeout=120).read())
             if r.get("ok"):
                 os.makedirs(os.path.dirname(cache), exist_ok=True); json.dump(r, open(cache, "w"), indent=1); return r
@@ -554,12 +555,14 @@ def seo_facts(vs):
     return top, seated, standing
 
 def seo_card(v, start, root):
+    claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
     cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
     return (f'<article class="lv"><div><h3>{e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
             + (f'<div class="chips">{chips}</div>' if chips else "")
+            + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
 
 def build():
@@ -646,9 +649,15 @@ def build():
             cfg = json.load(open(cfg_path)); data = fetch_seo(c, cfg)
             by_slug = {p["slug"]: p for p in cfg["pages"]}
             if data:
+                # indexed only with enough venues, and only if it isn't mostly the same venues as a page listed before it
+                kept = []
                 for pg in cfg["pages"]:
                     vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
-                    if len(vs) >= cfg.get("min_venues", 8): listed.append(pg)
+                    ids = {v["id"] for v in vs}
+                    if len(vs) < cfg.get("min_venues", 8): continue
+                    twin = next((k for k, kid in kept if len(ids & kid) > cfg.get("max_overlap", 0.6) * min(len(ids), len(kid))), None)
+                    if twin: print(f"seo: {pg['slug']} noindex, mostly the same venues as {twin}", file=sys.stderr); continue
+                    kept.append((pg["slug"], ids)); listed.append(pg)
                 for pg in cfg["pages"]:
                     vs = (data["pages"].get(pg["slug"]) or {}).get("venues") or []
                     lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
