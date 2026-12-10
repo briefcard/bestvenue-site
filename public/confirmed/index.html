@@ -356,11 +356,16 @@ let K = new URLSearchParams(location.search).get("k") || "";
 const ON_CONFIRMED = /^\/confirmed\//.test(location.pathname);
 // The Google Ads lead conversion, once per page load on /confirmed/ only. Sent with the planner's email already
 // SHA-256 hashed by the API (enhanced conversions), so a confirmation opened on another device still matches the ad click.
+// Google Ads drops repeats itself (same transaction_id). GA4 does not, so generate_lead is sent once per event key
+// per browser: a reload or a reopened link doesn't count a second lead.
 let adsSent = false;
 function adsLead(d) {
   if (!ON_CONFIRMED || adsSent || typeof gtag !== "function" || !K) return; adsSent = true;
   if (d && d.email_sha256) gtag("set", "user_data", { sha256_email_address: d.email_sha256 });
   gtag("event", "conversion", { send_to: "AW-17713342687/LJyGCKLjo8cdEN_RsP5B", transaction_id: K });
+  let counted = false;
+  try { counted = localStorage.getItem("bv_lead_" + K) === "1"; localStorage.setItem("bv_lead_" + K, "1"); } catch (e) {}
+  if (!counted) gtag("event", "generate_lead", { transaction_id: K, value: 49, currency: "USD" });
 }
 const app = document.getElementById("app");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

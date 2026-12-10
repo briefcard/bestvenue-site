@@ -319,6 +319,14 @@ const A = {}; let i = 0; let lastRenderedI = -1;
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L = n => String.fromCharCode(65+n);
+// Quiz funnel tracking (GA4, through the Google tag). The step's position is in the event name, so GA lists the
+// funnel in order with no custom dimensions: quiz_00_welcome, quiz_01_event_type ... quiz_18_contact, quiz_19_verify.
+// Each step is sent once per visit. Blocked steps send quiz_err_NN_<step> (error_message has the text);
+// going back sends quiz_back_NN_<step> for the step they left.
+const SEEN = new Set();
+const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
+function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
+function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
 const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
 const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
@@ -339,6 +347,7 @@ function render(){
  document.getElementById("down").disabled = s.type==="done"||s.type==="matching";
  document.querySelector(".nav").style.display = (s.type==="done"||s.type==="matching"||s.type==="verify") ? "none" : "";
  const entering = i !== lastRenderedI; lastRenderedI = i;
+ if(entering) trackStep();
  let h = `<div class="step${entering ? " enter" : ""}">`;
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
@@ -463,7 +472,7 @@ function payload(){
  return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...A,budget_band:band()?band().label:"",tier:tier(),...utm,
   website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
 }
-function err(m){document.getElementById("err").textContent=m}
+function err(m, info){document.getElementById("err").textContent=m; if(m && !info && STEPS[i]) track("quiz_err_" + stepKey(i), { error_message: String(m).slice(0,100) });}
 function loadTS(){
  const draw = () => { const el = document.getElementById("ts"); if(!el || el.dataset.done) return; el.dataset.done = "1"; turnstile.render(el, { sitekey: TS_SITEKEY, appearance: "interaction-only", callback: t => { TS_TOKEN = t; }, "expired-callback": () => { TS_TOKEN = ""; } }); };
  if(window.turnstile) return draw();
@@ -488,6 +497,7 @@ function next(){
   if(!A.consent) return err("Please tick the box so we can send your matches.");
   if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
   const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
+  track("quiz_submit");
   submit().then(()=>{ if(!RESULT || RESULT.ok===false) return; if(!(RESULT.confirm && !CONFIRMED) && toConfirmed()) return; i = idx(RESULT.confirm && !CONFIRMED ? "verify" : "matching"); render(); window.scrollTo(0,0); });
   return;
  }
@@ -495,7 +505,7 @@ function next(){
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
 function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
-function prev(){ if(i>0){ i--; if(STEPS[i].type==='verify') i--; render(); } }
+function prev(){ if(i>0){ track("quiz_back_" + stepKey(i)); i--; if(STEPS[i].type==='verify') i--; render(); } }
 async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a, k: RESULT.k }, extra||{})); return (await fetch(SUBMIT_URL+"?"+q.toString())).json(); }
 async function confirmCode(b){
  const c = (document.getElementById("code").value||"").replace(/\D/g,""); if(c.length!==6) return err("Enter the 6-digit code.");
@@ -504,7 +514,7 @@ async function confirmCode(b){
  catch(e){ err("Please try again."); }
  b.disabled = false; b.textContent = "Confirm";
 }
-async function resendCode(b){ b.disabled = true; try { const r = await apiGet("api_resend"); err(r.msg || r.error || ""); } catch(e){ err("Please try again."); } b.disabled = false; }
+async function resendCode(b){ b.disabled = true; try { const r = await apiGet("api_resend"); if(r.error) err(r.error); else err(r.msg || "", true); } catch(e){ err("Please try again."); } b.disabled = false; }
 let RESULT = null;
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
 function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "/confirmed/?k=" + encodeURIComponent(RESULT.k); return true; }
