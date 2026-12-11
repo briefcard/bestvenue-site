@@ -61,7 +61,7 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .legalpage{padding:28px 0 48px}.legalpage h1{margin:0 0 6px}.legalpage h2{margin:28px 0 8px;font-size:22px}.legalpage p,.legalpage li{line-height:1.6}.legalpage ul{padding-left:20px}
 .vhero{padding:18px 0 6px}.vfacts{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.vfacts span{display:block;font-size:13px;color:var(--muted)}.vfacts b{font-size:20px}.vframe{position:relative;margin:12px 0 0;border-radius:20px;overflow:hidden;background:var(--soft)}
 .vframe .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.vframe .track::-webkit-scrollbar{display:none}
-.vframe .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.vframe img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
+.vframe .slide{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}.vframe img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
 .cbtn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.18);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .2s}
 .vframe:hover .cbtn,.cbtn:focus-visible{opacity:1}.cprev{left:16px}.cnext{right:16px}@media(hover:none){.cbtn{display:none}}
 .vcount{position:absolute;right:14px;bottom:14px;background:rgba(15,46,34,.72);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
@@ -669,10 +669,10 @@ def venue_rating_totals(v):
     parts = [x for x in (one(r.get("event"), "events"), one(r.get("working"), "working with them")) if x]
     return f'<a class="vrt" href="#ratings">{" · ".join(parts)}</a>' if parts else ""
 
-def venue_event_content(v, name):
-    """The middle of the page: planners' event photos, then their reviews."""
+def venue_event_content(v, name, photos=True):
+    """The middle of the page: planners' event photos (unless they already lead the page), then their reviews."""
     out = ""
-    ph = v.get("event_photos") or []
+    ph = (v.get("event_photos") or []) if photos else []
     if ph: out += "<div><h2>From planners' events</h2><div class=\"pics\">" + "".join(f'<img src="{e(p["url"])}" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="lazy">' for p in ph) + "</div></div>"
     revs = v.get("reviews") or []
     if revs:
@@ -741,13 +741,20 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
         slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
         frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
+    elif v.get("event_photos"):
+        # no photos from the venue: approved photos from planners' events lead the page, each credited
+        evp = v["event_photos"][:8]
+        cred = lambda p: " · ".join(x for x in [p.get("author"), p.get("event_type")] if x)
+        slides = "".join(f'<figure class="slide"><img src="{e(p["url"])}" sizes="(max-width:700px) 100vw, 1180px" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}><figcaption class="vcredit" style="left:12px;right:auto">Planner photo{": " + e(cred(p)) if cred(p) else ""}</figcaption></figure>' for i, p in enumerate(evp))
+        ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(evp)}</span>' if len(evp) > 1 else ""
+        frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
     elif media.get("place_id") and SITE["places_key"]:
         frame = f'<figure class="vframe gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" fetchpriority="high"><figcaption class="vcredit"></figcaption></figure>'
     else: frame = ""
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
     body = f"""<main class="vpage">{hero}
-<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{venue_event_content(v, name)}
+<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{venue_event_content(v, name, photos=bool(own))}
 <div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
 {f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
 {venue_ratings_breakdown(v)}
