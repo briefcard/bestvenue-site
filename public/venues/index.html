@@ -78,7 +78,9 @@ nav.tabs{display:none}
  nav.tabs button svg{width:22px;height:22px}nav.tabs button.on{color:var(--acc);font-weight:600}nav.tabs button i{position:absolute;top:0;left:55%;margin:0}
  .toast{bottom:84px}
 }
-.bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style></head><body>
+.bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}.ltypes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ltype{border:1px solid var(--line,#dde5d6);border-radius:12px;padding:14px}.ltype .lh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ltype .lprice{font-size:20px;font-weight:800}.ltype p{margin:6px 0 0;font-size:13px;line-height:1.45}
+@media(max-width:720px){.ltypes{grid-template-columns:1fr}}
+</style></head><body>
 <header class="top"><span class="brand"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tvenues"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#tvenues)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span><small>Partners</small></span><span id="vname"></span><button id="out" style="display:none">Sign out</button></header>
 <div id="app"><div class="vload"><i></i>Loading…</div></div>
 <div class="toast" id="toast"></div>
@@ -322,7 +324,8 @@ function nav(){
 }
 const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc([l.venue_name].concat((l.also || []).map(a => a.venue_name)).join(" + "))}</span>` : "";
 const matchList = l => [{ venue_name: l.venue_name, score: l.score }].concat(l.also || []).map(a => `${esc(a.venue_name)}${a.score ? " · " + esc(a.score) + "%" : ""}`).join("<br>");
-const PREM = l => (l.high_interest ? ` <span class="pill prem" title="The planner asked for your venue by name">High interest</span>` : "") + (l.premium ? ` <span class="pill prem">Premium</span>` : "");
+const PREM = l => (l.high_interest ? ` <span class="pill prem" title="The planner asked for your venue by name">High interest</span>` : "") + (l.premium ? ` <span class="pill prem">Premium</span>` : "")
+  + (l.brief === "full" ? ` <span class="pill">Full brief</span>` : l.brief === "basic" ? ` <span class="pill" title="Event type, guests, set-up, date, area and budget only">Basic brief</span>` : "");
 function whyPremium(l){
   if (!l.premium) return "";
   return `<details class="why"><summary>Why Premium?</summary><ul><li>Budget of $20k or more</li><li>Deciding within 4 weeks</li><li>Set event date</li><li>Verified business email</li></ul></details>`;
@@ -550,8 +553,16 @@ function vBilling(){
   const trusted = `<div class="card"><div class="lh" style="justify-content:space-between;margin:0 0 4px"><h2 style="margin:0">Trusted Venue</h2>${allT ? `<span class="pill Won">Trusted Venue</span>` : `<span class="pill wip">In progress</span>`}</div>
     ${D.venues.map(tv).join("")}
     <p class="mut" style="margin:6px 0 0;font-size:13px">Reply rate starts counting after 10 matches. Reviewed monthly. The badge shows on your venue and quotes.</p></div>`;
+  // what each kind of lead is and costs on this plan (rounds 2 and 3 are discounted)
+  const base = ((D.plans || []).find(p => p.key === (a.plan || "payg")) || {}).price || 49;
+  const lt = [["Premium", Math.round(base * 79 / 49), "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
+    ["Standard", base, "Core details plus space and style preferences or a description."],
+    ["Basic", Math.round(base * 29 / 49), "Core details only: event type, guests, set-up, date, area and budget. Sent to 3 venues at most."]];
+  const types = `<div class="card"><h2>Lead types</h2><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
+    <p class="mut" style="margin:10px 0 0;font-size:13px">Second and third rounds: 50% and 65% off. A full brief means the planner answered every match question and described the event.</p></div>`;
   return `<h1>Billing</h1>
    <div class="card"><h2>Plan</h2>${plans}${managed}</div>
+   ${types}
    ${trusted}
    <div class="card"><h2>Payment method</h2>${pay}</div>
    ${filterBar(`<select data-f="type"><option value="all" ${FILT.type === "all" ? "selected" : ""}>All charges</option><option value="lead" ${FILT.type === "lead" ? "selected" : ""}>Leads</option><option value="plan" ${FILT.type === "plan" ? "selected" : ""}>Plan</option></select>`)}
