@@ -331,18 +331,18 @@ const STEPS = [
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas],skip:"No preference"},
  {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
  {id:"contact",type:"contact",title:"Where should we send your matches?"},
- {id:"decide",type:"single",opt:true,title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
- {id:"flex",opt:true,type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
- {id:"days",opt:true,type:"single",title:"How many days does the event run?",opts:["1 day","2 days","3 days or more"]},
- {id:"setup",opt:true,type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
- {id:"setting",type:"multi",opt:true,title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"],skip:"Open to anything"},
- {id:"style",type:"multi",opt:true,max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"],skip:"No preference"},
- {id:"dials",opt:true,type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
- {id:"must_food",field:"must",type:"multi",opt:true,title:"Food and drink?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar"],skip:"None of these"},
- {id:"must_space",field:"must",type:"multi",opt:true,title:"What does the space need?",hint:"Choose any that apply.",opts:["Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access"],other:true,skip:"None of these"},
- {id:"vision",type:"long",opt:true,title:"Describe your event in your own words.",hint:"We use this to draw floor plans for your event.",min:0},
- {id:"role",type:"single",opt:true,title:"What's your role?",opts:["Executive or office assistant","In-house team (events, marketing or HR)","Event planner or agency","Founder or executive","Planning a private event"]},
- {id:"company",type:"text",opt:true,title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
+ {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"],skip:"Open to anything"},
+ {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"],skip:"No preference"},
+ {id:"dials",opt:"sharpen",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
+ {id:"must_food",field:"must",type:"multi",opt:"sharpen",title:"Food and drink?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar"],skip:"None of these"},
+ {id:"must_space",field:"must",type:"multi",opt:"sharpen",title:"What does the space need?",hint:"Choose any that apply.",opts:["Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access"],other:true,skip:"None of these"},
+ {id:"vision",type:"long",opt:"sharpen",title:"Describe your event in your own words.",hint:"We use this to draw floor plans for your event.",min:0},
+ {id:"decide",type:"single",opt:"details",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
+ {id:"flex",opt:"details",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
+ {id:"days",opt:"details",type:"single",title:"How many days does the event run?",opts:["1 day","2 days","3 days or more"]},
+ {id:"setup",opt:"details",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
+ {id:"role",type:"single",opt:"details",title:"What's your role?",opts:["Executive or office assistant","In-house team (events, marketing or HR)","Event planner or agency","Founder or executive","Planning a private event"]},
+ {id:"company",type:"text",opt:"details",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
  {id:"verify",type:"verify",title:"Confirm your email"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
@@ -360,8 +360,9 @@ const SEEN = new Set();
 const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
-const qNum = () => STEPS.slice(1,i+1).filter(s=>!!s.opt===!!STEPS[i].opt && !["verify","matching","done"].includes(s.type)).length;
-const qTotal = () => STEPS.filter(s=>!!s.opt===!!STEPS[i].opt && !["intro","verify","matching","done"].includes(s.type)).length;
+const qNum = () => STEPS.slice(1,i+1).filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
+const qTotal = () => STEPS.filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
+const SEGMENT = { details: "Important Details", sharpen: "Sharpen Your Matches" };
 // set-up: five choices; the gallery and yoga layouts replace one for the events that need them
 function seatingOpts(){
  const o = ["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Not sure, recommend one"];
@@ -446,7 +447,7 @@ function render(){
  if(s.type==="intro") h+=PINBOARD;
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
- if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">Sharpen your matches</span> `:""}${qNum()} of ${qTotal()}</div>`;
+ if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
@@ -487,7 +488,7 @@ function render(){
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
- if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>Skip sharpening questions &amp; match now</button></p>`;
+ if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>${s.opt==="sharpen" ? "Skip sharpening questions" : "Skip details &amp; match now"}</button></p>`;
  if(s.type==="contact"){
   h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
   <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
@@ -611,12 +612,13 @@ function next(){
  if(s.opt) saveSharpen();
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
-// the date field opens its calendar on a click anywhere in it, and on arrival when no date is picked yet
+// the date field opens its calendar on a click anywhere in it, and on phones on arrival when no date is picked yet
 function datePicker(arriving){
  const f = document.getElementById("f"); if(!f) return;
  const open = () => { try{ f.showPicker(); }catch(e){} };
  f.addEventListener("click", open);
- if(arriving && !A.date) setTimeout(() => { f.focus({ preventScroll: true }); open(); }, 60);
+ // opens on its own only on touch screens: on a computer, people type the date, and an open calendar would replace it on Enter
+ if(arriving && !A.date && matchMedia("(pointer: coarse)").matches) setTimeout(() => { f.focus({ preventScroll: true }); open(); }, 60);
 }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
@@ -638,7 +640,7 @@ function sharpenFields(){
  if(A.setting) o.setting = j(A.setting); if(A.style) o.style = j(A.style); if(A.must) o.must = j(A.must); if(A.dials) o.dials = JSON.stringify(A.dials);
  return o;
 }
-function skipRest(){ saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0); }
+function skipRest(){ saveSharpen(); const seg = STEPS[i].opt; const nx = STEPS.findIndex((x,k)=>k>i && x.opt && x.opt!==seg); i = seg==="sharpen" && nx>-1 ? nx : idx("verify"); render(); window.scrollTo(0,0); }
 function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).catch(()=>{}); }
 function skipStep(){ const s = STEPS[i], f = s.field||s.id; A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
