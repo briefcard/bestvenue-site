@@ -7,7 +7,8 @@ One config file per city in cities/. Run:
 import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.request
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
-        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
+        "places_key": os.environ.get("BV_PLACES_KEY", "")}   # public browser key for Google's place photo, restricted to bestvenue.ai; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
 # the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
 GADS_ID = "AW-17713342687"
@@ -45,6 +46,23 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.vpage>.vsec{padding:25px 0 0;margin:0}.vpage>.vsec.vband{padding:25px 0;margin-top:25px;background:var(--soft)}.vpage>.vsec.vlast{padding-bottom:25px}
+.vpage .vstack{display:flex;flex-direction:column;gap:25px;padding-bottom:0}.vpage .vstack>*{margin:0}.vpage .vstack h2{margin:0 0 12px}.vpage .crumbs{margin:0}
+.vpage .vtitle{margin:0}.vpage .vframe{margin:0}.vpage .vtop{background:linear-gradient(180deg,#f3f6ec,transparent)}
+.vpage .fitlist{margin:0 0 12px}.vpage .sub{margin:0}.vpage .vtitle .lede{margin:8px 0 0}.vpage .vcta .sub{margin-top:10px!important}
+.fdisc{display:block;margin-top:10px;font-size:12px;opacity:.7;max-width:900px}
+.legalpage{padding:28px 0 48px}.legalpage h1{margin:0 0 6px}.legalpage h2{margin:28px 0 8px;font-size:22px}.legalpage p,.legalpage li{line-height:1.6}.legalpage ul{padding-left:20px}
+.vhero{padding:18px 0 6px}.vfacts{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.vfacts span{display:block;font-size:13px;color:var(--muted)}.vfacts b{font-size:20px}.vframe{position:relative;margin:12px 0 0;border-radius:20px;overflow:hidden;background:var(--soft)}
+.vframe .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.vframe .track::-webkit-scrollbar{display:none}
+.vframe .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.vframe img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
+.cbtn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.18);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .2s}
+.vframe:hover .cbtn,.cbtn:focus-visible{opacity:1}.cprev{left:16px}.cnext{right:16px}@media(hover:none){.cbtn{display:none}}
+.vcount{position:absolute;right:14px;bottom:14px;background:rgba(15,46,34,.72);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
+.vcredit{position:absolute;right:12px;bottom:10px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px}.vcredit a{color:inherit}.vcredit .gm{font-family:Roboto,Arial,sans-serif;font-weight:500}
+.vtitle{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:22px}.vtitle h1{margin:0}.vtitle .lede{margin:8px 0 0;max-width:640px}.vcta{max-width:340px}.vcta .sub{margin-top:10px!important}
+.hero .vtitle{margin-top:6px}
+@media(max-width:700px){.vframe{border-radius:14px}.vframe img{aspect-ratio:4/3}.vtitle{display:block}.vcta{margin-top:16px}}
+.fitlist{padding-left:18px;margin:8px 0 12px}.fitlist li{margin:6px 0}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
 
@@ -383,13 +401,19 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 {GADS_TAG}</head><body class="{'has-mcta' if mcta else ''}">
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="hdr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#hdr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, 'us/florida/miami/start/')}">Find a venue</a></div></header>
 {body}{sticky}
-<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a><!--POPULAR:{rel_root}--></div></footer>
+<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a> · <a href="{link(rel_root, 'terms/')}" style="color:inherit">Terms of Use</a> · <a href="{link(rel_root, 'privacy/')}" style="color:inherit">Privacy Policy</a><!--POPULAR:{rel_root}--><br><span class="fdisc">Venue information is compiled from public sources and may be incomplete or out of date. Unless marked as claimed, venues are not affiliated with BestVenue.ai and have not reviewed or endorsed their listings. Matches are our tool's estimates, not venues' statements. Names and trademarks belong to their owners.</span></div></footer>
 {SEARCH_JS}{ANIM_JS}</body></html>"""
 
 def faq_html(items):
     return "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
 def faq_schema(items):
     return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+def crumb_trail(c, base, path, extra):
+    """Home / State / City / ...: the trail list and venue pages show (country hub left out, like the URL reads)."""
+    st = c["state"]; return [("Home", base), (st["name"], f'{base}{c["country"]["slug"]}/{st["slug"]}/'), (c["name"], base + path)] + extra
+def crumbs_html(trail, base, root):
+    return " / ".join(f'<a href="{link(root, u.replace(base, ""))}">{e(n)}</a>' for n, u in trail[:-1]) + " / " + e(trail[-1][0])
+
 def crumbs_schema(trail):
     return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}
 # staged releases: an item goes live on or after its date (seo/releases.json); BV_TODAY overrides the date for a test build
@@ -397,6 +421,13 @@ RELEASES = {k: v for k, v in json.load(open(os.path.join(HERE, "seo", "releases.
 TODAY = os.environ.get("BV_TODAY") or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date().isoformat()
 def released(k): return k in RELEASES and TODAY >= RELEASES[k]
 POPULAR = []   # (label, path) of indexed list pages for the site-wide footer, filled during the build
+# venue pages go out in dated batches (releases.json "venue_batches"); BV_VENUE_PREVIEW=1 builds them all, for review only
+def venue_pages_released():
+    if os.environ.get("BV_VENUE_PREVIEW"): return None   # None = every venue
+    raw = json.load(open(os.path.join(HERE, "seo", "releases.json"))) if os.path.exists(os.path.join(HERE, "seo", "releases.json")) else {}
+    return {i for b in raw.get("venue_batches", []) if TODAY >= b.get("date", "9999") for i in b.get("ids", [])}
+VENUE_IDS = venue_pages_released()
+def has_venue_page(vid): return VENUE_IDS is None or vid in VENUE_IDS
 
 def write(path, content):
     full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True); open(full, "w").write(content)
@@ -560,16 +591,107 @@ def seo_facts(vs):
     seated = sorted(v["seated"] for v in vs if v.get("seated")); standing = sorted(v["standing"] for v in vs if v.get("standing"))
     return top, seated, standing
 
-def seo_card(v, start, root):
+def seo_card(v, start, root, vhref=None):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
     cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
-    return (f'<article class="lv"><div><h3>{e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
+    return (f'<article class="lv"><div><h3>{f'<a href="{vhref}" style="color:inherit">{e(v["name"])}</a>' if vhref else e(v["name"])}</h3><p class="sub">{e(meta)}{" · <b>Claimed by venue</b>" if v.get("claimed") else ""}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
+
+VENUE_JS = r"""(function(){
+document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),n=t.children.length,k=c.querySelector('.vcount b');if(n<2)return;
+ function at(){return Math.round(t.scrollLeft/t.clientWidth)}function go(i){t.scrollTo({left:((i+n)%n)*t.clientWidth})}
+ t.addEventListener('scroll',function(){clearTimeout(t._s);t._s=setTimeout(function(){if(k)k.textContent=at()+1},60)});
+ c.querySelector('.cprev').onclick=function(){go(at()-1)};c.querySelector('.cnext').onclick=function(){go(at()+1)};
+ c.tabIndex=0;c.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')go(at()-1);if(e.key==='ArrowRight')go(at()+1)})});
+var g=document.querySelector('.gphoto');if(!g)return;
+// Google's featured photo for this place, fetched now (never stored), shown with the photographer's credit and Google Maps attribution
+fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.place),{headers:{'X-Goog-Api-Key':g.dataset.key,'X-Goog-FieldMask':'photos'}}).then(function(r){return r.ok?r.json():{}}).then(function(j){
+ var ph=(j.photos||[])[0];if(!ph)return;var img=g.querySelector('img');img.src='https://places.googleapis.com/v1/'+ph.name+'/media?maxWidthPx=1200&key='+encodeURIComponent(g.dataset.key);
+ var cap=g.querySelector('figcaption'),a=(ph.authorAttributions||[])[0];cap.innerHTML='';if(a){var l=document.createElement('a');l.href=a.uri;l.target='_blank';l.rel='noopener nofollow';l.textContent=a.displayName;cap.append('Photo: ',l,' · ')}
+ var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
+
+def venue_photos(vid, photos, vpath):
+    """Copy a claimed venue's own photos into the site (resized, WebP), cached by their storage key. Returns [{src, src_sm, room}]."""
+    if not photos: return []
+    try:
+        from PIL import Image
+    except ImportError:
+        print("seo: Pillow missing, venue photos skipped", file=sys.stderr); return []
+    import hashlib, io
+    cache = os.path.join(HERE, "seo", "cache", "photos"); os.makedirs(cache, exist_ok=True)
+    out = []
+    for i, p in enumerate(photos[:8]):
+        h = hashlib.sha1(p["key"].encode()).hexdigest()[:16]; raw = os.path.join(cache, h)
+        try:
+            if not os.path.exists(raw): open(raw, "wb").write(urllib.request.urlopen(p["url"], timeout=60).read())
+            im = Image.open(raw).convert("RGB")
+            rel = f'media/venue/{vid}/{h}'
+            for w, suf in ((1280, ""), (640, "-sm")):
+                x = im.copy(); x.thumbnail((w, w * 2)); f = os.path.join(OUT, rel + suf + ".webp"); os.makedirs(os.path.dirname(f), exist_ok=True); x.save(f, "WEBP", quality=80)
+            out.append({"src": rel + ".webp", "src_sm": rel + "-sm.webp", "room": p.get("room", "")})
+        except Exception as ex: print(f"seo: photo for {vid} skipped: {ex}", file=sys.stderr)
+    return out
+
+STRONG_FIT = 80
+def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
+    """One venue, from what we know and how it matched our list pages. Facts only: what the venue states and our evidenced labels."""
+    vpath = path + "venues/" + vslug[v["id"]] + "/"; vurl = base + vpath; r = "../../../../../"
+    start = link(r, path + "start/")
+    name, hood, kind = v["name"], v["neighborhood"] or c["name"], (v["type"] or "event space")
+    cap = [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""]
+    cap = " and ".join(x for x in cap if x)
+    on = sorted(on, key=lambda t: -t[1])
+    kind_l = kind.lower()
+    lede = f"{name} is {'an' if kind_l[0] in 'aeiou' else 'a'} {kind_l} in {hood}, {c['name']}."
+    if cap: lede += f" It holds up to {cap}, as the venue lists it."
+    if v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
+    fits = "".join(f'<li><a href="{link(r, path + pg["slug"] + "/")}">{e(pg["h1"])}</a><span class="mut"> · {"strong match" if fit >= STRONG_FIT else "match"} in our tool for {e(pg["for"])}</span></li>' for pg, fit in on)
+    near = [x["v"] for k, x in vmap.items() if k != v["id"] and x["v"]["area"] and x["v"]["area"] == v["area"] and vhref(k, r)]
+    near = sorted(near, key=lambda y: -len(vmap[y["id"]]["on"]))[:6]
+    near_html = "".join(f'<a href="{vhref(y["id"], r)}">{e(y["name"])}</a>' for y in near)
+    chips = "".join(f"<span>{e(x)}</span>" for x in v["settings"] + v["styles"])
+    claim = "" if v.get("claimed") else f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
+    stat = lambda label, val: f'<div><span>{label}</span><b>{val}</b></div>'
+    facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") \
+        + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood else "") + "</div>"
+    faqs = [(f"How many guests does {name} hold?", f"Up to {cap}, as the venue lists it." if cap else "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
+            (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
+            (f"What events does {name} match in BestVenue.ai?", "In our matching tool: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". This is our estimate, not the venue's statement. Confirm what it hosts with the venue.")]
+    # hero photo: the venue's own (claimed, rights confirmed), swipeable when there are several;
+    # otherwise Google's featured photo, loaded from Google when the page is viewed (never stored), with its credit
+    media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
+    crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
+    notice = ""
+    head = f'<div class="vtitle"><div><h1>{e(name)}</h1><p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></div>'
+    if own:
+        slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
+        ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
+        frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
+    elif media.get("place_id") and SITE["places_key"]:
+        frame = f'<figure class="vframe gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" fetchpriority="high"><figcaption class="vcredit"></figcaption></figure>'
+    else: frame = ""
+    # every block on a venue page is 25px from the next (vpage rules in the CSS)
+    hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
+    body = f"""<main class="vpage">{hero}
+<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}
+<div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
+{f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
+<section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>
+<script>{VENUE_JS}</script>"""
+    venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
+             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
+             **({"image": [base + p["src"] for p in own]} if own else {})}   # only the venue's own photos; Google's photo can't be stored or reused
+    # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
+    worth = bool(cap or v["settings"] or len(on) >= 2)
+    desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
+    write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -665,6 +787,17 @@ def build():
                     twin = next((k for k, kid in kept if len(ids & kid) > cfg.get("max_overlap", 0.6) * min(len(ids), len(kid))), None)
                     if twin: print(f"seo: {pg['slug']} noindex, mostly the same venues as {twin}", file=sys.stderr); continue
                     kept.append((pg["slug"], ids)); listed.append(pg)
+                # every venue on an indexed list page, with the pages it's on: these are the venue page candidates
+                vmap, vslug, used = {}, {}, set()
+                for pg in listed:
+                    for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or []:
+                        if v["id"] in cfg.get("exclude", []): continue
+                        vmap.setdefault(v["id"], {"v": v, "on": []})["on"].append((pg, v.get("fit", 0)))
+                for vid, x in sorted(vmap.items()):
+                    sl = x["v"]["slug"] or vid.lower()
+                    if sl in used: sl = sl + "-" + vid.lower()
+                    used.add(sl); vslug[vid] = sl
+                vhref = lambda vid, r: link(r, path + "venues/" + vslug[vid] + "/") if vid in vslug and has_venue_page(vid) else None
                 for pg in cfg["pages"]:
                     vs = [v for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or [] if v["id"] not in cfg.get("exclude", [])]
                     lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
@@ -684,19 +817,23 @@ def build():
                     rel = [by_slug[r] for r in rel_ids if r in by_slug and by_slug[r] in listed and r != pg["slug"]][:6]
                     rel_html = "".join(f'<a href="{link(lroot, path + r["slug"] + "/")}">{e(r["h1"])}</a>' for r in rel)
                     lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
-<div class="crumbs"><a href="{link(lroot, '')}">Home</a> / <a href="{link(lroot, path)}">{e(c['name'])}</a> / {e(pg['h1'])}</div>
+<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(pg["h1"], lurl)]), base, lroot)}</div>
 <h1>{e(pg['h1'])}</h1><p class="lede">{e(intro)}</p><a class="btn" href="{lstart}">Get matched for your date</a></div></section>
-<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot) for v in vs)}</div>
+<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot, vhref(v["id"], lroot)) for v in vs)}</div>
 <p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
-                    ltrail = trail + [(pg["h1"], lurl)]
-                    items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": v["name"]} for i, v in enumerate(vs)]}
+                    ltrail = crumb_trail(c, base, path, [(pg["h1"], lurl)])
+                    items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [dict({"@type": "ListItem", "position": i + 1, "name": v["name"]}, **({"url": base + path + "venues/" + vslug[v["id"]] + "/"} if vhref(v["id"], "") else {})) for i, v in enumerate(vs)]}
                     desc = f"{n} {pg['noun']} in {c['name']} matched for {pg['for']}. See capacity and area, then get matched for your date. Free for planners."
                     title = pg["title"] if len(pg["title"]) > 52 else pg["title"] + " | " + SITE["brand"]
                     write(lpath + "index.html", page(title, desc, lurl, lbody, lroot, {"@context": "https://schema.org", "@graph": [crumbs_schema(ltrail), items, faq_schema(faqs_l)]},
                           "index,follow" if pg in listed else "noindex,follow", mcta=lstart))
+                # ---------- data venue pages (staged batches) ----------
+                for vid, x in vmap.items():
+                    if not has_venue_page(vid): continue
+                    seo_venue_page(c, path, x["v"], x["on"], vmap, vslug, vhref, base, trail, (data.get("media") or {}).get(vid))
         if released("hood_tiles"):   # each area tile links to that area's list page
             for area, slug in cfg.get("area_pages", {}).items() if listed else []:
                 if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)
@@ -755,6 +892,14 @@ def build():
     ob = open(os.path.join(HERE, "templates", "onboard.html")).read()
     ob = ob.replace("{{CANONICAL}}", base + "partners/").replace("{{HOME}}", link("../", "")).replace("{{AREAS}}", json.dumps(areas_all, ensure_ascii=False)).replace("{{CITIES}}", e(", ".join(c["name"] for c in live))).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";")
     write("partners/index.html", ob); urls.append(base + "partners/")
+
+    # ---------- legal: terms of use and privacy policy ----------
+    for slug, title, desc in (("terms", "Terms of Use", "The terms for using BestVenue.ai, including how venue listings work and binding individual arbitration."),
+                              ("privacy", "Privacy Policy", "How BestVenue.ai collects, uses and shares information.")):
+        html = open(os.path.join(HERE, "legal", slug + ".html")).read().replace("{{PRIVACY}}", link("../", "privacy/")).replace("{{TERMS}}", link("../", "terms/"))
+        write(slug + "/index.html", page(f"{title} | {SITE['brand']}", desc, base + slug + "/", f'<main class="legalpage"><div class="wrap" style="max-width:820px;display:block">{html}</div></main>', "../",
+              {"@context": "https://schema.org", "@graph": [org]}, "index,follow"))
+        urls.append(base + slug + "/")
 
     # ---------- venue partner pages: login, portal, claim, survey (signed links; never indexed) ----------
     vp = open(os.path.join(HERE, "templates", "venues.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{CITIES}}", json.dumps([city_label(c) for c in live]))
