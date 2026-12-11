@@ -46,13 +46,19 @@ textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--
 textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.pins{position:relative;width:100vw;margin:0 0 34px calc(50% - 50vw);height:250px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
-.pins .track{display:flex;align-items:flex-start;width:max-content;animation:pan 140s linear infinite}
-.pin{margin:0 14px 0 0;flex:0 0 auto;width:220px;border-radius:16px;overflow:hidden;background:var(--soft)}.pin img{display:block;width:100%;height:100%;object-fit:cover}
-.pin.p0{height:200px;margin-top:22px}.pin.p1{height:250px;width:190px}.pin.p2{height:210px;margin-top:8px;width:250px}.pin.p3{height:236px;width:190px}.pin.p4{height:200px;margin-top:30px}
-@keyframes pan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(max-width:560px){.pins{height:180px;margin-bottom:26px}.pins .track{animation-duration:90s}.pin{width:136px!important;margin-right:10px}.pin.p0,.pin.p4{height:148px}.pin.p1,.pin.p3{height:180px}.pin.p2{height:160px}}
-@media(prefers-reduced-motion:reduce){.pins .track{animation:none}}
+.pins{position:relative;width:100vw;margin:0 0 30px calc(50% - 50vw);height:262px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent)}
+.pins .prow{display:flex;width:max-content;height:126px}.pins .r2{margin-top:10px}
+.pins .r1{animation:pan 150s linear infinite}.pins .r2{animation:pan 170s linear infinite reverse}
+.pin{position:relative;margin:0 10px 0 0;flex:0 0 auto;height:126px;border-radius:14px;overflow:hidden;background:var(--soft)}.pin img{display:block;width:100%;height:100%;object-fit:cover}
+.pin.w0{width:200px}.pin.w1{width:156px}.pin.w2{width:230px}.pin.w3{width:170px}.pin.w4{width:194px}
+.pin figcaption{position:absolute;inset:auto 0 0 0;padding:26px 10px 9px;background:linear-gradient(transparent,rgba(9,31,22,.88));color:#fff;font-size:12px;line-height:1.3;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.pin figcaption b{display:block;font-size:13px;font-weight:700;color:var(--lime)}
+.pins .r2 figcaption{inset:0 0 auto 0;padding:9px 10px 26px;background:linear-gradient(rgba(9,31,22,.88),transparent);transform:translateY(-10px)}
+.pin.on figcaption{opacity:1;transform:none}.pin.on{box-shadow:0 0 0 2px var(--lime)}
+@keyframes pan{from{transform:translateX(0)}to{transform:translateX(-33.3333%)}}
+@media(max-width:560px){.pins{height:192px;margin-bottom:24px}.pins .prow,.pin{height:92px}.pins .r2{margin-top:8px}.pins .r1{animation-duration:100s}.pins .r2{animation-duration:115s}.pin{margin-right:8px;border-radius:12px}
+.pin.w0{width:150px}.pin.w1{width:118px}.pin.w2{width:168px}.pin.w3{width:128px}.pin.w4{width:144px}.pin figcaption{font-size:10.5px;padding:20px 8px 7px}.pin figcaption b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.pins .prow{animation:none}.pin figcaption{transition:none}}
 main:has(.pins){align-items:flex-start;padding-top:64px}
 .cmp{margin-top:40px;max-width:640px}.cmp h2{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cmp table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.3}
@@ -354,11 +360,48 @@ const CMP_ROWS = [
   ["Hidden and new venues", YES, "Well-known only", "Listed only"],
   ["Matched to your event", YES, "Partly", "Filters"],
   ["Completely free", YES, YES, "Some charge fees"]];
-// banner: events in spaces, staggered like a pinboard
-const PINS = [["conference","A conference in an event hall"],["garden","Dinner in a garden courtyard"],["rooftop","A rooftop party"],["warehouse","A long-table dinner"],["wellness","A wellness morning on the beach"]];
-const PIN = (p,k) => `<figure class="pin p${k}"><picture><source srcset="/brand/hero/${p[0]}.webp" type="image/webp"><img src="/brand/hero/${p[0]}.jpg" alt="" decoding="async"></picture></figure>`;
-// four copies side by side (enough for wide screens); the strip slides left by two copies, then starts over, so it never ends
-const PINBOARD = `<div class="pins" aria-hidden="true"><div class="track">${[0,1,2,3].map(() => PINS.map(PIN).join("")).join("")}</div></div>`;
+// banner: real events in spaces, two rows panning in opposite directions; one photo at a time shows the brief it fits.
+// Photos: our own (/brand/hero) and Unsplash (free commercial use), stored in /brand/collage.
+const PINS = [
+  ["hero/conference", "400 guests · Theater-style", "Event hall · Conference"],
+  ["collage/tropical-tent", "150 guests · Seated", "Outdoor, tropical · Corporate event"],
+  ["collage/ballroom-wedding", "180 guests · Seated", "Ballroom · Wedding reception"],
+  ["hero/rooftop", "60 guests · Standing", "Rooftop · Birthday party"],
+  ["collage/product-launch", "300 guests · Theater-style", "Warehouse · Product launch"],
+  ["collage/garden-wedding", "100 guests · Standing", "Garden · Wedding"],
+  ["collage/company-dinner", "70 guests · Seated", "Restaurant buyout · Company dinner"],
+  ["hero/wellness", "40 guests · Outdoor", "Beach, sunrise · Wellness offsite"],
+  ["collage/chandelier-hall", "120 guests · Seated", "Chandelier hall · Wedding"],
+  ["collage/rooftop-night", "120 guests · Standing", "Rooftop, night · Cocktail party"],
+  ["hero/garden", "12 guests · Seated", "Garden courtyard · Team lunch"],
+  ["collage/historic-hall", "250 guests · Theater-style", "Historic hall · Conference"],
+  ["collage/first-dance", "90 guests · Standing", "Draped tent · Wedding"],
+  ["collage/string-lights", "200 guests · Standing", "String lights · Holiday party"],
+  ["hero/warehouse", "80 guests · Seated", "Industrial · Rehearsal dinner"],
+  ["collage/gala-dinner", "160 guests · Seated", "Ballroom · Gala dinner"],
+  ["collage/rooftop-day", "150 guests · Standing", "Rooftop · Summer party"],
+  ["collage/barn-ballroom", "200 guests · Seated", "Barn ballroom · Wedding"],
+  ["collage/wedding-toast", "150 guests · Standing", "Indoor · Wedding celebration"],
+  ["collage/engagement-toast", "50 guests · Seated", "Private room · Engagement dinner"]];
+const PIN = (n, k) => { const p = PINS[n]; return `<figure class="pin w${k % 5}"><picture><source srcset="/brand/${p[0]}.webp" type="image/webp"><img src="/brand/${p[0]}.jpg" alt="" decoding="async"></picture><figcaption><b>${p[1]}</b>${p[2]}</figcaption></figure>`; };
+// each row holds its 10 photos three times (enough for wide screens), slides by one set, then starts over
+const ROW = (ns, cls) => `<div class="prow ${cls}">${[0,1,2].map(() => ns.map(PIN).join("")).join("")}</div>`;
+const PINBOARD = `<div class="pins" aria-hidden="true">${ROW([0,1,2,3,4,5,6,7,8,9], "r1")}${ROW([10,11,12,13,14,15,16,17,18,19], "r2")}</div>`;
+let pinTimer = 0;
+function pinCaptions(){
+  clearInterval(pinTimer);
+  const box = document.querySelector(".pins"); if(!box) return;
+  let last = "";
+  const show = () => {
+    const w = innerWidth, pins = [...box.querySelectorAll(".pin")];
+    pins.forEach(p => p.classList.remove("on"));
+    // photos fully on screen and away from the edges, not the one just shown
+    const ok = pins.filter(p => { const r = p.getBoundingClientRect(); return r.width >= Math.min(150, w * .34) && r.left > w * .04 && r.right < w * .96 && p.querySelector("img").src !== last; });
+    if(!ok.length){ setTimeout(show, 800); return; }
+    const p = ok[Math.floor(Math.random() * ok.length)]; last = p.querySelector("img").src; p.classList.add("on");
+  };
+  setTimeout(show, 900); pinTimer = setInterval(show, 3200);
+}
 const COMPARE = `<section class="cmp" aria-label="BestVenue.ai compared with AI chats and marketplaces"><h2>Why BestVenue.ai</h2><table><thead><tr><th></th><th class="us">BestVenue.ai</th><th>AI chats</th><th>Venue marketplaces</th></tr></thead><tbody>${CMP_ROWS.map(r => `<tr><th scope="row">${r[0]}</th><td class="us">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></section>`;
 const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
@@ -480,7 +523,7 @@ function render(){
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
  h+=`<div class="err" id="err"></div></div>`;
- app.innerHTML = h;
+ app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
