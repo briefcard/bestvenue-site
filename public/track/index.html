@@ -386,6 +386,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
  .lb{padding:56px 10px}
 }
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}
+.card.dark .miss{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.16);font-size:13px;line-height:1.45;color:rgba(255,255,255,.78)}.card.dark .miss a{color:var(--lime,#b8e62e);font-weight:700}
 </style>
 <div id="app"><div class="bvload" role="status" aria-live="polite"><svg class="bvl-mark" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="bvlc"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath></defs><g class="dome"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#bvlc)"/></g><g class="vee"><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></g></svg><div><b>Loading your event</b><span class="mut">One moment.</span><i class="bvl-bar"><u></u></i></div></div></div>
 </main>
@@ -483,7 +484,8 @@ function summary(D) {
     <div><b><em>${esc(n)}</em></b><span>confirmed</span></div>
     ${R.fit ? `<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>` : ""}
     ${R.top_score ? `<div><b>${esc(R.top_score)}%</b><span>top match</span></div>` : ""}</div>
-    ${left ? `<p class="closes">Venues can respond until ${esc(left)}</p>` : ""}</div>`;
+    ${left ? `<p class="closes">Venues can respond until ${esc(left)}</p>` : ""}
+    ${(D.missing || []).length ? `<p class="miss">Matched without: ${esc(D.missing.join(", "))}. This can affect accuracy. <a href="#more">Add details</a></p>` : ""}</div>`;
 }
 function statusPill(v) {
   const s = v.stage || "";
