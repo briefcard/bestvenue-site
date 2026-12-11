@@ -49,7 +49,7 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .lv .rt{margin:8px 0 0;font-size:14px}.lv .rt b{font-weight:700}.lv .rt span{white-space:nowrap}.lv .rt em{font-style:normal;color:var(--muted)}
 .lv blockquote{margin:10px 0 0;padding:0 0 0 10px;border-left:3px solid var(--line);font-size:14px}.lv blockquote footer{margin-top:4px;font-size:12px;color:var(--muted)}
 .lv .ph{display:flex;gap:6px;margin-top:10px}.lv .ph img{width:72px;height:54px;object-fit:cover;border-radius:6px}
-.vpage .vrt{display:inline-block;margin:8px 0 4px;font-size:16px;color:inherit;text-decoration:none}.vpage .vrt span{white-space:nowrap}.vpage .vrt:hover{text-decoration:underline}
+.vpage .vrt{display:inline-block;margin:8px 0 4px;font-size:16px;color:inherit;text-decoration:none}.vpage .vrt span{white-space:nowrap}.vpage .vrt:hover{text-decoration:underline}.vpage .vrt .sep{font-style:normal}@media(max-width:640px){.vpage .vrt span{display:block}.vpage .vrt .sep{display:none}}
 .vpage .rt2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.vpage .rbox{border:1px solid var(--line);border-radius:14px;padding:16px}.vpage .rbox .big{font-size:28px;font-weight:700}.vpage .rbox p{margin:4px 0 0;font-size:14px}.vpage .rbox .q{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
 .vpage .rev{border-top:1px solid var(--line);padding:14px 0}.vpage .rev p{margin:6px 0 0}.vpage .rev .who{font-size:13px;color:var(--muted)}.vpage .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}.vpage .pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
 @media(max-width:640px){.vpage .rt2{grid-template-columns:1fr}}
@@ -245,7 +245,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 @media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
  .steps{grid-template-columns:minmax(0,1fr)}.vals{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}.collage .listing:nth-child(3){display:none}.collage{grid-template-columns:1fr 1fr}.listing.big{grid-row:auto}.listing.big svg{aspect-ratio:4/3}
- .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta{padding-bottom:84px}}
+ .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta footer.site{padding-bottom:96px}}
 
 .hero.dark{background:#0f2e22 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='60'%3E%3Cpath d='M0 30A24 24 0 0 1 48 30M-24 60A24 24 0 0 1 24 60M24 60A24 24 0 0 1 72 60' fill='none' stroke='%23f3f6ec' stroke-opacity='.09' stroke-width='1.2'/%3E%3C/svg%3E");color:#f3f6ec}
 .hero.dark h1{color:#fff}.hero.dark h1 em{color:var(--lime2)}.hero.dark .lede{color:#bfd3c4}.hero.dark .crumbs,.hero.dark .crumbs a{color:#bfd3c4}
@@ -394,9 +394,9 @@ document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit
  ev.preventDefault();const sel=f.querySelector('select[name=city]');const q=new URLSearchParams();Object.entries(d).forEach(([k,v])=>{if(k!=='city'&&String(v).trim())q.set(k,v)});
  const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>"""
 
-def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None):
+def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None):
     nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a><a href="{link(rel_root, "track/")}">Track my event</a></nav>'
-    sticky = f'<div class="mcta"><a class="btn" href="{mcta}">Find my venue</a></div>' if mcta else ""
+    sticky = f'<div class="mcta"><a class="btn" href="{mcta}"{f' data-venue="{e(mcta_venue)}"' if mcta_venue else ""}>{e(mcta_label)}</a></div>' if mcta else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}">
@@ -629,6 +629,10 @@ document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySe
  t.addEventListener('scroll',function(){clearTimeout(t._s);t._s=setTimeout(function(){if(k)k.textContent=at()+1},60)});
  c.querySelector('.cprev').onclick=function(){go(at()-1)};c.querySelector('.cnext').onclick=function(){go(at()+1)};
  c.tabIndex=0;c.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')go(at()-1);if(e.key==='ArrowRight')go(at()+1)})});
+// the floating phone button: prefills this venue, and stays hidden while the page's own button is on screen
+document.addEventListener('DOMContentLoaded',function(){var own=document.querySelector('.vcta .btn'),fl=document.querySelector('.mcta'),a=fl&&fl.querySelector('[data-venue]');
+ if(a)a.addEventListener('click',function(){try{sessionStorage.setItem('bv_prefill',JSON.stringify({venue:a.dataset.venue}))}catch(err){}});
+ if(own&&fl&&'IntersectionObserver' in window)new IntersectionObserver(function(es){fl.style.display=es[0].isIntersecting?'none':''}).observe(own)});
 var g=document.querySelector('.gphoto');if(!g)return;
 // Google's featured photo for this place, fetched now (never stored), shown with the photographer's credit and Google Maps attribution
 fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.place),{headers:{'X-Goog-Api-Key':g.dataset.key,'X-Goog-FieldMask':'photos'}}).then(function(r){return r.ok?r.json():{}}).then(function(j){
@@ -667,7 +671,7 @@ def venue_rating_totals(v):
     r = v.get("ratings") or {}
     one = lambda y, label: f'<span><b>★ {y["avg"]:.1f}</b> {label} ({y["count"]})</span>' if y else ""
     parts = [x for x in (one(r.get("event"), "events"), one(r.get("working"), "working with them")) if x]
-    return f'<a class="vrt" href="#ratings">{" · ".join(parts)}</a>' if parts else ""
+    return f'<a class="vrt" href="#ratings">{"<i class=\"sep\"> · </i>".join(parts)}</a>' if parts else ""
 
 def venue_event_content(v, name, photos=True):
     """The middle of the page: planners' event photos (unless they already lead the page), then their reviews."""
@@ -770,7 +774,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     worth = bool(cap or v["settings"] or len(on) >= 2 or r_.get("event") or r_.get("working") or v.get("reviews"))
     desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
     write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
