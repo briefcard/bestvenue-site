@@ -46,6 +46,28 @@ textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--
 textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pins{position:relative;width:100vw;margin:0 0 30px calc(50% - 50vw);height:262px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent)}
+.pins .prow{display:flex;width:max-content;height:126px}.pins .r2{margin-top:10px}
+.pins .r1{animation:pan 150s linear infinite}.pins .r2{animation:pan 170s linear infinite reverse}
+.pin{position:relative;margin:0 10px 0 0;flex:0 0 auto;height:126px;border-radius:14px;overflow:hidden;background:var(--soft)}.pin img{display:block;width:100%;height:100%;object-fit:cover}
+.pin.w0{width:200px}.pin.w1{width:156px}.pin.w2{width:230px}.pin.w3{width:170px}.pin.w4{width:194px}
+.pin figcaption{position:absolute;inset:auto 0 0 0;padding:26px 10px 9px;background:linear-gradient(transparent,rgba(9,31,22,.88));color:#fff;font-size:12px;line-height:1.3;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.pin figcaption b{display:block;font-size:13px;font-weight:700;color:var(--lime)}
+.pins .r2 figcaption{inset:0 0 auto 0;padding:9px 10px 26px;background:linear-gradient(rgba(9,31,22,.88),transparent);transform:translateY(-10px)}
+.pin.on figcaption{opacity:1;transform:none}.pin.on{box-shadow:0 0 0 2px var(--lime)}
+@keyframes pan{from{transform:translateX(0)}to{transform:translateX(-33.3333%)}}
+@media(max-width:560px){.pins{height:192px;margin-bottom:24px}.pins .prow,.pin{height:92px}.pins .r2{margin-top:8px}.pins .r1{animation-duration:100s}.pins .r2{animation-duration:115s}.pin{margin-right:8px;border-radius:12px}
+.pin.w0{width:150px}.pin.w1{width:118px}.pin.w2{width:168px}.pin.w3{width:128px}.pin.w4{width:144px}.pin figcaption{font-size:10.5px;padding:20px 8px 7px}.pin figcaption b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.pins .prow{animation:none}.pin figcaption{transition:none}}
+main:has(.pins){align-items:flex-start;padding-top:64px}
+.cmp{margin-top:40px;max-width:640px}.cmp h2{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cmp table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.3}
+.cmp th,.cmp td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;font-weight:500;color:var(--muted)}
+.cmp thead th{font-size:12px;font-weight:700;color:var(--ink);border-bottom:1.5px solid var(--line)}
+.cmp tbody th{text-align:left;padding-left:0;color:var(--ink);font-weight:600}
+.cmp .us{background:#f4fbe3}.cmp thead .us{border-radius:10px 10px 0 0}.cmp tbody tr:last-child .us{border-radius:0 0 10px 10px}
+.cmp .y{color:#2f7a12;font-weight:800;font-size:17px}.cmp .n{color:#b9bfc2;font-weight:700;font-size:15px}
+@media(max-width:560px){.cmp table{font-size:12.5px}.cmp th,.cmp td{padding:10px 4px}.cmp thead th{font-size:11px}.cmp tbody th{width:36%}}
 .pre-l{margin:34px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chip{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .chip:hover,.chip[aria-pressed=true]{border-color:var(--accent);background:var(--sel)}
@@ -328,6 +350,57 @@ const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
 const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
+// Why BestVenue.ai: planners compare us with asking an AI chat or browsing a marketplace
+const YES = '<span class="y" aria-label="Yes">✓</span>', NO = '<span class="n" aria-label="No">✕</span>';
+const CMP_ROWS = [
+  ["No research or quote chasing", YES, "Partly", NO],
+  ["We ask venues for competitive quotes", YES, NO, NO],
+  ["Hidden and new venues", YES, "Well-known only", "Listed only"],
+  ["Matched to your event", YES, "Partly", "Filters"],
+  ["Completely free", YES, YES, "Some charge fees"]];
+// banner: real events in spaces, two rows panning in opposite directions; one photo at a time shows the brief it fits.
+// Photos: our own (/brand/hero) and Unsplash (free commercial use), stored in /brand/collage.
+const PINS = [
+  ["hero/conference", "400 guests · Theater-style", "Event hall · Conference"],
+  ["collage/tropical-tent", "150 guests · Seated", "Outdoor, tropical · Corporate event"],
+  ["collage/ballroom-wedding", "180 guests · Seated", "Ballroom · Wedding reception"],
+  ["hero/rooftop", "60 guests · Standing", "Rooftop · Birthday party"],
+  ["collage/product-launch", "300 guests · Theater-style", "Warehouse · Product launch"],
+  ["collage/garden-wedding", "100 guests · Standing", "Garden · Wedding"],
+  ["collage/company-dinner", "70 guests · Seated", "Restaurant buyout · Company dinner"],
+  ["hero/wellness", "40 guests · Outdoor", "Beach, sunrise · Wellness offsite"],
+  ["collage/chandelier-hall", "120 guests · Seated", "Chandelier hall · Wedding"],
+  ["collage/rooftop-night", "120 guests · Standing", "Rooftop, night · Cocktail party"],
+  ["hero/garden", "12 guests · Seated", "Garden courtyard · Team lunch"],
+  ["collage/historic-hall", "250 guests · Theater-style", "Historic hall · Conference"],
+  ["collage/first-dance", "90 guests · Standing", "Draped tent · Wedding"],
+  ["collage/string-lights", "200 guests · Standing", "String lights · Holiday party"],
+  ["hero/warehouse", "80 guests · Seated", "Industrial · Rehearsal dinner"],
+  ["collage/gala-dinner", "160 guests · Seated", "Ballroom · Gala dinner"],
+  ["collage/rooftop-day", "150 guests · Standing", "Rooftop · Summer party"],
+  ["collage/barn-ballroom", "200 guests · Seated", "Barn ballroom · Wedding"],
+  ["collage/wedding-toast", "150 guests · Standing", "Indoor · Wedding celebration"],
+  ["collage/engagement-toast", "50 guests · Seated", "Private room · Engagement dinner"]];
+const PIN = (n, k) => { const p = PINS[n]; return `<figure class="pin w${k % 5}"><picture><source srcset="/brand/${p[0]}.webp" type="image/webp"><img src="/brand/${p[0]}.jpg" alt="" decoding="async"></picture><figcaption><b>${p[1]}</b>${p[2]}</figcaption></figure>`; };
+// each row holds its 10 photos three times (enough for wide screens), slides by one set, then starts over
+const ROW = (ns, cls) => `<div class="prow ${cls}">${[0,1,2].map(() => ns.map(PIN).join("")).join("")}</div>`;
+const PINBOARD = `<div class="pins" aria-hidden="true">${ROW([0,1,2,3,4,5,6,7,8,9], "r1")}${ROW([10,11,12,13,14,15,16,17,18,19], "r2")}</div>`;
+let pinTimer = 0;
+function pinCaptions(){
+  clearInterval(pinTimer);
+  const box = document.querySelector(".pins"); if(!box) return;
+  let last = "";
+  const show = () => {
+    const w = innerWidth, pins = [...box.querySelectorAll(".pin")];
+    pins.forEach(p => p.classList.remove("on"));
+    // photos fully on screen and away from the edges, not the one just shown
+    const ok = pins.filter(p => { const r = p.getBoundingClientRect(); return r.width >= Math.min(150, w * .34) && r.left > w * .04 && r.right < w * .96 && p.querySelector("img").src !== last; });
+    if(!ok.length){ setTimeout(show, 800); return; }
+    const p = ok[Math.floor(Math.random() * ok.length)]; last = p.querySelector("img").src; p.classList.add("on");
+  };
+  setTimeout(show, 900); pinTimer = setInterval(show, 3200);
+}
+const COMPARE = `<section class="cmp" aria-label="BestVenue.ai compared with AI chats and marketplaces"><h2>Why BestVenue.ai</h2><table><thead><tr><th></th><th class="us">BestVenue.ai</th><th>AI chats</th><th>Venue marketplaces</th></tr></thead><tbody>${CMP_ROWS.map(r => `<tr><th scope="row">${r[0]}</th><td class="us">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></section>`;
 const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
 function band(){return BANDS.find(b=>b.id===A.budget)}
@@ -349,11 +422,12 @@ function render(){
  const entering = i !== lastRenderedI; lastRenderedI = i;
  if(entering) trackStep();
  let h = `<div class="step${entering ? " enter" : ""}">`;
+ if(s.type==="intro") h+=PINBOARD;
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${qNum()} of ${total}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
- if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>`;
+ if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
   h+=`<div class="dials">`+s.dials.map(([k,label,steps])=>`<div class="dial"><span class="dl">${esc(label)}</span><div class="dopts">${steps.map(o=>`<button class="opt dopt" data-dial="${k}" data-val="${esc(o)}" aria-pressed="${cur[k]===o}"><b>${esc(o)}</b></button>`).join("")}</div></div>`).join("")+`</div>`;
@@ -447,7 +521,7 @@ function render(){
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
  h+=`<div class="err" id="err"></div></div>`;
- app.innerHTML = h;
+ app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
