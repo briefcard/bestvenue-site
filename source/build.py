@@ -712,10 +712,10 @@ def venue_review_schema(v):
 
 STRONG_FIT = 80
 # how a venue's stated event types and amenities read in a sentence (keys = the API's fixed lists)
-EVENT_NOUNS = {"Corporate event": "corporate events", "Company or holiday party": "company and holiday parties", "Product launch or brand activation": "product launches",
-               "Conference, meeting or offsite": "conferences and meetings", "Gallery, pop-up or exhibition": "pop-ups and exhibitions", "Private celebration": "private celebrations",
+EVENT_NOUNS = {"Corporate event": "corporate events", "Company or holiday party": "company parties", "Product launch or brand activation": "product launches",
+               "Conference, meeting or offsite": "conferences", "Gallery, pop-up or exhibition": "pop-ups", "Private celebration": "private celebrations",
                "Wedding": "weddings", "Wellness or fitness": "wellness events"}
-AMENITY_NOUNS = {"In-house catering": "in-house catering", "Bring our own catering": "outside catering", "Full bar": "a full bar", "Sound and AV": "sound and AV",
+AMENITY_NOUNS = {"In-house catering": "in-house catering", "Full bar": "a full bar", "Sound and AV": "sound and AV",
                  "Stage or screen": "a stage or screen", "Outdoor area": "an outdoor area", "Parking or valet": "parking or valet", "Step-free access": "step-free access"}
 def and_list(xs): xs = [x for x in xs if x]; return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
 def room_cap(r):
@@ -735,11 +735,13 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     rooms = [x for x in (v.get("rooms") or []) if room_cap(x)]
     evs = [EVENT_NOUNS[x] for x in (v.get("events") or []) if x in EVENT_NOUNS]
     ams = [AMENITY_NOUNS[x] for x in (v.get("amenities") or []) if x in AMENITY_NOUNS]
+    own_food = "Bring our own catering" in (v.get("amenities") or [])
     if cap: lede += f" It holds up to {cap}, as the venue lists it."
-    if rooms: lede += " Spaces include " + and_list([f'{x["name"]} ({room_cap(x)})' for x in rooms[:3]]) + "."
+    if rooms: lede += " Spaces include " + and_list([(f'{x["name"]}, {room_cap(x)}' if "(" in x["name"] else f'{x["name"]} ({room_cap(x)})') for x in rooms[:3]]) + "."
     elif v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
     if evs: lede += " The venue lists " + and_list(evs[:4]) + "."
     if ams: lede += " It offers " + and_list(ams[:4]) + "."
+    if own_food: lede += " Outside catering is allowed."
     fits = "".join(f'<li><a href="{link(r, path + pg["slug"] + "/")}">{e(pg["h1"])}</a><span class="mut"> · {"strong match" if fit >= STRONG_FIT else "match"} in our tool for {e(pg["for"])}</span></li>' for pg, fit in on)
     near = [x["v"] for k, x in vmap.items() if k != v["id"] and x["v"]["area"] and x["v"]["area"] == v["area"] and vhref(k, r)]
     near = sorted(near, key=lambda y: -len(vmap[y["id"]]["on"]))[:6]
@@ -794,7 +796,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     r_ = v.get("ratings") or {}
     # T-012: a page is indexed only with facts specific to this venue (its numbers, rooms, stated events, amenities or settings,
     # or planner ratings); matching our list pages alone reads like every other venue page and gets folded as a duplicate
-    worth = bool(cap or rooms or evs or ams or v["settings"] or r_.get("event") or r_.get("working") or v.get("reviews"))
+    worth = bool(cap or rooms or evs or ams or own_food or v["settings"] or r_.get("event") or r_.get("working") or v.get("reviews"))
     top = max([v.get("seated") or 0, v.get("standing") or 0] + [max(x.get("seated") or 0, x.get("standing") or 0) for x in rooms])
     tkind = kind[:1].upper() + kind[1:]; tkind = f"{tkind} for up to {top:,}" if top else tkind
     desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
