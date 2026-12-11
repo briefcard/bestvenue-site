@@ -49,6 +49,7 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .lv .rt{margin:8px 0 0;font-size:14px}.lv .rt b{font-weight:700}.lv .rt span{white-space:nowrap}.lv .rt em{font-style:normal;color:var(--muted)}
 .lv blockquote{margin:10px 0 0;padding:0 0 0 10px;border-left:3px solid var(--line);font-size:14px}.lv blockquote footer{margin-top:4px;font-size:12px;color:var(--muted)}
 .lv .ph{display:flex;gap:6px;margin-top:10px}.lv .ph img{width:72px;height:54px;object-fit:cover;border-radius:6px}
+.vpage .vrt{display:inline-block;margin:8px 0 4px;font-size:16px;color:inherit;text-decoration:none}.vpage .vrt span{white-space:nowrap}.vpage .vrt:hover{text-decoration:underline}
 .vpage .rt2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.vpage .rbox{border:1px solid var(--line);border-radius:14px;padding:16px}.vpage .rbox .big{font-size:28px;font-weight:700}.vpage .rbox p{margin:4px 0 0;font-size:14px}.vpage .rbox .q{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
 .vpage .rev{border-top:1px solid var(--line);padding:14px 0}.vpage .rev p{margin:6px 0 0}.vpage .rev .who{font-size:13px;color:var(--muted)}.vpage .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}.vpage .pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
 @media(max-width:640px){.vpage .rt2{grid-template-columns:1fr}}
@@ -661,26 +662,38 @@ def month_name(m):
     try: return datetime.date(int(m[:4]), int(m[5:7]), 1).strftime("%B %Y")
     except Exception: return ""
 
-def venue_reviews_html(v, name):
-    """Planner ratings (events and working with them, apart, by question), approved reviews, approved event photos."""
-    r, out = v.get("ratings") or {}, ""
-    def box(k, title, who):
-        y = r.get(k)
-        if not y: return ""
-        qs = "".join(f'<div class="q"><span>{e(q["label"])}</span><b>★ {q["avg"]:.1f}</b></div>' for q in y.get("questions") or [])
-        return f'<div class="rbox"><b>{title}</b><div style="margin-top:6px"><span class="big">★ {y["avg"]:.1f}</span> <span class="sub">from {y["count"]} planner{"s" if y["count"] != 1 else ""}</span></div><p class="sub">{who}</p>{qs}</div>'
-    boxes = box("event", "Events", "Planners who held their event here.") + box("working", "Working with them", "Planners who planned with this venue.")
-    if boxes: out += f'<div><h2>Planner ratings</h2><div class="rt2">{boxes}</div></div>'
+def venue_rating_totals(v):
+    """Top of the page: the two rating totals only, linking to the breakdown at the bottom."""
+    r = v.get("ratings") or {}
+    one = lambda y, label: f'<span><b>★ {y["avg"]:.1f}</b> {label} ({y["count"]})</span>' if y else ""
+    parts = [x for x in (one(r.get("event"), "events"), one(r.get("working"), "working with them")) if x]
+    return f'<a class="vrt" href="#ratings">{" · ".join(parts)}</a>' if parts else ""
+
+def venue_event_content(v, name):
+    """The middle of the page: planners' event photos, then their reviews."""
+    out = ""
+    ph = v.get("event_photos") or []
+    if ph: out += "<div><h2>From planners' events</h2><div class=\"pics\">" + "".join(f'<img src="{e(p["url"])}" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="lazy">' for p in ph) + "</div></div>"
     revs = v.get("reviews") or []
     if revs:
         stars = lambda x: f'<b>★ {x["stars"]:.1f}</b>' if x.get("stars") else ""
         item = lambda x: (f'<div class="rev">{stars(x)}<p>{e(x["body"])}</p>'
                           f'<div class="who">{e(" · ".join(y for y in [x.get("author"), x.get("event_type"), month_name(x.get("month") or "")] if y))} · Verified booking</div></div>')
         out += "<div><h2>Reviews</h2>" + "".join(item(x) for x in revs) + "</div>"
-    ph = v.get("event_photos") or []
-    if ph: out += "<div><h2>From planners' events</h2><div class=\"pics\">" + "".join(f'<img src="{e(p["url"])}" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="lazy">' for p in ph) + "</div></div>"
-    if out: out += '<p class="sub" style="font-size:13px">Ratings and reviews come only from planners who used BestVenue.ai. Our team checks reviews and photos before they appear. Venues can\'t pay to change them.</p>'
     return out
+
+def venue_ratings_breakdown(v):
+    """Bottom of the page: each kind of rating by question, and where the ratings come from."""
+    r = v.get("ratings") or {}
+    def box(k, title, who):
+        y = r.get(k)
+        if not y: return ""
+        qs = "".join(f'<div class="q"><span>{e(q["label"])}</span><b>★ {q["avg"]:.1f}</b></div>' for q in y.get("questions") or [])
+        return f'<div class="rbox"><b>{title}</b><div style="margin-top:6px"><span class="big">★ {y["avg"]:.1f}</span> <span class="sub">from {y["count"]} planner{"s" if y["count"] != 1 else ""}</span></div><p class="sub">{who}</p>{qs}</div>'
+    boxes = box("event", "Events", "Planners who held their event here.") + box("working", "Working with them", "Planners who planned with this venue.")
+    if not boxes and not v.get("reviews"): return ""
+    return (f'<section class="vsec" id="ratings"><div class="wrap vstack"><div>' + (f'<h2>Planner ratings</h2><div class="rt2">{boxes}</div>' if boxes else "")
+            + '<p class="sub" style="font-size:13px">Ratings and reviews come only from planners who used BestVenue.ai. Our team checks reviews and photos before they appear. Venues can\'t pay to change them.</p></div></div></section>')
 
 def venue_review_schema(v):
     """Review markup only from our own planners: the event rating, and approved reviews with each planner's event rating."""
@@ -723,7 +736,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
     crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
     notice = ""
-    head = f'<div class="vtitle"><div><h1>{e(name)}</h1><p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></div>'
+    head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></div>'
     if own:
         slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
@@ -733,11 +746,11 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     else: frame = ""
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
-    reviews_sec = venue_reviews_html(v, name)
     body = f"""<main class="vpage">{hero}
-<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{reviews_sec}
+<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{venue_event_content(v, name)}
 <div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
 {f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
+{venue_ratings_breakdown(v)}
 <section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>
 <script>{VENUE_JS}</script>"""
