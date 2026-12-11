@@ -46,8 +46,16 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
-.carousel{position:relative;margin:0 0 18px;border-radius:14px;overflow:hidden;background:var(--soft)}.carousel .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.carousel .track::-webkit-scrollbar{display:none}.carousel .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.carousel img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}.carousel button{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:24px;cursor:pointer}.cprev{left:12px}.cnext{right:12px}.cdots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}.cdots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}.cdots span.on{background:#fff}
-.gphoto{margin:0 0 18px}.gphoto img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}.gphoto figcaption{font-size:12px;color:var(--muted);margin-top:6px}.gphoto figcaption a{color:inherit}.gphoto .gm{font-family:Roboto,Arial,sans-serif;font-weight:500}
+.vhero{padding:18px 0 6px}.vfacts{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.vfacts span{display:block;font-size:13px;color:var(--muted)}.vfacts b{font-size:20px}.vframe{position:relative;margin:12px 0 0;border-radius:20px;overflow:hidden;background:var(--soft)}
+.vframe .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.vframe .track::-webkit-scrollbar{display:none}
+.vframe .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.vframe img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
+.cbtn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.18);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .2s}
+.vframe:hover .cbtn,.cbtn:focus-visible{opacity:1}.cprev{left:16px}.cnext{right:16px}@media(hover:none){.cbtn{display:none}}
+.vcount{position:absolute;right:14px;bottom:14px;background:rgba(15,46,34,.72);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
+.vcredit{position:absolute;right:12px;bottom:10px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:3px 8px;border-radius:6px}.vcredit a{color:inherit}.vcredit .gm{font-family:Roboto,Arial,sans-serif;font-weight:500}
+.vtitle{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:22px}.vtitle h1{margin:0}.vtitle .lede{margin:8px 0 0;max-width:640px}.vcta{max-width:340px}.vcta .sub{margin-top:10px!important}
+.hero .vtitle{margin-top:6px}
+@media(max-width:700px){.vframe{border-radius:14px}.vframe img{aspect-ratio:4/3}.vtitle{display:block}.vcta{margin-top:16px}}
 .fitlist{padding-left:18px;margin:8px 0 12px}.fitlist li{margin:6px 0}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
@@ -589,10 +597,11 @@ def seo_card(v, start, root, vhref=None):
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
 
 VENUE_JS = r"""(function(){
-document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),d=c.querySelectorAll('.cdots span'),n=t.children.length;
- function at(){return Math.round(t.scrollLeft/t.clientWidth)}function go(i){t.scrollTo({left:((i+n)%n)*t.clientWidth,behavior:'smooth'})}
- function dots(){var i=at();d.forEach(function(x,k){x.className=k===i?'on':''})}dots();t.addEventListener('scroll',function(){clearTimeout(t._s);t._s=setTimeout(dots,80)});
- var p=c.querySelector('.cprev'),q=c.querySelector('.cnext');if(p)p.onclick=function(){go(at()-1)};if(q)q.onclick=function(){go(at()+1)}});
+document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),n=t.children.length,k=c.querySelector('.vcount b');if(n<2)return;
+ function at(){return Math.round(t.scrollLeft/t.clientWidth)}function go(i){t.scrollTo({left:((i+n)%n)*t.clientWidth})}
+ t.addEventListener('scroll',function(){clearTimeout(t._s);t._s=setTimeout(function(){if(k)k.textContent=at()+1},60)});
+ c.querySelector('.cprev').onclick=function(){go(at()-1)};c.querySelector('.cnext').onclick=function(){go(at()+1)};
+ c.tabIndex=0;c.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')go(at()-1);if(e.key==='ArrowRight')go(at()+1)})});
 var g=document.querySelector('.gphoto');if(!g)return;
 // Google's featured photo for this place, fetched now (never stored), shown with the photographer's credit and Google Maps attribution
 fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.place),{headers:{'X-Goog-Api-Key':g.dataset.key,'X-Goog-FieldMask':'photos'}}).then(function(r){return r.ok?r.json():{}}).then(function(j){
@@ -641,23 +650,28 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     near_html = "".join(f'<a href="{vhref(y["id"], r)}">{e(y["name"])}</a>' for y in near)
     chips = "".join(f"<span>{e(x)}</span>" for x in v["settings"] + v["styles"])
     claim = "" if v.get("claimed") else f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
-    capbox = (f'<div class="fact"><b>{v["seated"]:,}</b><span>seated</span></div>' if v.get("seated") else "") + (f'<div class="fact"><b>{v["standing"]:,}</b><span>standing</span></div>' if v.get("standing") else "")
-    facts = f'<div class="facts">{capbox or "<div class=\"fact\"><b>On request</b><span>capacity</span></div>"}<div class="fact"><b>{e(hood)}</b><span>{e(v["area"] or c["name"])}</span></div></div>'
+    stat = lambda label, val: f'<div><span>{label}</span><b>{val}</b></div>'
+    facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") \
+        + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood else "") + "</div>"
     faqs = [(f"How many guests does {name} hold?", f"Up to {cap}, as the venue lists it." if cap else "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
             (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
             (f"What events is {name} a fit for?", "In our matching: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". Your match depends on your date, guests and budget.")]
-    # photos: the venue's own (claimed, rights confirmed) as a carousel; otherwise Google's featured photo, loaded from Google at view time with its credit
+    # hero photo: the venue's own (claimed, rights confirmed), swipeable when there are several;
+    # otherwise Google's featured photo, loaded from Google when the page is viewed (never stored), with its credit
     media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
+    crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
+    head = f'<div class="vtitle"><div><h1>{e(name)}</h1><p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></div>'
     if own:
-        slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 900px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"></figure>' for i, p in enumerate(own))
-        gallery = f'<div class="carousel" data-carousel><div class="track">{slides}</div>' + (f'<button class="cprev" aria-label="Previous photo">‹</button><button class="cnext" aria-label="Next photo">›</button><div class="cdots">{"".join("<span></span>" for _ in own)}</div>' if len(own) > 1 else "") + "</div>"
+        slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
+        ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
+        frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
     elif media.get("place_id") and SITE["places_key"]:
-        gallery = f'<figure class="gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" loading="eager"><figcaption></figcaption></figure>'
-    else: gallery = ""
-    body = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
-<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>
-<h1>{e(name)}</h1><p class="lede">{e(lede)}</p><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></section>
-<section class="band" style="padding-top:18px"><div class="wrap" style="max-width:900px">{gallery}{facts}{f'<div class="chips" style="margin-top:14px">{chips}</div>' if chips else ''}
+        frame = f'<figure class="vframe gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" fetchpriority="high"><figcaption class="vcredit"></figcaption></figure>'
+    else: frame = ""
+    hero = (f'<section class="vhero"><div class="wrap" style="display:block">{crumbs}{frame}{head}</div></section>' if frame else
+            f'<section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">{crumbs}{head}</div></section>')
+    body = f"""<main>{hero}
+<section class="band" style="padding-top:22px"><div class="wrap" style="display:block">{facts}{f'<div class="chips" style="margin-top:16px">{chips}</div>' if chips else ''}
 <h2 style="margin-top:34px">Where it fits</h2><ul class="fitlist">{fits}</ul>
 <p class="sub">From the same matching as our planner quiz. Venues confirm availability for your date.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></section>' if near_html else ''}
