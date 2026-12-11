@@ -711,6 +711,16 @@ def venue_review_schema(v):
     return out
 
 STRONG_FIT = 80
+# how a venue's stated event types and amenities read in a sentence (keys = the API's fixed lists)
+EVENT_NOUNS = {"Corporate event": "corporate events", "Company or holiday party": "company and holiday parties", "Product launch or brand activation": "product launches",
+               "Conference, meeting or offsite": "conferences and meetings", "Gallery, pop-up or exhibition": "pop-ups and exhibitions", "Private celebration": "private celebrations",
+               "Wedding": "weddings", "Wellness or fitness": "wellness events"}
+AMENITY_NOUNS = {"In-house catering": "in-house catering", "Bring our own catering": "outside catering", "Full bar": "a full bar", "Sound and AV": "sound and AV",
+                 "Stage or screen": "a stage or screen", "Outdoor area": "an outdoor area", "Parking or valet": "parking or valet", "Step-free access": "step-free access"}
+def and_list(xs): xs = [x for x in xs if x]; return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+def room_cap(r):
+    parts = [f'{r["seated"]:,} seated' if r.get("seated") else "", f'{r["standing"]:,} standing' if r.get("standing") else "", f'{r["theater"]:,} theater' if r.get("theater") and not r.get("seated") else ""]
+    return " or ".join(x for x in parts if x)
 def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     """One venue, from what we know and how it matched our list pages. Facts only: what the venue states and our evidenced labels."""
     vpath = path + "venues/" + vslug[v["id"]] + "/"; vurl = base + vpath; r = "../../../../../"
@@ -720,20 +730,30 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     cap = " and ".join(x for x in cap if x)
     on = sorted(on, key=lambda t: -t[1])
     kind_l = kind.lower()
-    lede = f"{name} is {'an' if kind_l[0] in 'aeiou' else 'a'} {kind_l} in {hood}, {c['name']}."
+    where = hood if c["name"].lower() in hood.lower() else f"{hood}, {c['name']}"   # "Downtown Miami", not "Downtown Miami, Miami"
+    lede = f"{name} is {'an' if kind_l[0] in 'aeiou' else 'a'} {kind_l} in {where}."
+    rooms = [x for x in (v.get("rooms") or []) if room_cap(x)]
+    evs = [EVENT_NOUNS[x] for x in (v.get("events") or []) if x in EVENT_NOUNS]
+    ams = [AMENITY_NOUNS[x] for x in (v.get("amenities") or []) if x in AMENITY_NOUNS]
     if cap: lede += f" It holds up to {cap}, as the venue lists it."
-    if v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
+    if rooms: lede += " Spaces include " + and_list([f'{x["name"]} ({room_cap(x)})' for x in rooms[:3]]) + "."
+    elif v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
+    if evs: lede += " The venue lists " + and_list(evs[:4]) + "."
+    if ams: lede += " It offers " + and_list(ams[:4]) + "."
     fits = "".join(f'<li><a href="{link(r, path + pg["slug"] + "/")}">{e(pg["h1"])}</a><span class="mut"> · {"strong match" if fit >= STRONG_FIT else "match"} in our tool for {e(pg["for"])}</span></li>' for pg, fit in on)
     near = [x["v"] for k, x in vmap.items() if k != v["id"] and x["v"]["area"] and x["v"]["area"] == v["area"] and vhref(k, r)]
     near = sorted(near, key=lambda y: -len(vmap[y["id"]]["on"]))[:6]
     near_html = "".join(f'<a href="{vhref(y["id"], r)}">{e(y["name"])}</a>' for y in near)
     chips = "".join(f"<span>{e(x)}</span>" for x in v["settings"] + v["styles"])
     claim = ('<p class="sub vaff" style="margin-top:14px;font-size:14px">This venue manages its listing on BestVenue.ai.</p>') if v.get("claimed") else '<p class="sub vaff" style="margin-top:14px;font-size:14px">BestVenue.ai is not affiliated with this venue.</p>' + f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
+    spaces_html = ('<div><h2>Spaces</h2><ul class="fitlist">' + "".join(f'<li><b>{e(x["name"])}</b><span class="mut"> · {e(room_cap(x))}</span></li>' for x in rooms) + '</ul><p class="sub">As the venue lists them. Confirm with the venue.</p></div>') if rooms else ""
     stat = lambda label, val: f'<div><span>{label}</span><b>{val}</b></div>'
     facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") \
         + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood else "") + "</div>"
-    faqs = [(f"How many guests does {name} hold?", f"Up to {cap}, as the venue lists it." if cap else "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
+    cap_ans = (f"Up to {cap}, as the venue lists it." if cap else "") + ((" " if cap else "") + "By space: " + "; ".join(f'{x["name"]}, {room_cap(x)}' for x in rooms) + "." if rooms else "")
+    faqs = [(f"How many guests does {name} hold?", cap_ans or "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
             (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
+            *([(f"What events does {name} host?", "The venue lists " + and_list(evs) + ". Confirm your date and format with the venue.")] if evs else []),
             (f"What events does {name} match in BestVenue.ai?", "In our matching tool: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". This is our estimate, not the venue's statement. Confirm what it hosts with the venue.")]
     # hero photo: the venue's own (claimed, rights confirmed), swipeable when there are several;
     # otherwise Google's featured photo, loaded from Google when the page is viewed (never stored), with its credit
@@ -759,6 +779,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
     body = f"""<main class="vpage">{hero}
 <section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{venue_event_content(v, name, photos=bool(own))}
+{spaces_html}
 <div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
 {f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
 {venue_ratings_breakdown(v)}
@@ -771,9 +792,14 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     venue.update(venue_review_schema(v))
     # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
     r_ = v.get("ratings") or {}
-    worth = bool(cap or v["settings"] or len(on) >= 2 or r_.get("event") or r_.get("working") or v.get("reviews"))
-    desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
-    write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
+    # T-012: a page is indexed only with facts specific to this venue (its numbers, rooms, stated events, amenities or settings,
+    # or planner ratings); matching our list pages alone reads like every other venue page and gets folded as a duplicate
+    worth = bool(cap or rooms or evs or ams or v["settings"] or r_.get("event") or r_.get("working") or v.get("reviews"))
+    top = max([v.get("seated") or 0, v.get("standing") or 0] + [max(x.get("seated") or 0, x.get("standing") or 0) for x in rooms])
+    tkind = kind[:1].upper() + kind[1:]; tkind = f"{tkind} for up to {top:,}" if top else tkind
+    desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
+    desc = desc[:300]
+    write(vpath + "index.html", page(f"{name} | {tkind} in {where} | {SITE['brand']}", desc, vurl, body, r,
           {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"]))
 
 def build():
