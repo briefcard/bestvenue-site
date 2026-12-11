@@ -45,6 +45,9 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.lv .rt{margin:8px 0 0;font-size:14px}.lv .rt b{font-weight:700}.lv .rt span{white-space:nowrap}.lv .rt em{font-style:normal;color:var(--muted)}
+.lv blockquote{margin:10px 0 0;padding:0 0 0 10px;border-left:3px solid var(--line);font-size:14px}.lv blockquote footer{margin-top:4px;font-size:12px;color:var(--muted)}
+.lv .ph{display:flex;gap:6px;margin-top:10px}.lv .ph img{width:72px;height:54px;object-fit:cover;border-radius:6px}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
 
@@ -560,6 +563,20 @@ def seo_facts(vs):
     seated = sorted(v["seated"] for v in vs if v.get("seated")); standing = sorted(v["standing"] for v in vs if v.get("standing"))
     return top, seated, standing
 
+def seo_reviews(v):
+    """Planner ratings (events and working with them, shown apart), the latest approved review, approved event photos."""
+    r = v.get("ratings") or {}
+    def one(x, label): return f'<span><b>★ {x["avg"]:.1f}</b> <em>{label} ({x["count"]})</em></span>' if x else ""
+    parts = [p for p in (one(r.get("event"), "events"), one(r.get("working"), "working with them")) if p]
+    out = f'<p class="rt">{" · ".join(parts)}</p>' if parts else ""
+    rv = (v.get("reviews") or [])[:1]
+    for x in rv:
+        who = " · ".join(y for y in [x.get("author", ""), x.get("event_type", "")] if y)
+        out += f'<blockquote>“{e(x["body"][:280])}{"…" if len(x["body"]) > 280 else ""}”<footer>{e(who)}, verified booking</footer></blockquote>'
+    ph = (v.get("photos") or [])[:3]
+    if ph: out += '<div class="ph">' + "".join(f'<img src="{e(p["url"])}" alt="Event at {e(v["name"])}" loading="lazy" width="72" height="54">' for p in ph) + "</div>"
+    return out
+
 def seo_card(v, start, root):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
@@ -567,6 +584,7 @@ def seo_card(v, start, root):
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
     return (f'<article class="lv"><div><h3>{e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
+            + seo_reviews(v)
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')

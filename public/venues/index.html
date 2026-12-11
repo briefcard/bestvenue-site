@@ -232,8 +232,26 @@ async function simple(r, p){
     app.innerHTML = `<div class="simple"><div class="card pad">${res.html}</div></div>`; scrollTo(0, 0);
   } catch (e) { fail("We couldn't reach the server. Please refresh."); }
 }
+/** The survey's photo step: each photo goes up on its own with the survey's signed link, then waits for the team's approval. */
+async function reviewPhotos(f){
+  const fd = new FormData(f), files = [...(f.querySelector("input[type=file]") || {}).files || []], b = f.querySelector("button");
+  if (!files.length) return toast("Choose a photo first.");
+  if (fd.get("rights") !== "yes") return toast("Confirm the photos are yours to share first.");
+  const auth = { m: fd.get("m"), p: fd.get("p") || "", v: fd.get("v") || "", t: fd.get("t") };
+  if (b) b.disabled = true; let ok = 0, last = "";
+  for (const [i, file] of files.entries()) {
+    if (b) b.textContent = `Sending ${i + 1} of ${files.length}…`;
+    if (file.size > 10 * 1024 * 1024) { last = "Keep photos under 10 MB."; continue; }
+    const data = await new Promise((res, no) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = no; fr.readAsDataURL(file); }).catch(() => "");
+    if (!data) { last = "Couldn't read a photo."; continue; }
+    try { const r = await (await fetch(API, { method: "POST", body: new URLSearchParams(Object.assign({ a: "api_v_review_photo", mime: file.type, name: file.name, data, rights: "yes" }, auth)) })).json(); if (r.ok) ok++; else { last = r.error || "A photo didn't upload."; if (/most photos/.test(last)) break; } }
+    catch (err) { last = "Couldn't reach the server."; }
+  }
+  f.innerHTML = `<p><b>${ok ? `Thanks. ${ok} photo${ok === 1 ? "" : "s"} sent.` : "No photos sent."}</b> ${ok ? "Our team checks each one before it goes on BestVenue.ai." : ""}</p>${last ? `<p class="mut">${esc(last)}</p>` : ""}`;
+}
 app.addEventListener("submit", async e => {
   if (!e.target.closest(".simple")) return;
+  if (e.target.dataset.upload === "review_photo") { e.preventDefault(); return reviewPhotos(e.target); }
   e.preventDefault(); const f = e.target, params = {}; new FormData(f).forEach((v, k) => params[k] = v);
   const r = params.a; delete params.a; const b = f.querySelector("button"); if (b) { b.disabled = true; b.textContent = "Sending…"; }
   try { const res = await call(Object.assign(params, { a: "api_v_form", r }));
