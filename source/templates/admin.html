@@ -878,8 +878,23 @@ function vReview(){
   ${x.decision ? `<div><span class="badge ${x.decision === "venue" ? "g" : "r"}">${x.decision === "venue" ? "Venue" : "Not a venue"}</span> <span class="mut">${esc(x.decided_by)}${x.note ? " · " + esc(x.note) : ""}</span></div>` : ""}
   ${x.events ? `<p class="mut" style="margin:6px 0 0;font-size:13px">“${esc(x.events)}…”</p>` : `<p class="mut" style="margin:6px 0 0;font-size:13px">${x.says_events ? "Says it hosts events." : "Nothing on record about hosting events."}</p>`}
   <div style="margin-top:6px;font-size:13px">${x.website ? `<a href="${esc(x.website)}" target="_blank" rel="noopener">Website ↗</a> ` : ""}${x.maps ? `<a href="${esc(x.maps)}" target="_blank" rel="noopener">Google Maps ↗</a>` : ""}</div>
+  ${x.decision !== "not_venue" ? details(x) : ""}
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input class="ein" data-note="${esc(x.id)}" placeholder="Note (optional)" value="${esc(x.note || "")}" style="max-width:260px">
-  ${x.decision !== "venue" ? btn(x, "venue", "Venue") : ""}${x.decision !== "not_venue" ? btn(x, "not_venue", "Not a venue") : ""}${x.decision ? btn(x, "", "Clear") : ""}</div></div></div></div>`;
+  ${btn(x, "venue", x.decision === "venue" ? "Save details" : "Venue")}${x.decision !== "not_venue" ? btn(x, "not_venue", "Not a venue") : ""}${x.decision ? btn(x, "", "Clear") : ""}</div></div></div></div>`;
+ // what we hold, how sure we are, and the reviewer's corrections; blank keeps what we have
+ const TRUST = { checked: "checked", stated: "venue says", scraped: "scraped, unverified", sqft: "estimate from sq ft", unknown: "unknown" };
+ const SRC = { team: "team", own: "venue says", google: "Google", reviews: "reviews", photo: "photo only", none: "" };
+ function details(x){
+  const f = x.facts || {}, O = R.options || { settings: [], event_types: [] };
+  const cap = l => { const c = (x.cap || []).find(y => y.layout === l) || {}; return `<label class="ef" style="max-width:150px"><span>${l === "seated" ? "Seated" : "Standing"} <span class="mut">${c.value ? c.value + " · " : ""}${esc(TRUST[c.trust] || "")}</span></span><input class="ein" name="${l}" inputmode="numeric" value="${esc(f[l] || "")}" placeholder="${c.value || ""}"></label>`; };
+  const set = (x.settings || []).map(t => { const on = Array.isArray(f.settings) ? f.settings.includes(t.s) : (t.v === "is" || t.v === "space"); const tag = Array.isArray(f.settings) ? "team" : (t.v === "is" || t.v === "space") ? SRC[t.src] : ""; return `<label style="margin-right:12px;white-space:nowrap"><input type="checkbox" name="settings" value="${esc(t.s)}" ${on ? "checked" : ""}> ${esc(t.s)}${tag ? ` <span class="mut">(${esc(tag)})</span>` : ""}</label>`; }).join("");
+  const et = O.event_types.map(t => { const on = (f.event_types || x.event_types || []).includes(t); return `<label style="margin-right:12px;white-space:nowrap"><input type="checkbox" name="event_types" value="${esc(t)}" ${on ? "checked" : ""}> ${esc(t)}</label>`; }).join("");
+  const pr = f.private_room === true ? "yes" : f.private_room === false ? "no" : "";
+  return `<details style="margin-top:8px" ${x.decision === "venue" ? "" : ""}><summary class="mut" style="cursor:pointer">Fill in what you checked <span class="mut">(blank keeps what we have)</span></summary><form data-rdetails="${esc(x.id)}" style="margin-top:8px">
+   <div style="display:flex;gap:10px;flex-wrap:wrap">${cap("seated")}${cap("standing")}<label class="ef" style="max-width:200px"><span>Private room <span class="mut">${x.private_room ? "on record" : "not on record"}</span></span><select class="ein" name="private_room"><option value="" ${pr === "" ? "selected" : ""}>Don't know</option><option value="yes" ${pr === "yes" ? "selected" : ""}>Yes</option><option value="no" ${pr === "no" ? "selected" : ""}>No</option></select></label></div>
+   <div style="margin-top:8px"><span class="mut" style="font-size:13px">Settings it has</span> <label class="mut" style="font-size:13px"><input type="checkbox" name="settings_reviewed" value="1" ${Array.isArray(f.settings) ? "checked" : ""}> I checked these</label><div style="margin-top:4px">${set}</div></div>
+   <div style="margin-top:8px"><span class="mut" style="font-size:13px">Events it hosts</span><div style="margin-top:4px">${et}</div></div></form></details>`;
+ }
  return ph("Venue review", "", "more") + edMsg()
   + `<div class="tabs">${Object.keys(lists).map(k => `<button data-rt="${esc(k)}" class="${k === reviewTab ? "on" : ""}">${esc(k)} <span class="ct">${lists[k].length}</span></button>`).join("")}</div>`
   + `<p class="mut">${esc(REVIEW_HELP[reviewTab])}</p><input class="ein" id="reviewq" placeholder="Search name, category or reason" value="${esc(ED.reviewQ || "")}" style="max-width:360px;margin-bottom:12px">`
@@ -890,10 +905,13 @@ document.addEventListener("click", async e => {
  if (t.dataset.rt) { reviewTab = t.dataset.rt; render(); return; }
  t.disabled = true;
  const note = (document.querySelector(`[data-note="${CSS.escape(t.dataset.review)}"]`) || {}).value || "";
- try { const r = await api("api_admin_review_set", { ref: t.dataset.review, decision: t.dataset.decision, note }); ED.msg = r.ok ? r.msg : (r.error || "Didn't save."); }
+ const fm = document.querySelector(`[data-rdetails="${CSS.escape(t.dataset.review)}"]`), fields = {};
+ if (fm && t.dataset.decision === "venue") { const fd = new FormData(fm); for (const k of ["seated", "standing", "private_room", "settings_reviewed"]) fields[k] = fd.get(k) || ""; fields.settings = fd.getAll("settings"); fields.event_types = fd.getAll("event_types"); }
+ try { const r = await api("api_admin_review_set", { ref: t.dataset.review, decision: t.dataset.decision, note, fields: JSON.stringify(fields) }); ED.msg = r.ok ? r.msg : (r.error || "Didn't save."); }
  catch (err) { ED.msg = "Didn't save: " + err.message; }
  ED.review = null; render();
 });
+document.addEventListener("change", e => { const f = e.target.closest("[data-rdetails]"); if (f && e.target.name === "settings") f.querySelector("[name=settings_reviewed]").checked = true; });
 document.addEventListener("input", e => { if (e.target.id === "reviewq") { ED.reviewQ = e.target.value; const pos = e.target.selectionStart; render(); const el = $("reviewq"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
 function vTemplates(){
  if (!ED.tpl) { api("api_admin_templates").then(r => { ED.tpl = r.templates || []; render(); }).catch(() => {}); return ph("Email templates", "", "more") + `<div class="card empty">Loading…</div>`; }
