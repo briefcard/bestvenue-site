@@ -80,6 +80,7 @@ nav.tabs{display:none}
 }
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}.ltypes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ltype{border:1px solid var(--line,#dde5d6);border-radius:12px;padding:14px}.ltype .lh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ltype .lprice{font-size:20px;font-weight:800}.ltype p{margin:6px 0 0;font-size:13px;line-height:1.45}
 @media(max-width:720px){.ltypes{grid-template-columns:1fr}}
+.lreal{margin:-4px 0 12px;font-weight:700;color:var(--accent,#3c7a1e)}
 </style></head><body>
 <header class="top"><span class="brand"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tvenues"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#tvenues)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span><small>Partners</small></span><span id="vname"></span><button id="out" style="display:none">Sign out</button></header>
 <div id="app"><div class="vload"><i></i>Loading…</div></div>
@@ -558,7 +559,7 @@ function vBilling(){
   const lt = [["Premium", Math.round(base * 79 / 49), "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
     ["Standard", base, "Core details plus space and style preferences or a description."],
     ["Basic", Math.round(base * 29 / 49), "Core details only: event type, guests, set-up, date, area and budget."]];
-  const types = `<div class="card"><h2>Lead types</h2><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
+  const types = `<div class="card"><h2>Lead types</h2><p class="lreal">All Leads Looking in Real-Time. Never Cold Email Lists.</p><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
     <p class="mut" style="margin:10px 0 0;font-size:13px">Still open after 24 business hours: 50% off. After 48: 65% off. Full brief: every match question plus a description.</p></div>`;
   return `<h1>Billing</h1>
    <div class="card"><h2>Plan</h2>${plans}${managed}</div>
