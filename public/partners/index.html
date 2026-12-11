@@ -97,7 +97,9 @@ const STEPS = [
  {id:"done", done:true}
 ];
 const A = {properties:[]}; let i = 0, last = -1;
-const PROP_FIELDS = ["link","concept","photo_ok","space_type","events_ok","buyout","cap_standing","cap_seated","max_occ","when","lease_ok","price","food","plan","no_plan","rules"];
+// a "Claim this venue" link from a public page: the first property starts with that venue's name and our reference
+try { const q = new URLSearchParams(location.search); if (/^PR?-\d+$/i.test(q.get("claim") || "")) { A.claim_ref = q.get("claim"); A.concept = (q.get("name") || "").slice(0, 120); } } catch (e) {}
+const PROP_FIELDS = ["claim_ref","link","concept","photo_ok","space_type","events_ok","buyout","cap_standing","cap_seated","max_occ","when","lease_ok","price","food","plan","no_plan","rules"];
 const idx = id => STEPS.findIndex(x=>x.id===id);
 /** A partner already signed in on this device (same login the dashboard keeps) adds venues from the dashboard, not here. */
 let NEWP = false;
