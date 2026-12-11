@@ -46,6 +46,12 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.lv .rt{margin:8px 0 0;font-size:14px}.lv .rt b{font-weight:700}.lv .rt span{white-space:nowrap}.lv .rt em{font-style:normal;color:var(--muted)}
+.lv blockquote{margin:10px 0 0;padding:0 0 0 10px;border-left:3px solid var(--line);font-size:14px}.lv blockquote footer{margin-top:4px;font-size:12px;color:var(--muted)}
+.lv .ph{display:flex;gap:6px;margin-top:10px}.lv .ph img{width:72px;height:54px;object-fit:cover;border-radius:6px}
+.vpage .rt2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.vpage .rbox{border:1px solid var(--line);border-radius:14px;padding:16px}.vpage .rbox .big{font-size:28px;font-weight:700}.vpage .rbox p{margin:4px 0 0;font-size:14px}.vpage .rbox .q{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+.vpage .rev{border-top:1px solid var(--line);padding:14px 0}.vpage .rev p{margin:6px 0 0}.vpage .rev .who{font-size:13px;color:var(--muted)}.vpage .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}.vpage .pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+@media(max-width:640px){.vpage .rt2{grid-template-columns:1fr}}
 .vpage>.vsec{padding:25px 0 0;margin:0}.vpage>.vsec.vband{padding:25px 0;margin-top:25px;background:var(--soft)}.vpage>.vsec.vlast{padding-bottom:25px}
 .vpage .vstack{display:flex;flex-direction:column;gap:25px;padding-bottom:0}.vpage .vstack>*{margin:0}.vpage .vstack h2{margin:0 0 12px}.vpage .crumbs{margin:0}
 .vpage .vtitle{margin:0}.vpage .vframe{margin:0}.vpage .vtop{background:linear-gradient(180deg,#f3f6ec,transparent)}
@@ -591,6 +597,19 @@ def seo_facts(vs):
     seated = sorted(v["seated"] for v in vs if v.get("seated")); standing = sorted(v["standing"] for v in vs if v.get("standing"))
     return top, seated, standing
 
+def seo_reviews(v):
+    """Planner ratings (events and working with them, shown apart), the latest approved review, approved event photos."""
+    r = v.get("ratings") or {}
+    def one(x, label): return f'<span><b>★ {x["avg"]:.1f}</b> <em>{label} ({x["count"]})</em></span>' if x else ""
+    parts = [p for p in (one(r.get("event"), "events"), one(r.get("working"), "working with them")) if p]
+    out = f'<p class="rt">{" · ".join(parts)}</p>' if parts else ""
+    for x in (v.get("reviews") or [])[:1]:
+        who = " · ".join(y for y in [x.get("author", ""), x.get("event_type", "")] if y)
+        out += f'<blockquote>“{e(x["body"][:280])}{"…" if len(x["body"]) > 280 else ""}”<footer>{e(who)}, verified booking</footer></blockquote>'
+    ph = (v.get("event_photos") or [])[:3]
+    if ph: out += '<div class="ph">' + "".join(f'<img src="{e(p["url"])}" alt="Event at {e(v["name"])}" loading="lazy" width="72" height="54">' for p in ph) + "</div>"
+    return out
+
 def seo_card(v, start, root, vhref=None):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
@@ -598,6 +617,7 @@ def seo_card(v, start, root, vhref=None):
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
     return (f'<article class="lv"><div><h3>{f'<a href="{vhref}" style="color:inherit">{e(v["name"])}</a>' if vhref else e(v["name"])}</h3><p class="sub">{e(meta)}{" · <b>Claimed by venue</b>" if v.get("claimed") else ""}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
+            + seo_reviews(v)
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
@@ -635,6 +655,42 @@ def venue_photos(vid, photos, vpath):
                 x = im.copy(); x.thumbnail((w, w * 2)); f = os.path.join(OUT, rel + suf + ".webp"); os.makedirs(os.path.dirname(f), exist_ok=True); x.save(f, "WEBP", quality=80)
             out.append({"src": rel + ".webp", "src_sm": rel + "-sm.webp", "room": p.get("room", "")})
         except Exception as ex: print(f"seo: photo for {vid} skipped: {ex}", file=sys.stderr)
+    return out
+
+def month_name(m):
+    try: return datetime.date(int(m[:4]), int(m[5:7]), 1).strftime("%B %Y")
+    except Exception: return ""
+
+def venue_reviews_html(v, name):
+    """Planner ratings (events and working with them, apart, by question), approved reviews, approved event photos."""
+    r, out = v.get("ratings") or {}, ""
+    def box(k, title, who):
+        y = r.get(k)
+        if not y: return ""
+        qs = "".join(f'<div class="q"><span>{e(q["label"])}</span><b>★ {q["avg"]:.1f}</b></div>' for q in y.get("questions") or [])
+        return f'<div class="rbox"><b>{title}</b><div style="margin-top:6px"><span class="big">★ {y["avg"]:.1f}</span> <span class="sub">from {y["count"]} planner{"s" if y["count"] != 1 else ""}</span></div><p class="sub">{who}</p>{qs}</div>'
+    boxes = box("event", "Events", "Planners who held their event here.") + box("working", "Working with them", "Planners who planned with this venue.")
+    if boxes: out += f'<div><h2>Planner ratings</h2><div class="rt2">{boxes}</div></div>'
+    revs = v.get("reviews") or []
+    if revs:
+        stars = lambda x: f'<b>★ {x["stars"]:.1f}</b>' if x.get("stars") else ""
+        item = lambda x: (f'<div class="rev">{stars(x)}<p>{e(x["body"])}</p>'
+                          f'<div class="who">{e(" · ".join(y for y in [x.get("author"), x.get("event_type"), month_name(x.get("month") or "")] if y))} · Verified booking</div></div>')
+        out += "<div><h2>Reviews</h2>" + "".join(item(x) for x in revs) + "</div>"
+    ph = v.get("event_photos") or []
+    if ph: out += "<div><h2>From planners' events</h2><div class=\"pics\">" + "".join(f'<img src="{e(p["url"])}" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="lazy">' for p in ph) + "</div></div>"
+    if out: out += '<p class="sub" style="font-size:13px">Ratings and reviews come only from planners who used BestVenue.ai. Our team checks reviews and photos before they appear. Venues can\'t pay to change them.</p>'
+    return out
+
+def venue_review_schema(v):
+    """Review markup only from our own planners: the event rating, and approved reviews with each planner's event rating."""
+    ev, out = (v.get("ratings") or {}).get("event"), {}
+    if not ev: return out
+    out["@type"] = ["LocalBusiness", "EventVenue"]   # Google shows review stars for local businesses; an event venue is one
+    out["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": f'{ev["avg"]:.1f}', "ratingCount": ev["count"], "bestRating": "5", "worstRating": "1"}
+    revs = [x for x in v.get("reviews") or [] if x.get("stars")]
+    if revs: out["review"] = [dict({"@type": "Review", "author": {"@type": "Person", "name": x["author"]}, "reviewBody": x["body"],
+                                    "reviewRating": {"@type": "Rating", "ratingValue": f'{x["stars"]:.1f}', "bestRating": "5", "worstRating": "1"}}, **({"datePublished": x["date"]} if x.get("date") else {})) for x in revs[:10]]
     return out
 
 STRONG_FIT = 80
@@ -677,8 +733,9 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     else: frame = ""
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
+    reviews_sec = venue_reviews_html(v, name)
     body = f"""<main class="vpage">{hero}
-<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}
+<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{reviews_sec}
 <div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
 {f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
 <section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
@@ -687,8 +744,10 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
              **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
              **({"image": [base + p["src"] for p in own]} if own else {})}   # only the venue's own photos; Google's photo can't be stored or reused
+    venue.update(venue_review_schema(v))
     # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
-    worth = bool(cap or v["settings"] or len(on) >= 2)
+    r_ = v.get("ratings") or {}
+    worth = bool(cap or v["settings"] or len(on) >= 2 or r_.get("event") or r_.get("working") or v.get("reviews"))
     desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
     write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
           {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
