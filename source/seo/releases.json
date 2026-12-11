@@ -2,5 +2,23 @@
  "_note": "Staged SEO releases. A build includes an item only on or after its date (America/New_York). Venue page batches are added here once the venue page design is approved.",
  "crosslinks": "2026-12-10",
  "hood_tiles": "2026-12-14",
- "footer": "2026-12-18"
+ "footer": "2026-12-18",
+ "venue_batches": [
+  {
+   "date": "2026-12-10",
+   "note": "Test batch: 10 event venues across Wynwood, Design District, Little River, Allapattah, Coral Gables, Coconut Grove, Downtown",
+   "ids": [
+    "PR-0001",
+    "PR-0003",
+    "PR-0005",
+    "PR-0013",
+    "PR-0016",
+    "PR-0023",
+    "PR-0047",
+    "PR-0434",
+    "PR-0474",
+    "PR-2280"
+   ]
+  }
+ ]
 }
