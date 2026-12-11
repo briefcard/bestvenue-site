@@ -22,6 +22,10 @@
     "small-wedding-venues",
     "miami-beach-wedding-venues",
     "coral-gables-wedding-venues"
+   ],
+   "related_more": [
+    "private-dining-rooms",
+    "rooftop-event-spaces"
    ]
   },
   {
@@ -131,6 +135,10 @@
     "private-dining-rooms",
     "garden-wedding-venues",
     "baby-shower-venues"
+   ],
+   "related_more": [
+    "coral-gables-wedding-venues",
+    "miami-beach-wedding-venues"
    ]
   },
   {
@@ -157,7 +165,11 @@
    ],
    "require": {
     "area": "Miami Beach"
-   }
+   },
+   "related_more": [
+    "small-wedding-venues",
+    "rooftop-event-spaces"
+   ]
   },
   {
    "slug": "coral-gables-wedding-venues",
@@ -183,7 +195,11 @@
    ],
    "require": {
     "area": "Coconut Grove / Coral Gables"
-   }
+   },
+   "related_more": [
+    "small-wedding-venues",
+    "private-dining-rooms"
+   ]
   },
   {
    "slug": "party-venues",
@@ -203,6 +219,11 @@
     "rooftop-event-spaces",
     "holiday-party-venues",
     "private-dining-rooms"
+   ],
+   "related_more": [
+    "wynwood-event-spaces",
+    "brickell-event-spaces",
+    "baby-shower-venues"
    ]
   },
   {
@@ -243,6 +264,10 @@
     "birthday-party-venues",
     "garden-wedding-venues",
     "party-venues"
+   ],
+   "related_more": [
+    "small-wedding-venues",
+    "rooftop-event-spaces"
    ]
   },
   {
@@ -271,7 +296,12 @@
     "setting": [
      "Rooftop"
     ]
-   }
+   },
+   "related_more": [
+    "wynwood-event-spaces",
+    "corporate-event-venues",
+    "miami-beach-wedding-venues"
+   ]
   },
   {
    "slug": "private-dining-rooms",
@@ -297,7 +327,12 @@
    ],
    "require": {
     "private_room": true
-   }
+   },
+   "related_more": [
+    "wedding-venues",
+    "party-venues",
+    "wynwood-event-spaces"
+   ]
   },
   {
    "slug": "corporate-event-venues",
@@ -317,6 +352,11 @@
     "conference-venues",
     "private-dining-rooms",
     "brickell-event-spaces"
+   ],
+   "related_more": [
+    "wynwood-event-spaces",
+    "rooftop-event-spaces",
+    "party-venues"
    ]
   },
   {
@@ -383,7 +423,12 @@
    ],
    "require": {
     "area": "Wynwood / Design District"
-   }
+   },
+   "related_more": [
+    "corporate-event-venues",
+    "private-dining-rooms",
+    "wedding-venues"
+   ]
   },
   {
    "slug": "brickell-event-spaces",
@@ -409,7 +454,12 @@
    ],
    "require": {
     "area": "Downtown / Brickell"
-   }
+   },
+   "related_more": [
+    "party-venues",
+    "private-dining-rooms",
+    "wedding-venues"
+   ]
   }
  ],
  "exclude": [
@@ -418,5 +468,19 @@
   "PR-1965",
   "PR-2002",
   "PR-0092"
+ ],
+ "area_pages": {
+  "Wynwood / Design District": "wynwood-event-spaces",
+  "Downtown / Brickell": "brickell-event-spaces",
+  "Miami Beach": "miami-beach-wedding-venues",
+  "Coconut Grove / Coral Gables": "coral-gables-wedding-venues"
+ },
+ "popular": [
+  "wedding-venues",
+  "party-venues",
+  "rooftop-event-spaces",
+  "private-dining-rooms",
+  "corporate-event-venues",
+  "miami-beach-wedding-venues"
  ]
 }
