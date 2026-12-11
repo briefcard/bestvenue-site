@@ -47,8 +47,7 @@ textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .subopts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0 2px;padding:12px 0 0 14px;border-left:2px solid var(--lime)}
-.skipl{display:block;margin-top:14px;padding:6px 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.skiprest{margin:26px 0 0}.skiprest .skipl{margin:0}.optl{color:var(--accent);font-weight:700}
+.skipl{display:block;margin-top:14px;padding:6px 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.optl{color:var(--accent);font-weight:700}
 .pins{position:relative;width:100vw;margin:0 0 30px calc(50% - 50vw);height:262px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent)}
 .pins .prow{display:flex;width:max-content;height:126px}.pins .r2{margin-top:10px}
 .pins .r1{animation:pan 150s linear infinite}.pins .r2{animation:pan 170s linear infinite reverse}
@@ -463,7 +462,7 @@ function render(){
   const cur = A[s.field||s.id]||(s.type==="multi"?[]:"");
   h+=`<div class="opts ${s.opts.length>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+`</div>`;
   if(s.other) h+=`<input id="oth" type="text" style="margin-top:16px" placeholder="Anything else? (optional)" value="${esc(A.must_other||"")}">`;
-  if(s.type==="multi" || (s.type==="single" && cur)) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+  if(s.type==="multi" || (s.type==="single" && (cur || s.opt))) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   if(s.skip) h+=`<button class="skipl" data-skipall>${esc(s.skip)}</button>`;
  }
  if(s.type==="number"){
@@ -485,7 +484,6 @@ function render(){
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
- if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>Skip the rest and confirm my email</button></p>`;
  if(s.type==="contact"){
   h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
   <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
@@ -630,7 +628,6 @@ function sharpenFields(){
 }
 function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).catch(()=>{}); }
 function skipStep(){ const s = STEPS[i], f = s.field||s.id; A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
-function skipRest(){ saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
 function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "/confirmed/?k=" + encodeURIComponent(RESULT.k); return true; }
 async function submit(){
@@ -660,7 +657,7 @@ app.addEventListener("click",e=>{
  else if(t.dataset.group!==undefined) pickGroup(+t.dataset.group);
  else if(t.dataset.sub!==undefined) pickSub(+t.dataset.sub);
  else if(t.dataset.skipall!==undefined) skipStep();
- else if(t.dataset.skiprest!==undefined) skipRest();
+
  else if(t.dataset.band){ A.budget=t.dataset.band; A.budget_picked=true; render(); }
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
  else if(t.dataset.skip!==undefined){ A.date=""; i++; render(); }
