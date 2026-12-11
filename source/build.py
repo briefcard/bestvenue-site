@@ -46,6 +46,10 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.vpage>.vsec{padding:25px 0 0;margin:0}.vpage>.vsec.vband{padding:25px 0;margin-top:25px;background:var(--soft)}.vpage>.vsec.vlast{padding-bottom:25px}
+.vpage .vstack{display:flex;flex-direction:column;gap:25px;padding-bottom:0}.vpage .vstack>*{margin:0}.vpage .vstack h2{margin:0 0 12px}.vpage .crumbs{margin:0}
+.vpage .vtitle{margin:0}.vpage .vframe{margin:0}.vpage .vtop{background:linear-gradient(180deg,#f3f6ec,transparent)}
+.vpage .fitlist{margin:0 0 12px}.vpage .sub{margin:0}.vpage .vtitle .lede{margin:8px 0 0}.vpage .vcta .sub{margin-top:10px!important}
 .vhero{padding:18px 0 6px}.vfacts{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.vfacts span{display:block;font-size:13px;color:var(--muted)}.vfacts b{font-size:20px}.vframe{position:relative;margin:12px 0 0;border-radius:20px;overflow:hidden;background:var(--soft)}
 .vframe .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.vframe .track::-webkit-scrollbar{display:none}
 .vframe .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.vframe img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
@@ -668,14 +672,13 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     elif media.get("place_id") and SITE["places_key"]:
         frame = f'<figure class="vframe gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" fetchpriority="high"><figcaption class="vcredit"></figcaption></figure>'
     else: frame = ""
-    hero = (f'<section class="vhero"><div class="wrap" style="display:block">{crumbs}{frame}{head}</div></section>' if frame else
-            f'<section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">{crumbs}{head}</div></section>')
-    body = f"""<main>{hero}
-<section class="band" style="padding-top:22px"><div class="wrap" style="display:block">{facts}{f'<div class="chips" style="margin-top:16px">{chips}</div>' if chips else ''}
-<h2 style="margin-top:34px">Where it fits</h2><ul class="fitlist">{fits}</ul>
-<p class="sub">From the same matching as our planner quiz. Venues confirm availability for your date.</p></div></section>
-{f'<section class="band alt"><div class="wrap"><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></section>' if near_html else ''}
-<section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs)}</div></section></main>
+    # every block on a venue page is 25px from the next (vpage rules in the CSS)
+    hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}</div></section>'
+    body = f"""<main class="vpage">{hero}
+<section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}
+<div><h2>Where it fits</h2><ul class="fitlist">{fits}</ul><p class="sub">From the same matching as our planner quiz. Venues confirm availability for your date.</p></div></div></section>
+{f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
+<section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>
 <script>{VENUE_JS}</script>"""
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
