@@ -568,6 +568,7 @@ document.getElementById("home").href = CITY.home || "/";
  if(d.type && typeOpts.includes(d.type)) A.event_type = d.type;
  if(+d.guests > 0) A.guests = +d.guests;
  if(d.venue) A.venue_interest = String(d.venue).slice(0,120);
+ if(d.venue_id) A.venue_ref = String(d.venue_id).slice(0,20);
  if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
  if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")) A.date = d.date;
  if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }

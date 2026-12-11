@@ -394,9 +394,9 @@ document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit
  ev.preventDefault();const sel=f.querySelector('select[name=city]');const q=new URLSearchParams();Object.entries(d).forEach(([k,v])=>{if(k!=='city'&&String(v).trim())q.set(k,v)});
  const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>"""
 
-def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None):
+def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None, mcta_venue_id=None):
     nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a><a href="{link(rel_root, "track/")}">Track my event</a></nav>'
-    sticky = f'<div class="mcta"><a class="btn" href="{mcta}"{f' data-venue="{e(mcta_venue)}"' if mcta_venue else ""}>{e(mcta_label)}</a></div>' if mcta else ""
+    sticky = f'<div class="mcta"><a class="btn" href="{mcta}"{f' data-venue="{e(mcta_venue)}" data-venue-id="{e(mcta_venue_id or "")}"' if mcta_venue else ""}>{e(mcta_label)}</a></div>' if mcta else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}">
@@ -621,7 +621,7 @@ def seo_card(v, start, root, vhref=None):
             + seo_reviews(v)
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
-            + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
+            + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}" data-venue-id="{e(v["id"])}">Check fit</a></article>')
 
 VENUE_JS = r"""(function(){
 document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),n=t.children.length,k=c.querySelector('.vcount b');if(n<2)return;
@@ -631,7 +631,7 @@ document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySe
  c.tabIndex=0;c.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')go(at()-1);if(e.key==='ArrowRight')go(at()+1)})});
 // the floating phone button: prefills this venue, and stays hidden while the page's own button is on screen
 document.addEventListener('DOMContentLoaded',function(){var own=document.querySelector('.vcta .btn'),fl=document.querySelector('.mcta'),a=fl&&fl.querySelector('[data-venue]');
- if(a)a.addEventListener('click',function(){try{sessionStorage.setItem('bv_prefill',JSON.stringify({venue:a.dataset.venue}))}catch(err){}});
+ if(a)a.addEventListener('click',function(){try{sessionStorage.setItem('bv_prefill',JSON.stringify({venue:a.dataset.venue,venue_id:a.dataset.venueId||''}))}catch(err){}});
  if(own&&fl&&'IntersectionObserver' in window)new IntersectionObserver(function(es){fl.style.display=es[0].isIntersecting?'none':''}).observe(own)});
 var g=document.querySelector('.gphoto');if(!g)return;
 // Google's featured photo for this place, fetched now (never stored), shown with the photographer's credit and Google Maps attribution
@@ -740,7 +740,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
     crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
     notice = ""
-    head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></div>'
+    head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div>'
     if own:
         slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
@@ -763,7 +763,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
 {f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
 {venue_ratings_breakdown(v)}
 <section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
-<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue,venue_id:a.dataset.venueId||''}}))}}catch(err){{}}}}))}}</script>
 <script>{VENUE_JS}</script>"""
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
              **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
@@ -774,7 +774,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     worth = bool(cap or v["settings"] or len(on) >= 2 or r_.get("event") or r_.get("working") or v.get("reviews"))
     desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
     write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"]))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -906,7 +906,7 @@ def build():
 <p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
-<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue,venue_id:a.dataset.venueId||''}}))}}catch(err){{}}}}))}}</script>"""
                     ltrail = crumb_trail(c, base, path, [(pg["h1"], lurl)])
                     items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [dict({"@type": "ListItem", "position": i + 1, "name": v["name"]}, **({"url": base + path + "venues/" + vslug[v["id"]] + "/"} if vhref(v["id"], "") else {})) for i, v in enumerate(vs)]}
                     desc = f"{n} {pg['noun']} in {c['name']} matched for {pg['for']}. See capacity and area, then get matched for your date. Free for planners."
@@ -958,7 +958,7 @@ def build():
 <a class="btn" href="{vstart}" data-venue="{e(v['name'])}">Check fit for my event</a><p class="note" style="font-size:13px;color:var(--muted);margin-top:10px">Free for planners.</p></aside>
 </div></div>
 <section class="band"></section></main>
-<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue,venue_id:a.dataset.venueId||''}}))}}catch(err){{}}}}))}}</script>"""
             vschema = {"@context": "https://schema.org", "@graph": [crumbs_schema([("Home", base), (c["name"], url), (v["name"], vurl)]),
                        {"@type": "EventVenue", "name": v["name"], "description": v["description"], "maximumAttendeeCapacity": v["capacity"].get("standing"),
                         "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"}}]}
