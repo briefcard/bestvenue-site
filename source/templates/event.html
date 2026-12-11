@@ -58,6 +58,7 @@
 .ev .inq{grid-column:1/-1;position:relative;border:2px solid var(--ink);border-radius:16px;padding:22px 16px 14px;background:#fff;margin-top:6px}
 .ev .inq .tag{position:absolute;top:-11px;left:14px;background:var(--ink);color:var(--lime2);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:999px}
 .ev .inq .rc{border:0;padding:0}.ev .inq .why{margin:8px 0 0;font-size:14px}
+.ev .inq .iq{margin-top:14px}.ev .inq .iq .btn{width:auto}
 .ev .chk{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px}
 .ev .chk li{display:flex;gap:9px;align-items:flex-start;font-size:15px;line-height:1.35}.ev .chk li small{display:block;color:var(--muted,#5b6b60);font-size:13px}
 .ev .chk i{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;margin-top:1px}
@@ -299,7 +300,9 @@ function inquiry(q, contacted) {
   const why = q.status === "contacted" ? "" : q.status === "matched" ? "It's in your matches." : q.match ? "Not in your top matches. Other venues fit your event better." : "It doesn't fit this event, so we haven't sent it your request.";
   const head = contacted ? contacted.replace(/<span class="sc">[^<]*<\/span>/, "").replace("</b>", "</b>" + pct)
     : `<div class="rc"><div class="rb"><div class="rt"><b>${esc(q.name)}</b>${pct}</div><small class="mut">${esc(q.area || "")}</small></div></div>`;
-  return `<div class="inq"><span class="tag">Your Inquiry</span>${head}${why ? `<p class="mut why">${esc(why)}</p>` : ""}${items ? `<ul class="chk">${items}</ul>` : ""}</div>`;
+  const go = q.can_inquire ? `<div class="iq"><button class="btn" data-inq="${esc(q.id)}">Inquire anyway</button></div>`
+    : q.needs_confirm ? `<p class="mut why">Confirm your email to inquire anyway.</p>` : "";
+  return `<div class="inq"><span class="tag">Your Inquiry</span>${head}${why ? `<p class="mut why">${esc(why)}</p>` : ""}${items ? `<ul class="chk">${items}</ul>` : ""}${go}</div>`;
 }
 function reached(D) {
   const list = D.reached || [];
@@ -379,6 +382,9 @@ app.addEventListener("click", async e => {
     const start = t === "p" ? +j : t === "l" ? +j : (v.layouts || []).length + +j; showLB(list, start); return; }
   const bk = e.target.closest("[data-bk]");
   if (bk && !busy) { busy = true; const x = await call("api_booked", { id: bk.dataset.bk }); busy = false; if (x.lead) D = { ...x, ok: true }; bkMsg = x.ok === false ? (x.error || "") : (x.msg || ""); render(); return; }
+  const iq = e.target.closest("[data-inq]");
+  if (iq && !busy) { busy = true; iq.textContent = "Sending…"; const x = await call("api_inquire", { id: iq.dataset.inq }); busy = false;
+    if (x.lead) D = { ...x, ok: true }; wdMsg = x.ok === false ? (x.error || "") : (x.msg || ""); render(); return; }
   const it = e.target.closest("[data-int]");
   if (it && !busy) { busy = true; const x = await call("api_intent", { id: it.dataset.int, on: it.getAttribute("aria-pressed") !== "true" }); busy = false; if (x.reached) D = x; wdMsg = x.ok === false ? (x.error || "") : ""; render(); return; }
   if (e.target.id === "cgo" && !busy) { const c = (document.getElementById("ccode").value || "").replace(/\D/g, ""); if (c.length !== 6) { cMsg = "Enter the 6-digit code."; render(); return; } await confirmWith(c); return; }
