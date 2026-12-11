@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Staged SEO release: rebuild from live data, check it, and publish what is due (seo/releases.json).
 
-Run from the repo root:  python3 source/release.py [--dry-run]
+Run from the repo root:  python3 source/release.py [--dry-run] [--merge]
+Without --merge it opens a pull request for Gomeh to approve; --merge publishes it (only with his standing approval).
 Needs: gh signed in with push access to briefcard/bestvenue-site; BV_SUBMIT_SECRET (the public site token).
 Stops without publishing if any check fails. Prints a short report either way.
 """
@@ -64,7 +65,10 @@ run(["git", "checkout", "-q", "-b", branch]); run(["git", "add", "public"])
 run(["git", "commit", "-q", "-m", f"Staged SEO release: {len(added)} new, {len(changed)} changed files\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"])
 run(["git", "push", "-q", "-u", "origin", branch])
 pr = run(["gh", "api", "repos/briefcard/bestvenue-site/pulls", "-f", f"title=Staged SEO release ({branch})", "-f", f"head={branch}", "-f", "base=main",
-          "-f", "body=Scheduled release approved by Gomeh (staged SEO plan). Built from live data; checks passed.\n\n" + "\n".join("- " + x for x in (added + changed)[:60]), "--jq", ".number"])
-run(["gh", "api", "-X", "PUT", f"repos/briefcard/bestvenue-site/pulls/{pr}/merge", "-f", "merge_method=squash"])
+          "-f", "body=Scheduled release from the staged SEO plan. Built from live data; checks passed.\n\n" + "\n".join("- " + x for x in (added + changed)[:60]), "--jq", ".number"])
 report["pr"] = int(pr)
-print("RELEASED", json.dumps(report, indent=1))
+if "--merge" in sys.argv:
+    run(["gh", "api", "-X", "PUT", f"repos/briefcard/bestvenue-site/pulls/{pr}/merge", "-f", "merge_method=squash"])
+    print("RELEASED", json.dumps(report, indent=1))
+else:
+    print("PR OPENED, NOT MERGED", json.dumps(report, indent=1))
