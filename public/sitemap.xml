@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bestvenue.ai/</loc></url>
-  <url><loc>https://bestvenue.ai/us/florida/miami/</loc></url>
-  <url><loc>https://bestvenue.ai/partners/</loc></url>
+  <url><loc>https://bestvenue.ai/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/partners/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/baby-shower-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/brickell-event-spaces/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/coral-gables-wedding-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/corporate-event-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/miami-beach-wedding-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/party-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/private-dining-rooms/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/rooftop-event-spaces/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/small-wedding-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/wedding-venues/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bestvenue.ai/us/florida/miami/wynwood-event-spaces/</loc><lastmod>2026-12-10</lastmod></url>
 </urlset>
