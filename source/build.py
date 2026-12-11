@@ -728,7 +728,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     near = sorted(near, key=lambda y: -len(vmap[y["id"]]["on"]))[:6]
     near_html = "".join(f'<a href="{vhref(y["id"], r)}">{e(y["name"])}</a>' for y in near)
     chips = "".join(f"<span>{e(x)}</span>" for x in v["settings"] + v["styles"])
-    claim = "" if v.get("claimed") else f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
+    claim = ('<p class="sub vaff" style="margin-top:14px;font-size:14px">This venue manages its listing on BestVenue.ai.</p>') if v.get("claimed") else '<p class="sub vaff" style="margin-top:14px;font-size:14px">BestVenue.ai is not affiliated with this venue.</p>' + f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
     stat = lambda label, val: f'<div><span>{label}</span><b>{val}</b></div>'
     facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") \
         + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood else "") + "</div>"
