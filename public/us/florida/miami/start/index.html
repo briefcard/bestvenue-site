@@ -315,7 +315,7 @@ if(location.hash==="#demo") setTimeout(demo,0);
 let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; clearTimeout(rz); rz=setTimeout(render,300); });
 
 const STEPS = [
- {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Find the perfect venue match for your event vision, budget and timing. Takes under 2 minutes. Powered by AI."},
+ {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Free forever. Takes under 2 minutes. Powered by AI."},
  {id:"event_type",type:"single",title:"What are you planning?",opts:["Corporate event","Company or holiday party","Product launch or brand activation","Conference, meeting or offsite","Gallery, pop-up or exhibition","Private celebration","Wedding","Wellness or fitness","Something else"]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",opts:["Everyone seated for a meal","Mostly standing, with some seating","A mix: seated dinner plus a standing area","Theater-style for presentations","Walk-around gallery or pop-up","Yoga mats or open floor","Not sure, recommend one"]},
