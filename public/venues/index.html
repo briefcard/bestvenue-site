@@ -322,7 +322,7 @@ function nav(){
 }
 const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc([l.venue_name].concat((l.also || []).map(a => a.venue_name)).join(" + "))}</span>` : "";
 const matchList = l => [{ venue_name: l.venue_name, score: l.score }].concat(l.also || []).map(a => `${esc(a.venue_name)}${a.score ? " · " + esc(a.score) + "%" : ""}`).join("<br>");
-const PREM = l => l.premium ? ` <span class="pill prem">Premium</span>` : "";
+const PREM = l => (l.high_interest ? ` <span class="pill prem" title="The planner asked for your venue by name">High interest</span>` : "") + (l.premium ? ` <span class="pill prem">Premium</span>` : "");
 function whyPremium(l){
   if (!l.premium) return "";
   return `<details class="why"><summary>Why Premium?</summary><ul><li>Budget of $20k or more</li><li>Deciding within 4 weeks</li><li>Set event date</li><li>Verified business email</li></ul></details>`;
