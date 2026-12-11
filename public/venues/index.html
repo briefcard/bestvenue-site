@@ -530,7 +530,7 @@ function vBilling(){
      <p class="mut" style="margin:10px 0 0;font-size:13px">By adding a payment method you agree to the ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">partner terms</a>` : "partner terms"}.</p>`;
   // monthly credit plans are hidden for now; a venue already on one still sees it
   const plans = `<div class="plans">${(D.plans || []).filter(p => !p.credits || p.key === a.plan).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
-    return `<div class="plan${on ? " on" : ""}"><b>${esc(p.name)}</b><div class="price">${p.fee ? "$" + p.fee + "<span>/mo</span>" : "$0"}</div><div class="mut">${p.credits ? p.credits + " credits a month<br>$" + p.price + " per extra lead" : "$" + p.price + " per lead"}</div>
+    return `<div class="plan${on ? " on" : ""}"><b>${esc(p.key === "payg" ? "Pay-Per-Lead" : p.name)}</b><div class="price">$${p.fee || 0}<span>/mo</span></div>${p.credits ? `<div class="mut">${p.credits} credits a month<br>$${p.price} per extra lead</div>` : ""}
       ${on ? `<span class="pill Won">${a.plan_next ? "Ends " + esc(day(a.cycle_end)) : p.fee ? "Renews " + esc(day(a.cycle_end)) : "Current"}</span>` : next ? `<span class="pill">Starts ${esc(day(a.cycle_end))}</span>` : `<button class="btn${p.fee > ((D.plans.find(x => x.key === a.plan) || {}).fee || 0) ? "" : " sec"}" data-plan="${esc(p.key)}">Switch</button>`}</div>`; }).join("")}</div>
 `;
   const leadOf = id => D.leads.find(l => l.opp_id === id);
@@ -559,7 +559,7 @@ function vBilling(){
   const lt = [["Premium", Math.round(base * 79 / 49), "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
     ["Standard", base, "Core details plus space and style preferences or a description."],
     ["Basic", Math.round(base * 29 / 49), "Core details only: event type, guests, set-up, date, area and budget."]];
-  const types = `<div class="card"><h2>Lead types</h2><p class="lreal">All Leads Looking in Real-Time. Never Cold Email Lists.</p><p class="mut" style="margin:-6px 0 12px">Lead opportunities expire within 3 business days.</p><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
+  const types = `<div class="card"><h2>Lead types</h2><p class="lreal">Real-time searches only, never cold leads.</p><p class="mut" style="margin:-6px 0 12px">Lead opportunities expire within 3 business days.</p><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
     <p class="mut" style="margin:10px 0 0;font-size:13px">Still open after 24 business hours: 50% off. After 48: 65% off. Full brief: every match question plus a description.</p></div>`;
   return `<h1>Billing</h1>
    <div class="card"><h2>Plan</h2>${plans}${managed}</div>
