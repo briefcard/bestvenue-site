@@ -506,7 +506,8 @@ function vBilling(){
   const pay = a.payment ? `<p style="margin:0"><b>${esc(a.payment)}</b></p><p class="mut">Used for all your venues. To change it, add a new one.</p><button class="btn sec" data-pay>Replace payment method</button>` :
     `<p class="mut" style="margin:0 0 12px">Bank account or debit card: no fee. Credit card: ${t.card_fee}% fee.</p><button class="btn" data-pay>Add payment method</button>
      <p class="mut" style="margin:10px 0 0;font-size:13px">By adding a payment method you agree to the ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">partner terms</a>` : "partner terms"}.</p>`;
-  const plans = `<div class="plans">${(D.plans || []).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
+  // monthly credit plans are hidden for now; a venue already on one still sees it
+  const plans = `<div class="plans">${(D.plans || []).filter(p => !p.credits || p.key === a.plan).map(p => { const on = p.key === a.plan, next = p.key === a.plan_next;
     return `<div class="plan${on ? " on" : ""}"><b>${esc(p.name)}</b><div class="price">${p.fee ? "$" + p.fee + "<span>/mo</span>" : "$0"}</div><div class="mut">${p.credits ? p.credits + " credits a month<br>$" + p.price + " per extra lead" : "$" + p.price + " per lead"}</div>
       ${on ? `<span class="pill Won">${a.plan_next ? "Ends " + esc(day(a.cycle_end)) : p.fee ? "Renews " + esc(day(a.cycle_end)) : "Current"}</span>` : next ? `<span class="pill">Starts ${esc(day(a.cycle_end))}</span>` : `<button class="btn${p.fee > ((D.plans.find(x => x.key === a.plan) || {}).fee || 0) ? "" : " sec"}" data-plan="${esc(p.key)}">Switch</button>`}</div>`; }).join("")}</div>
 `;
@@ -520,7 +521,7 @@ function vBilling(){
   const managed = `<div class="mng"><div><div class="lh"><b style="font-size:15px">Managed</b><span class="pill dk">Setting team included</span></div>
     <div><span class="mprice">10–15%</span><span class="mut"> per booked event · $0 to claim</span></div>
     <div class="mut" style="font-size:13px">We reply in minutes, send floor plans and event details to your team, and book the showing.</div></div>
-    ${anyT ? `<button class="btn dk" data-managed>Apply</button>` : `<div class="mapply"><button class="btn dk" disabled aria-describedby="mhelp">Apply</button><span id="mhelp" class="mut">Available for Trusted Venues</span></div>`}</div>`;
+    ${anyT ? `<button class="btn dk" data-managed>Join Waitlist</button>` : `<div class="mapply"><button class="btn dk" disabled aria-describedby="mhelp">Join Waitlist</button><span id="mhelp" class="mut">Available for Trusted Venues</span></div>`}</div>`;
   const row = (label, val, first) => `<div class="mrow${first ? " first" : ""}"><span>${label}</span><b>${val}</b></div>`;
   const tv = v => { const x = v.trusted || {}; if (!x.replies) return "";
     return `${multi() ? `<div class="mv" data-lvenue="${esc(v.id)}">${esc(v.name)}</div>` : ""}

@@ -383,7 +383,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 {GADS_TAG}</head><body class="{'has-mcta' if mcta else ''}">
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="hdr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#hdr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, 'us/florida/miami/start/')}">Find a venue</a></div></header>
 {body}{sticky}
-<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a></div></footer>
+<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a><!--POPULAR:{rel_root}--></div></footer>
 {SEARCH_JS}{ANIM_JS}</body></html>"""
 
 def faq_html(items):
@@ -392,6 +392,12 @@ def faq_schema(items):
     return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
 def crumbs_schema(trail):
     return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}
+# staged releases: an item goes live on or after its date (seo/releases.json); BV_TODAY overrides the date for a test build
+RELEASES = {k: v for k, v in json.load(open(os.path.join(HERE, "seo", "releases.json"))).items() if not k.startswith("_")} if os.path.exists(os.path.join(HERE, "seo", "releases.json")) else {}
+TODAY = os.environ.get("BV_TODAY") or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date().isoformat()
+def released(k): return k in RELEASES and TODAY >= RELEASES[k]
+POPULAR = []   # (label, path) of indexed list pages for the site-wide footer, filled during the build
+
 def write(path, content):
     full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True); open(full, "w").write(content)
 
@@ -674,7 +680,8 @@ def build():
                         parts = [f"seated from {seated[0]:,} to {seated[-1]:,} guests" if len(seated) >= 2 else "", f"standing from {standing[0]:,} to {standing[-1]:,}" if len(standing) >= 2 else ""]
                         faqs_l.append(("How many guests do they hold?", "Where the venue lists it: " + " and ".join(x for x in parts if x) + "."))
                     faqs_l.append(FAQ_COMMON[0])
-                    rel = [by_slug[r] for r in pg.get("related", []) if r in by_slug and by_slug[r] in listed]
+                    rel_ids = list(dict.fromkeys(pg.get("related", []) + (pg.get("related_more", []) if released("crosslinks") else [])))
+                    rel = [by_slug[r] for r in rel_ids if r in by_slug and by_slug[r] in listed and r != pg["slug"]][:6]
                     rel_html = "".join(f'<a href="{link(lroot, path + r["slug"] + "/")}">{e(r["h1"])}</a>' for r in rel)
                     lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
 <div class="crumbs"><a href="{link(lroot, '')}">Home</a> / <a href="{link(lroot, path)}">{e(c['name'])}</a> / {e(pg['h1'])}</div>
@@ -690,6 +697,12 @@ def build():
                     title = pg["title"] if len(pg["title"]) > 52 else pg["title"] + " | " + SITE["brand"]
                     write(lpath + "index.html", page(title, desc, lurl, lbody, lroot, {"@context": "https://schema.org", "@graph": [crumbs_schema(ltrail), items, faq_schema(faqs_l)]},
                           "index,follow" if pg in listed else "noindex,follow", mcta=lstart))
+        if released("hood_tiles"):   # each area tile links to that area's list page
+            for area, slug in cfg.get("area_pages", {}).items() if listed else []:
+                if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)
+        for slug in (cfg.get("popular", []) if listed else []):
+            pgp = next((x for x in listed if x["slug"] == slug), None)
+            if pgp: POPULAR.append((pgp["h1"], path + slug + "/"))
         browse = "".join(f'<a href="{link(root, path + pg["slug"] + "/")}">{e(pg["h1"].replace(" in " + c["name"], ""))}</a>' for pg in listed)
         if browse: body = body.replace('<section class="band alt" id="how">', f'<section class="band" id="browse"><div class="wrap"><h2>Browse {e(c["name"])} venues</h2><div class="rel">{browse}</div></div></section>\n<section class="band alt" id="how">', 1)
         write(path + "index.html", page(f"Event Venues in {c['name']} | Matched to Your Event | {SITE['brand']}", c["meta_description"], url, body, root,
@@ -757,6 +770,14 @@ def build():
     write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # look up an event by Event ID and last name (same page, no key)
     write("track/index.html", page(f"Track my event | {SITE['brand']}", "Look up your event with your Event ID and last name.", base + "track/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,follow"))
+    # site-wide footer links to the main list pages (staged), filled in now that every page is known
+    for f in glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True):
+        h = open(f).read()
+        if "<!--POPULAR:" not in h: continue
+        def pop(m):
+            if not (released("footer") and POPULAR): return ""
+            return '<br><span style="opacity:.8">Popular in Miami:</span> ' + " · ".join(f'<a href="{link(m.group(1), p)}" style="color:inherit">{e(t)}</a>' for t, p in POPULAR)
+        open(f, "w").write(re.sub(r"<!--POPULAR:([^>]*)-->", pop, h))
     # sitemap and uniqueness check from the pages actually written: every indexable page, and no two share a title, description or H1
     pages_idx, seen, dupes = [], {}, []
     for f in sorted(glob.glob(os.path.join(OUT, "**", "index.html"), recursive=True)):
@@ -773,8 +794,13 @@ def build():
             if (k, val) in seen: dupes.append(f"{k} '{val}' on {seen[(k, val)]} and {can.group(1)}")
             seen[(k, val)] = can.group(1)
     if dupes: sys.exit("Duplicate page fields:\n  " + "\n  ".join(dupes))
-    today = datetime.date.today().isoformat()
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in sorted(set(pages_idx), key=lambda u: (u.count("/"), u))) + "</urlset>\n")
+    today = TODAY
+    pub = os.path.join(HERE, "..", "public")
+    old_mod = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(os.path.join(pub, "sitemap.xml")).read())) if os.path.exists(os.path.join(pub, "sitemap.xml")) else {}
+    def lastmod(u):   # a page keeps its date unless its HTML changed since the published build
+        rel = u.replace(base, "") + "index.html"; a, b = os.path.join(OUT, rel), os.path.join(pub, rel)
+        return old_mod.get(u, today) if os.path.exists(b) and open(a).read() == open(b).read() else today
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod(u)}</lastmod></url>\n" for u in sorted(set(pages_idx), key=lambda u: (u.count("/"), u))) + "</urlset>\n")
     print(f"sitemap: {len(set(pages_idx))} pages")
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /confirmed/\nDisallow: /admin/\nDisallow: /venues/\nSitemap: {base}sitemap.xml\n")
     print("built", OUT)
