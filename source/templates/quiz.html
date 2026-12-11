@@ -46,6 +46,14 @@ textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--
 textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.cmp{margin-top:40px;max-width:640px}.cmp h2{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cmp table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.3}
+.cmp th,.cmp td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;font-weight:500;color:var(--muted)}
+.cmp thead th{font-size:12px;font-weight:700;color:var(--ink);border-bottom:1.5px solid var(--line)}
+.cmp tbody th{text-align:left;padding-left:0;color:var(--ink);font-weight:600}
+.cmp .us{background:#f4fbe3}.cmp thead .us{border-radius:10px 10px 0 0}.cmp tbody tr:last-child .us{border-radius:0 0 10px 10px}
+.cmp .y{color:#2f7a12;font-weight:800;font-size:17px}.cmp .n{color:#b9bfc2;font-weight:700;font-size:15px}
+@media(max-width:560px){.cmp table{font-size:12.5px}.cmp th,.cmp td{padding:10px 4px}.cmp thead th{font-size:11px}.cmp tbody th{width:36%}}
 .pre-l{margin:34px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chip{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .chip:hover,.chip[aria-pressed=true]{border-color:var(--accent);background:var(--sel)}
@@ -328,6 +336,15 @@ const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
 const qNum = () => STEPS.slice(1,i+1).filter(s=>s.type!=="done").length;
+// Why BestVenue.ai: planners compare us with asking an AI chat or browsing a marketplace
+const YES = '<span class="y" aria-label="Yes">✓</span>', NO = '<span class="n" aria-label="No">✕</span>';
+const CMP_ROWS = [
+  ["Matched to your event", YES, "Partly", "Filters"],
+  ["We contact venues for you", YES, NO, NO],
+  ["Prices and dates from the venue", YES, NO, "Some"],
+  ["Venues not on marketplaces", YES, YES, NO],
+  ["Free for planners", YES, YES, "Some charge fees"]];
+const COMPARE = `<section class="cmp" aria-label="BestVenue.ai compared with AI chats and marketplaces"><h2>Why BestVenue.ai</h2><table><thead><tr><th></th><th class="us">BestVenue.ai</th><th>AI chats</th><th>Venue marketplaces</th></tr></thead><tbody>${CMP_ROWS.map(r => `<tr><th scope="row">${r[0]}</th><td class="us">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></section>`;
 const total = STEPS.length-4;   // not counting intro, verify, matching, done
 
 function band(){return BANDS.find(b=>b.id===A.budget)}
@@ -353,7 +370,7 @@ function render(){
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${qNum()} of ${total}</div>`;
  if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
- if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>`;
+ if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
   h+=`<div class="dials">`+s.dials.map(([k,label,steps])=>`<div class="dial"><span class="dl">${esc(label)}</span><div class="dopts">${steps.map(o=>`<button class="opt dopt" data-dial="${k}" data-val="${esc(o)}" aria-pressed="${cur[k]===o}"><b>${esc(o)}</b></button>`).join("")}</div></div>`).join("")+`</div>`;
