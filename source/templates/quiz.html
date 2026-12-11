@@ -40,6 +40,7 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:ba
 .key{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--line);border-radius:6px;font-size:13px;font-weight:700;color:var(--muted)}
 .opt[aria-pressed=true] .key{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .opt b{font-weight:600}.opt em{display:block;font-style:normal;color:var(--muted);font-size:14px}
+input[type=date]{cursor:pointer}
 input[type=text],input[type=email],input[type=tel],input[type=number],input[type=date],textarea{width:100%;font:inherit;font-size:22px;color:inherit;background:transparent;border:0;border-bottom:2px solid var(--line);padding:10px 2px;outline:none}
 input:focus,textarea:focus{border-bottom-color:var(--accent)}
 textarea{font-size:19px;min-height:150px;resize:vertical;border:2px solid var(--line);border-radius:10px;padding:14px}
@@ -549,6 +550,7 @@ function render(){
  }
  h+=`<div class="err" id="err"></div></div>`;
  app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
+ if(s.type==="date") datePicker(entering);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
@@ -606,6 +608,13 @@ function next(){
  if(s.type==="verify") return;
  if(s.opt) saveSharpen();
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
+}
+// the date field opens its calendar on a click anywhere in it, and on arrival when no date is picked yet
+function datePicker(arriving){
+ const f = document.getElementById("f"); if(!f) return;
+ const open = () => { try{ f.showPicker(); }catch(e){} };
+ f.addEventListener("click", open);
+ if(arriving && !A.date) setTimeout(() => { f.focus({ preventScroll: true }); open(); }, 60);
 }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
