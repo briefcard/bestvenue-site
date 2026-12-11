@@ -7,7 +7,8 @@ One config file per city in cities/. Run:
 import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.request
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
-        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97")}   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+        "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
+        "places_key": os.environ.get("BV_PLACES_KEY", "")}   # public browser key for Google's place photo, restricted to bestvenue.ai; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
 # the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
 GADS_ID = "AW-17713342687"
@@ -45,6 +46,8 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.carousel{position:relative;margin:0 0 18px;border-radius:14px;overflow:hidden;background:var(--soft)}.carousel .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.carousel .track::-webkit-scrollbar{display:none}.carousel .slide{flex:0 0 100%;margin:0;scroll-snap-align:start}.carousel img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}.carousel button{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:24px;cursor:pointer}.cprev{left:12px}.cnext{right:12px}.cdots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}.cdots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}.cdots span.on{background:#fff}
+.gphoto{margin:0 0 18px}.gphoto img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}.gphoto figcaption{font-size:12px;color:var(--muted);margin-top:6px}.gphoto figcaption a{color:inherit}.gphoto .gm{font-family:Roboto,Arial,sans-serif;font-weight:500}
 .fitlist{padding-left:18px;margin:8px 0 12px}.fitlist li{margin:6px 0}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
@@ -391,6 +394,12 @@ def faq_html(items):
     return "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
 def faq_schema(items):
     return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+def crumb_trail(c, base, path, extra):
+    """Home / State / City / ...: the trail list and venue pages show (country hub left out, like the URL reads)."""
+    st = c["state"]; return [("Home", base), (st["name"], f'{base}{c["country"]["slug"]}/{st["slug"]}/'), (c["name"], base + path)] + extra
+def crumbs_html(trail, base, root):
+    return " / ".join(f'<a href="{link(root, u.replace(base, ""))}">{e(n)}</a>' for n, u in trail[:-1]) + " / " + e(trail[-1][0])
+
 def crumbs_schema(trail):
     return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}
 # staged releases: an item goes live on or after its date (seo/releases.json); BV_TODAY overrides the date for a test build
@@ -579,8 +588,42 @@ def seo_card(v, start, root, vhref=None):
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
 
+VENUE_JS = r"""(function(){
+document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),d=c.querySelectorAll('.cdots span'),n=t.children.length;
+ function at(){return Math.round(t.scrollLeft/t.clientWidth)}function go(i){t.scrollTo({left:((i+n)%n)*t.clientWidth,behavior:'smooth'})}
+ function dots(){var i=at();d.forEach(function(x,k){x.className=k===i?'on':''})}dots();t.addEventListener('scroll',function(){clearTimeout(t._s);t._s=setTimeout(dots,80)});
+ var p=c.querySelector('.cprev'),q=c.querySelector('.cnext');if(p)p.onclick=function(){go(at()-1)};if(q)q.onclick=function(){go(at()+1)}});
+var g=document.querySelector('.gphoto');if(!g)return;
+// Google's featured photo for this place, fetched now (never stored), shown with the photographer's credit and Google Maps attribution
+fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.place),{headers:{'X-Goog-Api-Key':g.dataset.key,'X-Goog-FieldMask':'photos'}}).then(function(r){return r.ok?r.json():{}}).then(function(j){
+ var ph=(j.photos||[])[0];if(!ph)return;var img=g.querySelector('img');img.src='https://places.googleapis.com/v1/'+ph.name+'/media?maxWidthPx=1200&key='+encodeURIComponent(g.dataset.key);
+ var cap=g.querySelector('figcaption'),a=(ph.authorAttributions||[])[0];cap.innerHTML='';if(a){var l=document.createElement('a');l.href=a.uri;l.target='_blank';l.rel='noopener nofollow';l.textContent=a.displayName;cap.append('Photo: ',l,' · ')}
+ var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
+
+def venue_photos(vid, photos, vpath):
+    """Copy a claimed venue's own photos into the site (resized, WebP), cached by their storage key. Returns [{src, src_sm, room}]."""
+    if not photos: return []
+    try:
+        from PIL import Image
+    except ImportError:
+        print("seo: Pillow missing, venue photos skipped", file=sys.stderr); return []
+    import hashlib, io
+    cache = os.path.join(HERE, "seo", "cache", "photos"); os.makedirs(cache, exist_ok=True)
+    out = []
+    for i, p in enumerate(photos[:8]):
+        h = hashlib.sha1(p["key"].encode()).hexdigest()[:16]; raw = os.path.join(cache, h)
+        try:
+            if not os.path.exists(raw): open(raw, "wb").write(urllib.request.urlopen(p["url"], timeout=60).read())
+            im = Image.open(raw).convert("RGB")
+            rel = f'media/venue/{vid}/{h}'
+            for w, suf in ((1280, ""), (640, "-sm")):
+                x = im.copy(); x.thumbnail((w, w * 2)); f = os.path.join(OUT, rel + suf + ".webp"); os.makedirs(os.path.dirname(f), exist_ok=True); x.save(f, "WEBP", quality=80)
+            out.append({"src": rel + ".webp", "src_sm": rel + "-sm.webp", "room": p.get("room", "")})
+        except Exception as ex: print(f"seo: photo for {vid} skipped: {ex}", file=sys.stderr)
+    return out
+
 STRONG_FIT = 80
-def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail):
+def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     """One venue, from what we know and how it matched our list pages. Facts only: what the venue states and our evidenced labels."""
     vpath = path + "venues/" + vslug[v["id"]] + "/"; vurl = base + vpath; r = "../../../../../"
     start = link(r, path + "start/")
@@ -603,22 +646,32 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail):
     faqs = [(f"How many guests does {name} hold?", f"Up to {cap}, as the venue lists it." if cap else "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
             (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
             (f"What events is {name} a fit for?", "In our matching: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". Your match depends on your date, guests and budget.")]
+    # photos: the venue's own (claimed, rights confirmed) as a carousel; otherwise Google's featured photo, loaded from Google at view time with its credit
+    media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
+    if own:
+        slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 900px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"></figure>' for i, p in enumerate(own))
+        gallery = f'<div class="carousel" data-carousel><div class="track">{slides}</div>' + (f'<button class="cprev" aria-label="Previous photo">‹</button><button class="cnext" aria-label="Next photo">›</button><div class="cdots">{"".join("<span></span>" for _ in own)}</div>' if len(own) > 1 else "") + "</div>"
+    elif media.get("place_id") and SITE["places_key"]:
+        gallery = f'<figure class="gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" loading="eager"><figcaption></figcaption></figure>'
+    else: gallery = ""
     body = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
-<div class="crumbs"><a href="{link(r, '')}">Home</a> / <a href="{link(r, path)}">{e(c['name'])}</a> / {e(name)}</div>
+<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>
 <h1>{e(name)}</h1><p class="lede">{e(lede)}</p><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></section>
-<section class="band" style="padding-top:18px"><div class="wrap" style="max-width:900px">{facts}{f'<div class="chips" style="margin-top:14px">{chips}</div>' if chips else ''}
+<section class="band" style="padding-top:18px"><div class="wrap" style="max-width:900px">{gallery}{facts}{f'<div class="chips" style="margin-top:14px">{chips}</div>' if chips else ''}
 <h2 style="margin-top:34px">Where it fits</h2><ul class="fitlist">{fits}</ul>
 <p class="sub">From the same matching as our planner quiz. Venues confirm availability for your date.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></section>' if near_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs)}</div></section></main>
-<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>
+<script>{VENUE_JS}</script>"""
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
-             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {})}
+             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
+             **({"image": [base + p["src"] for p in own]} if own else {})}   # only the venue's own photos; Google's photo can't be stored or reused
     # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
     worth = bool(cap or v["settings"] or len(on) >= 2)
     desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
     write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(trail + [(name, vurl)]), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -744,14 +797,14 @@ def build():
                     rel = [by_slug[r] for r in rel_ids if r in by_slug and by_slug[r] in listed and r != pg["slug"]][:6]
                     rel_html = "".join(f'<a href="{link(lroot, path + r["slug"] + "/")}">{e(r["h1"])}</a>' for r in rel)
                     lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
-<div class="crumbs"><a href="{link(lroot, '')}">Home</a> / <a href="{link(lroot, path)}">{e(c['name'])}</a> / {e(pg['h1'])}</div>
+<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(pg["h1"], lurl)]), base, lroot)}</div>
 <h1>{e(pg['h1'])}</h1><p class="lede">{e(intro)}</p><a class="btn" href="{lstart}">Get matched for your date</a></div></section>
 <section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot, vhref(v["id"], lroot)) for v in vs)}</div>
 <p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
-                    ltrail = trail + [(pg["h1"], lurl)]
+                    ltrail = crumb_trail(c, base, path, [(pg["h1"], lurl)])
                     items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [dict({"@type": "ListItem", "position": i + 1, "name": v["name"]}, **({"url": base + path + "venues/" + vslug[v["id"]] + "/"} if vhref(v["id"], "") else {})) for i, v in enumerate(vs)]}
                     desc = f"{n} {pg['noun']} in {c['name']} matched for {pg['for']}. See capacity and area, then get matched for your date. Free for planners."
                     title = pg["title"] if len(pg["title"]) > 52 else pg["title"] + " | " + SITE["brand"]
@@ -760,7 +813,7 @@ def build():
                 # ---------- data venue pages (staged batches) ----------
                 for vid, x in vmap.items():
                     if not has_venue_page(vid): continue
-                    seo_venue_page(c, path, x["v"], x["on"], vmap, vslug, vhref, base, trail)
+                    seo_venue_page(c, path, x["v"], x["on"], vmap, vslug, vhref, base, trail, (data.get("media") or {}).get(vid))
         if released("hood_tiles"):   # each area tile links to that area's list page
             for area, slug in cfg.get("area_pages", {}).items() if listed else []:
                 if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)
