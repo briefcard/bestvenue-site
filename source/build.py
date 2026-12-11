@@ -8,7 +8,7 @@ import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.req
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
-        "places_key": os.environ.get("BV_PLACES_KEY", "")}   # public browser key for Google's place photo, restricted to bestvenue.ai; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+        "places_key": os.environ.get("BV_PLACES_KEY", "AIzaSyDuOFphBNHMWo11QKdS-9wElng241CCOu4")}   # public browser key for Google's place photo, restricted to bestvenue.ai and Places API (New) only; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
 # the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
 GADS_ID = "AW-17713342687"
