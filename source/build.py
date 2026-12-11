@@ -45,6 +45,7 @@ CSS = r""".lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
 .lv .btn.sec{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--ink);height:40px;padding:0 16px;font-size:14px}
 .lv .claim{display:block;margin-top:8px;font-size:13px;color:inherit;opacity:.7}
+.fitlist{padding-left:18px;margin:8px 0 12px}.fitlist li{margin:6px 0}
 .rel{display:flex;flex-wrap:wrap;gap:10px}.rel a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}.rel a:hover{border-color:var(--ink)}
 
 
@@ -397,6 +398,13 @@ RELEASES = {k: v for k, v in json.load(open(os.path.join(HERE, "seo", "releases.
 TODAY = os.environ.get("BV_TODAY") or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date().isoformat()
 def released(k): return k in RELEASES and TODAY >= RELEASES[k]
 POPULAR = []   # (label, path) of indexed list pages for the site-wide footer, filled during the build
+# venue pages go out in dated batches (releases.json "venue_batches"); BV_VENUE_PREVIEW=1 builds them all, for review only
+def venue_pages_released():
+    if os.environ.get("BV_VENUE_PREVIEW"): return None   # None = every venue
+    raw = json.load(open(os.path.join(HERE, "seo", "releases.json"))) if os.path.exists(os.path.join(HERE, "seo", "releases.json")) else {}
+    return {i for b in raw.get("venue_batches", []) if TODAY >= b.get("date", "9999") for i in b.get("ids", [])}
+VENUE_IDS = venue_pages_released()
+def has_venue_page(vid): return VENUE_IDS is None or vid in VENUE_IDS
 
 def write(path, content):
     full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True); open(full, "w").write(content)
@@ -560,16 +568,57 @@ def seo_facts(vs):
     seated = sorted(v["seated"] for v in vs if v.get("seated")); standing = sorted(v["standing"] for v in vs if v.get("standing"))
     return top, seated, standing
 
-def seo_card(v, start, root):
+def seo_card(v, start, root, vhref=None):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
     cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
-    return (f'<article class="lv"><div><h3>{e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
+    return (f'<article class="lv"><div><h3>{f'<a href="{vhref}" style="color:inherit">{e(v["name"])}</a>' if vhref else e(v["name"])}</h3><p class="sub">{e(meta)}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
             + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}">Check fit</a></article>')
+
+STRONG_FIT = 80
+def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail):
+    """One venue, from what we know and how it matched our list pages. Facts only: what the venue states and our evidenced labels."""
+    vpath = path + "venues/" + vslug[v["id"]] + "/"; vurl = base + vpath; r = "../../../../../"
+    start = link(r, path + "start/")
+    name, hood, kind = v["name"], v["neighborhood"] or c["name"], (v["type"] or "event space")
+    cap = [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""]
+    cap = " and ".join(x for x in cap if x)
+    on = sorted(on, key=lambda t: -t[1])
+    kind_l = kind.lower()
+    lede = f"{name} is {'an' if kind_l[0] in 'aeiou' else 'a'} {kind_l} in {hood}, {c['name']}."
+    if cap: lede += f" It holds up to {cap}, as the venue lists it."
+    if v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
+    fits = "".join(f'<li><a href="{link(r, path + pg["slug"] + "/")}">{e(pg["h1"])}</a><span class="mut"> · {"strong fit" if fit >= STRONG_FIT else "good fit"} for {e(pg["for"])}</span></li>' for pg, fit in on)
+    near = [x["v"] for k, x in vmap.items() if k != v["id"] and x["v"]["area"] and x["v"]["area"] == v["area"] and vhref(k, r)]
+    near = sorted(near, key=lambda y: -len(vmap[y["id"]]["on"]))[:6]
+    near_html = "".join(f'<a href="{vhref(y["id"], r)}">{e(y["name"])}</a>' for y in near)
+    chips = "".join(f"<span>{e(x)}</span>" for x in v["settings"] + v["styles"])
+    claim = "" if v.get("claimed") else f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
+    capbox = (f'<div class="fact"><b>{v["seated"]:,}</b><span>seated</span></div>' if v.get("seated") else "") + (f'<div class="fact"><b>{v["standing"]:,}</b><span>standing</span></div>' if v.get("standing") else "")
+    facts = f'<div class="facts">{capbox or "<div class=\"fact\"><b>On request</b><span>capacity</span></div>"}<div class="fact"><b>{e(hood)}</b><span>{e(v["area"] or c["name"])}</span></div></div>'
+    faqs = [(f"How many guests does {name} hold?", f"Up to {cap}, as the venue lists it." if cap else "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
+            (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
+            (f"What events is {name} a fit for?", "In our matching: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". Your match depends on your date, guests and budget.")]
+    body = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
+<div class="crumbs"><a href="{link(r, '')}">Home</a> / <a href="{link(r, path)}">{e(c['name'])}</a> / {e(name)}</div>
+<h1>{e(name)}</h1><p class="lede">{e(lede)}</p><a class="btn" href="{start}" data-venue="{e(name)}">Check fit for my event</a>{claim}</div></section>
+<section class="band" style="padding-top:18px"><div class="wrap" style="max-width:900px">{facts}{f'<div class="chips" style="margin-top:14px">{chips}</div>' if chips else ''}
+<h2 style="margin-top:34px">Where it fits</h2><ul class="fitlist">{fits}</ul>
+<p class="sub">From the same matching as our planner quiz. Venues confirm availability for your date.</p></div></section>
+{f'<section class="band alt"><div class="wrap"><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></section>' if near_html else ''}
+<section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs)}</div></section></main>
+<script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
+    venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
+             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {})}
+    # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
+    worth = bool(cap or v["settings"] or len(on) >= 2)
+    desc = (f"{name}: {kind_l} in {hood}, {c['name']}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")[:300]
+    write(vpath + "index.html", page(f"{name} | {kind} in {hood}, {c['name']} | {SITE['brand']}", desc, vurl, body, r,
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(trail + [(name, vurl)]), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -665,6 +714,17 @@ def build():
                     twin = next((k for k, kid in kept if len(ids & kid) > cfg.get("max_overlap", 0.6) * min(len(ids), len(kid))), None)
                     if twin: print(f"seo: {pg['slug']} noindex, mostly the same venues as {twin}", file=sys.stderr); continue
                     kept.append((pg["slug"], ids)); listed.append(pg)
+                # every venue on an indexed list page, with the pages it's on: these are the venue page candidates
+                vmap, vslug, used = {}, {}, set()
+                for pg in listed:
+                    for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or []:
+                        if v["id"] in cfg.get("exclude", []): continue
+                        vmap.setdefault(v["id"], {"v": v, "on": []})["on"].append((pg, v.get("fit", 0)))
+                for vid, x in sorted(vmap.items()):
+                    sl = x["v"]["slug"] or vid.lower()
+                    if sl in used: sl = sl + "-" + vid.lower()
+                    used.add(sl); vslug[vid] = sl
+                vhref = lambda vid, r: link(r, path + "venues/" + vslug[vid] + "/") if vid in vslug and has_venue_page(vid) else None
                 for pg in cfg["pages"]:
                     vs = [v for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or [] if v["id"] not in cfg.get("exclude", [])]
                     lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
@@ -686,17 +746,21 @@ def build():
                     lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
 <div class="crumbs"><a href="{link(lroot, '')}">Home</a> / <a href="{link(lroot, path)}">{e(c['name'])}</a> / {e(pg['h1'])}</div>
 <h1>{e(pg['h1'])}</h1><p class="lede">{e(intro)}</p><a class="btn" href="{lstart}">Get matched for your date</a></div></section>
-<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot) for v in vs)}</div>
+<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot, vhref(v["id"], lroot)) for v in vs)}</div>
 <p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue}}))}}catch(err){{}}}}))}}</script>"""
                     ltrail = trail + [(pg["h1"], lurl)]
-                    items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": v["name"]} for i, v in enumerate(vs)]}
+                    items = {"@type": "ItemList", "name": pg["h1"], "numberOfItems": n, "itemListElement": [dict({"@type": "ListItem", "position": i + 1, "name": v["name"]}, **({"url": base + path + "venues/" + vslug[v["id"]] + "/"} if vhref(v["id"], "") else {})) for i, v in enumerate(vs)]}
                     desc = f"{n} {pg['noun']} in {c['name']} matched for {pg['for']}. See capacity and area, then get matched for your date. Free for planners."
                     title = pg["title"] if len(pg["title"]) > 52 else pg["title"] + " | " + SITE["brand"]
                     write(lpath + "index.html", page(title, desc, lurl, lbody, lroot, {"@context": "https://schema.org", "@graph": [crumbs_schema(ltrail), items, faq_schema(faqs_l)]},
                           "index,follow" if pg in listed else "noindex,follow", mcta=lstart))
+                # ---------- data venue pages (staged batches) ----------
+                for vid, x in vmap.items():
+                    if not has_venue_page(vid): continue
+                    seo_venue_page(c, path, x["v"], x["on"], vmap, vslug, vhref, base, trail)
         if released("hood_tiles"):   # each area tile links to that area's list page
             for area, slug in cfg.get("area_pages", {}).items() if listed else []:
                 if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)
