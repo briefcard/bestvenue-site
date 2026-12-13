@@ -5,7 +5,9 @@
 <style>
 :root{--bg:#f1f2f4;--card:#fff;--ink:#1a1c23;--muted:#6b7280;--line:#e5e7eb;--top:#0f2e22;--accent:#3c7a1e;--accentSoft:#eef5dc;--gS:#eef5dc;--gT:#2f6418;--aS:#fff1d6;--aT:#8a4b00;--rS:#fde6df;--rT:#a3290a;--nS:#eceef1;--bS:#eef5dc;--bT:#2f6418}
 *{box-sizing:border-box}html,body{margin:0}body{font:14px/1.45 "Hanken Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-button{font:inherit;color:inherit;cursor:pointer}a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+.qp{display:grid;gap:12px}.qp .row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.qp .row b{font-size:13px}.qp .row span{font-size:13px;font-weight:700}.qp .segs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}.qp .segs i{height:7px;border-radius:4px;background:var(--line)}.qp .segs i.on{background:var(--accent)}.qp .miss{grid-column:1/-1;font-size:12px;color:var(--muted)}
+a{color:var(--accent)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* top bar */
 .top{position:sticky;top:0;z-index:30;height:56px;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
@@ -314,6 +316,14 @@ function vLeads(){
  const ls = leadTab === "Not confirmed" ? D.leads.filter(leadIn).filter(l => !confirmed(l)) : L().filter(f[leadTab] || f.All);
  return ph("Opportunities") + `<div class="card">${tabs(Object.keys(f), leadTab, "lt")}${leadTab === "Not confirmed" ? `<p class="mut" style="margin:0 0 10px">Requests whose planner hasn't confirmed their email. They become opportunities once confirmed.</p>` : ""}${table("leads", { cols: leadCols(), rows: ls, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls) })}</div>`;
 }
+function qProg(l){ try { return JSON.parse(l.questions || "null"); } catch (e) { return null; } }
+function qCount(l){ const q = qProg(l); if (!q) return ""; const n = a => a.filter(x => x.done).length; return `${n(q.sharpen)}/6 · ${n(q.details)}/6`; }
+function qCard(l, title){
+ const q = qProg(l); if (!q) return "";
+ const row = (name, a) => { const n = a.filter(x => x.done).length, miss = a.filter(x => !x.done).map(x => x.label);
+  return `<div class="row"><b>${name}</b><span>${n}/6</span><div class="segs">${a.map(x => `<i class="${x.done ? "on" : ""}" title="${esc(x.label)}${x.done ? "" : " (skipped)"}"></i>`).join("")}</div>${miss.length ? `<div class="miss">Skipped: ${esc(miss.join(", "))}</div>` : ""}</div>`; };
+ return `<div class="card"><div class="ch">${title || "Quiz answers"}</div><div class="cb qp">${row("Sharpening", q.sharpen)}${row("Important details", q.details)}</div></div>`;
+}
 function vLead(id){
  const l = leadById(id); if(!l) return ph("Opportunity not found", "", "opportunities") + `<div class="card empty">No opportunity ${esc(id)}.</div>`;
  const j = journey(l), yes = j.pids.filter(pid => answerFor(j.m, pid).cls === "g").length;
@@ -333,6 +343,7 @@ function vLead(id){
  <div class="card"><div class="ch">Event</div><div class="cb"><div class="facts">${[["Event date", fmtD(l.date) + (l.flex ? " · " + l.flex : "")], ["Guests", l.guests], ["Seating", l.seating], ["Type", l.event_type], ["Budget", l.budget_band], ["Area", l.area], ["Style", l.style], ["Must-haves", [l.must, l.must_other].filter(Boolean).join(", ")], ["Decides", l.decide]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>${l.vision ? `<div class="vision">${esc(l.vision)}</div>` : ""}${l.venue_interest ? `<p class="mut" style="margin:10px 0 0">Asked about ${esc(l.venue_interest)} on the site.</p>` : ""}</div></div>
  </div><div>
  <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(l.name)}</b><div class="mut">${esc(l.company || "")}</div>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}${plannerKey(l) ? `<a class="ebtn sec" style="display:block;text-align:center;margin-top:12px" href="#/leads/${enc(plannerKey(l))}">Lead profile · ${plannerLeads(plannerKey(l)).length} request${plannerLeads(plannerKey(l)).length === 1 ? "" : "s"}</a>` : ""}</div></div>
+ ${qCard(l)}
  <div class="card"><div class="ch">Details</div><div class="cb"><dl><dt>Received</dt><dd>${fmtD(l.submitted_at)}</dd><dt>Opportunity ID</dt><dd>${esc(l.lead_id)}</dd><dt>Owner</dt><dd>${esc(l.owner || "Unassigned")}</dd>${l.utm_source ? `<dt>Source</dt><dd>${esc([l.utm_source, l.utm_campaign].filter(Boolean).join(" · "))}</dd>` : ""}${l.notes ? `<dt>Notes</dt><dd>${esc(l.notes)}</dd>` : ""}</dl></div></div>
  </div></div>`;
 }
@@ -778,6 +789,7 @@ function vPlanner(key){
    { h:"Event date", s: r => String(r.date || "0000"), v: r => fmtD(r.date) },
    { h:"Guests", n:1, s: r => +r.guests || 0, v: r => esc(r.guests || "—") },
    { h:"Venues", n:1, s: r => os.filter(o => o.lead_id === r.lead_id).length, v: r => os.filter(o => o.lead_id === r.lead_id).length },
+   { h:"Answers", v: r => esc(qCount(r) || "—") },
    { h:"Received", s: r => String(r.submitted_at || ""), v: r => fmtD(r.submitted_at) },
    { h:"Status", v: r => `<span class="badge ${statusCls(r.status)}">${esc(r.status || "New")}</span>` }],
   sort: 4, rows: ls, href: r => `#/opportunities/${enc(r.lead_id)}`, m: r => ({ t: esc(r.event_type || r.lead_id), s: `${fmtD(r.date)} · ${esc(r.guests || "?")} guests`, r: `<span class="badge ${statusCls(r.status)}">${esc(r.status || "New")}</span>` }) })}</div>
@@ -791,6 +803,7 @@ function vPlanner(key){
   sort: 3, rows: os, href: r => `#/opportunities/${enc(r.lead_id)}`, m: r => ({ t: esc(r.venue_name || r.venue_id), s: `${esc(r.lead_id)} · ${r.claimed_at ? "claimed " + fmtD(r.claimed_at) : "not claimed"}`, r: `<span class="badge ${statusCls(r.status)}">${esc(r.status || "Open")}</span>` }), empty: "No venue offers yet." })}</div>
  </div><div>
  <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(top.name || "")}</b><div class="mut">${esc(top.company || "")}</div>${[...emails].map(e => `<div><a href="mailto:${esc(e)}">${esc(e)}</a></div>`).join("")}${[...new Set(ls.map(l => l.phone).filter(Boolean))].map(p => `<div><a href="tel:${esc(p)}">${esc(p)}</a></div>`).join("")}</div></div>
+ ${qCard(top, ls.length > 1 ? "Quiz answers · latest request" : "Quiz answers")}
  </div></div>`;
 }
 /* ---------- venue picker for a match list (search by name, area or type; order sets the rounds) ---------- */
