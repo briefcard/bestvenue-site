@@ -320,7 +320,7 @@ const STEPS = [
  {id:"event_type",type:"group",title:"What are you planning?",groups:[
    {label:"Corporate event, party or launch",sub:[["Company or holiday party","Company or holiday party"],["Product launch or brand activation","Product launch or brand activation"],["Other corporate event","Corporate event"]]},
    {label:"Conference, meeting or offsite",value:"Conference, meeting or offsite"},
-   {label:"Private celebration",value:"Private celebration"},
+   {label:"Birthday, shower or private party",value:"Private celebration"},
    {label:"Wedding",value:"Wedding"},
    {label:"Something else",sub:[["Gallery, pop-up or exhibition","Gallery, pop-up or exhibition"],["Wellness or fitness","Wellness or fitness"],["Other","Something else"]]}]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
@@ -457,8 +457,9 @@ function render(){
   const g = A.event_group!=null ? A.event_group : groupOf(A.event_type);
   h+=`<div class="opts">`+s.groups.map((x,k)=>`<button class="opt" data-group="${k}" aria-pressed="${g===k}"><span class="key">${L(k)}</span><b>${esc(x.label)}</b></button>`).join("")+`</div>`;
   const sub = g>-1 && s.groups[g].sub;
-  if(sub) h+=`<div class="subopts" role="group" aria-label="${esc(s.groups[g].label)}">`+sub.map(([lab,val],k)=>`<button class="chip" data-sub="${k}" aria-pressed="${A.event_type===val}">${esc(lab)}</button>`).join("")+`</div>`;
-  if(A.event_type && groupOf(A.event_type)===g) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
+  if(sub) h+=`<div class="subopts" role="group" aria-label="${esc(s.groups[g].label)}">`+sub.map(([lab,val],k)=>`<button class="chip" data-sub="${k}" aria-pressed="${A.event_type===val || (val==="Something else" && A.event_other_open)}">${esc(lab)}</button>`).join("")+`</div>`;
+  if(sub && A.event_other_open) h+=`<input id="occ" type="text" style="margin-top:14px" placeholder="What's the occasion?" value="${esc(A.event_other||"")}" maxlength="120">`;
+  if((A.event_type && groupOf(A.event_type)===g) || A.event_other_open) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  }
  if(s.type==="single"||s.type==="multi"){
   const cur = A[s.field||s.id]||(s.type==="multi"?[]:"");
@@ -573,7 +574,8 @@ function payload(){
  const q = new URLSearchParams(location.search); const utm = {};
  try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
- return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...A,budget_band:band()?band().label:"",tier:tier(),...utm,
+ const { event_other_open, ...ans } = A;
+ return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...ans,budget_band:band()?band().label:"",tier:tier(),...utm,
   website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
 }
 function err(m, info){document.getElementById("err").textContent=m; if(m && !info && STEPS[i]) track("quiz_err_" + stepKey(i), { error_message: String(m).slice(0,100) });}
@@ -586,6 +588,11 @@ function loadTS(){
 
 function next(){
  const s = STEPS[i];
+ if(s.type==="group" && A.event_other_open){
+  const t = ((document.getElementById("occ")||{}).value||"").trim();
+  if(!t) return err("Tell us the occasion to continue.");
+  A.event_other = t; A.event_type = occasionType(t) || "Something else"; A.event_other_open = false; A.event_group = groupOf(A.event_type);
+ }
  if(s.type==="group"&&!A.event_type) return err(A.event_group!=null ? "Choose one to continue." : "Choose an option to continue.");
  if(s.type==="single"&&!s.opt&&!A[s.field||s.id]) return err("Choose an option to continue.");
  if(s.other) A.must_other=((document.getElementById("oth")||{}).value||"").trim();
@@ -657,15 +664,32 @@ async function submit(){
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
  const f = s.field||s.id;
- if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A.must_other=ot.value; const a=A[f]||[]; let nx=a.includes(o)?a.filter(x=>x!==o):a.concat(o); if(s.max){ const mine=nx.filter(x=>s.opts.includes(x)), rest=nx.filter(x=>!s.opts.includes(x)); nx=rest.concat(mine.slice(-s.max)); } A[f]=nx; render(); }
+ if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A.must_other=ot.value; const a=A[f]||[]; let nx=a.includes(o)?a.filter(x=>x!==o):a.concat(o);
+  const CATER = ["In-house catering","Bring our own catering"]; if(CATER.includes(o) && nx.includes(o)) nx = nx.filter(x => x===o || !CATER.includes(x)); if(s.max){ const mine=nx.filter(x=>s.opts.includes(x)), rest=nx.filter(x=>!s.opts.includes(x)); nx=rest.concat(mine.slice(-s.max)); } A[f]=nx; render(); }
  else { A[f]=o; render(); setTimeout(next,320); }
 }
 function pickGroup(k){
- const g = STEPS[i].groups[k]; A.event_group = k;
+ const g = STEPS[i].groups[k]; A.event_group = k; A.event_other_open = false;
  if(g.value){ A.event_type = g.value; render(); setTimeout(next,320); }
  else { if(groupOf(A.event_type)!==k) A.event_type = ""; render(); }
 }
-function pickSub(k){ const g = STEPS[i].groups[A.event_group]; A.event_type = g.sub[k][1]; render(); setTimeout(next,320); }
+function pickSub(k){
+ const g = STEPS[i].groups[A.event_group], val = g.sub[k][1];
+ // "Other": ask what the occasion is, then match it to the closest category
+ if(val === "Something else"){ A.event_type = ""; A.event_other_open = true; render(); const f = document.getElementById("occ"); if(f) f.focus(); return; }
+ A.event_other_open = false; A.event_type = val; render(); setTimeout(next,320);
+}
+// the planner's words for the occasion → the closest event type (same rules as the server)
+const OCCASIONS = [
+ ["Wedding", /\b(wedd(ing|ings)|reception|rehearsal dinner|vow renewal|elop(e|ement)|ceremony|bridal|nupti)/i],
+ ["Private celebration", /\b(baby ?shower|bridal shower|shower|gender reveal|birthday|bday|b-day|anniversar|quince|quinceañera|quinceanera|sweet ?16|sweet sixteen|bar mitzvah|bat mitzvah|b'?nai mitzvah|baptism|christening|communion|graduation|grad party|engagement|retirement|reunion|memorial|celebration of life|family|bachelor|bachelorette|dinner party|private party|holiday get|christmas party|friendsgiving|thanksgiving|new year)/i],
+ ["Company or holiday party", /\b(company party|office party|holiday party|team party|staff party|employee|year[- ]end party|appreciation|team celebration)/i],
+ ["Product launch or brand activation", /\b(launch|activation|brand event|press event|showcase|sampling|influencer)/i],
+ ["Wellness or fitness", /\b(yoga|wellness|fitness|meditation|sound bath|pilates|workout|bootcamp|run club)/i],
+ ["Conference, meeting or offsite", /\b(conference|meeting|offsite|off-site|workshop|seminar|training|summit|panel|town ?hall|board|retreat|kick-?off|hackathon|lecture|class)/i],
+ ["Gallery, pop-up or exhibition", /\b(gallery|exhibit|exhibition|art show|pop[- ]?up|fashion show|market|fair|screening)/i],
+ ["Corporate event", /\b(corporate|company|client|networking|gala|fundraiser|fundraising|charity|award|dinner for (our|the) team|business)/i]];
+const occasionType = t => { for(const [type, re] of OCCASIONS) if(re.test(t)) return type; return ""; };
 
 app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
