@@ -326,7 +326,7 @@ function nav(){
 const vlabel = l => multi() && VEN === "all" ? `<span class="pill" style="margin-right:6px">${esc([l.venue_name].concat((l.also || []).map(a => a.venue_name)).join(" + "))}</span>` : "";
 const matchList = l => [{ venue_name: l.venue_name, score: l.score }].concat(l.also || []).map(a => `${esc(a.venue_name)}${a.score ? " · " + esc(a.score) + "%" : ""}`).join("<br>");
 const PREM = l => (l.high_interest ? ` <span class="pill prem" title="The planner asked for your venue by name">High interest</span>` : "") + (l.premium ? ` <span class="pill prem">Premium</span>` : "")
-  + (l.brief === "full" ? ` <span class="pill">Full brief</span>` : l.brief === "basic" ? ` <span class="pill" title="Event type, guests, set-up, date, area and budget only">Basic brief</span>` : "");
+  + (l.brief === "full" ? ` <span class="pill">Full brief</span>` : "");
 function whyPremium(l){
   if (!l.premium) return "";
   return `<details class="why"><summary>Why Premium?</summary><ul><li>Budget of $20k or more</li><li>Deciding within 4 weeks</li><li>Set event date</li><li>Verified business email</li></ul></details>`;
@@ -557,8 +557,7 @@ function vBilling(){
   // what each kind of lead is and costs on this plan (rounds 2 and 3 are discounted)
   const base = ((D.plans || []).find(p => p.key === (a.plan || "payg")) || {}).price || 49;
   const lt = [["Premium", Math.round(base * 79 / 49), "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
-    ["Standard", base, "Core details plus space and style preferences or a description."],
-    ["Basic", Math.round(base * 29 / 49), "Core details only: event type, guests, set-up, date, area and budget."]];
+    ["Standard", base, "Event type, guests, set-up, date, area and budget."]];
   const types = `<div class="card"><h2>Lead types</h2><p class="lreal">Real-time searches only, never cold leads.</p><p class="mut" style="margin:-6px 0 12px">Lead opportunities expire within 3 business days.</p><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
     <p class="mut" style="margin:10px 0 0;font-size:13px">Still open after 24 business hours: 50% off. After 48: 65% off. Full brief: every match question plus a description.</p></div>`;
   return `<h1>Billing</h1>
