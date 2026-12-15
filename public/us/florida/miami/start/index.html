@@ -166,6 +166,7 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 .dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
+.pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}
 .away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17713342687"></script>
@@ -320,12 +321,15 @@ let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; c
 
 const STEPS = [
  {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Free forever. Takes under 2 minutes. Powered by AI."},
- {id:"event_type",type:"group",title:"What are you planning?",groups:[
-   {label:"Corporate event, party or launch",sub:[["Company or holiday party","Company or holiday party"],["Product launch or brand activation","Product launch or brand activation"],["Other corporate event","Corporate event"]]},
+ {id:"event_type",type:"group",title:"What are you planning?",hint:"Free · under 2 minutes",groups:[
+   {label:"Company or holiday party",value:"Company or holiday party"},
+   {label:"Product launch or brand activation",value:"Product launch or brand activation"},
+   {label:"Corporate event",value:"Corporate event"},
    {label:"Conference, meeting or offsite",value:"Conference, meeting or offsite"},
    {label:"Birthday, shower or private party",value:"Private celebration"},
    {label:"Wedding",value:"Wedding"},
-   {label:"Something else",sub:[["Gallery, pop-up or exhibition","Gallery, pop-up or exhibition"],["Wellness or fitness","Wellness or fitness"],["Other","Something else"]]}]},
+   {label:"Gallery, pop-up or exhibition",value:"Gallery, pop-up or exhibition"},
+   {label:"Something else",other:true}]},
  {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",get opts(){ return seatingOpts(); }},
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day. A best guess is fine."},
@@ -371,7 +375,8 @@ function seatingOpts(){
  if(A.event_type==="Wellness or fitness") o[2] = "Yoga mats or open floor";
  return o;
 }
-const groupOf = v => !v ? -1 : STEPS[idx("event_type")].groups.findIndex(g => g.value===v || (g.sub||[]).some(x=>x[1]===v));
+const groupOf = v => { if(!v) return -1; const G = STEPS[idx("event_type")].groups; const k = G.findIndex(g => g.value===v); return k>-1 ? k : G.findIndex(g => g.other); };
+const EVENT_TYPES = ["Company or holiday party","Product launch or brand activation","Corporate event","Conference, meeting or offsite","Private celebration","Wedding","Gallery, pop-up or exhibition","Wellness or fitness","Something else"];
 const FIRST_OPT = () => STEPS.findIndex(s=>s.opt);
 // Why BestVenue.ai: planners compare us with asking an AI chat or browsing a marketplace
 const YES = '<span class="y" aria-label="Yes">✓</span>', NO = '<span class="n" aria-label="No">✕</span>';
@@ -461,7 +466,7 @@ function render(){
   h+=`<div class="opts">`+s.groups.map((x,k)=>`<button class="opt" data-group="${k}" aria-pressed="${g===k}"><span class="key">${L(k)}</span><b>${esc(x.label)}</b></button>`).join("")+`</div>`;
   const sub = g>-1 && s.groups[g].sub;
   if(sub) h+=`<div class="subopts" role="group" aria-label="${esc(s.groups[g].label)}">`+sub.map(([lab,val],k)=>`<button class="chip" data-sub="${k}" aria-pressed="${A.event_type===val || (val==="Something else" && A.event_other_open)}">${esc(lab)}</button>`).join("")+`</div>`;
-  if(sub && A.event_other_open) h+=`<input id="occ" type="text" style="margin-top:14px" placeholder="What's the occasion?" value="${esc(A.event_other||"")}" maxlength="120">`;
+  if(A.event_other_open) h+=`<input id="occ" type="text" style="margin-top:14px" placeholder="What's the occasion?" value="${esc(A.event_other||"")}" maxlength="120">`;
   if((A.event_type && groupOf(A.event_type)===g) || A.event_other_open) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  }
  if(s.type==="single"||s.type==="multi"){
@@ -492,7 +497,7 @@ function render(){
  }
  if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>${s.opt==="sharpen" ? "Skip sharpening questions" : "Skip details &amp; match now"}</button></p>`;
  if(s.type==="contact"){
-  h+=`<div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
+  h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div><div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
   <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
   <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
   <div class="field"><label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
@@ -555,6 +560,7 @@ function render(){
  }
  h+=`<div class="err" id="err"></div></div>`;
  app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
+ if(s.type==="contact") loadPreview();
  if(s.type==="date") datePicker(entering);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
@@ -634,7 +640,7 @@ function datePicker(arriving){
 function dateLabel(v){ const d = new Date(v + "T12:00:00"); return isNaN(d) ? v : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function validPhone(p){ const d = String(p).replace(/\D/g,""); return d.length===10 || (d.length===11 && d[0]==="1") || (String(p).trim().startsWith("+") && d.length>=8 && d.length<=15); }
-function prev(){ if(RESULT && i<=FIRST_OPT()) return; if(i>0){ track("quiz_back_" + stepKey(i)); i--; if(STEPS[i].type==='verify') i--; render(); } }
+function prev(){ if(RESULT && i<=FIRST_OPT()) return; if(i>idx("event_type")){ track("quiz_back_" + stepKey(i)); i--; if(STEPS[i].type==='verify') i--; render(); } }
 async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a, k: RESULT.k }, extra||{})); return (await fetch(SUBMIT_URL+"?"+q.toString())).json(); }
 async function confirmCode(b){
  const c = (document.getElementById("code").value||"").replace(/\D/g,""); if(c.length!==6) return err("Enter the 6-digit code.");
@@ -657,6 +663,22 @@ function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) ret
 function skipStep(){ const s = STEPS[i], f = s.field||s.id; A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
 function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "/confirmed/?k=" + encodeURIComponent(RESULT.k); return true; }
+// before asking for contact details: how many venues fit the answers so far (no names; those come with the matches)
+let PV = null, PV_KEY = "";
+const listText = a => a.length < 2 ? (a[0]||"") : a.slice(0,-1).join(", ") + " and " + a[a.length-1];
+function previewHtml(){
+ if(!PV || !PV.ok || !(PV.count > 0)) return "";
+ const n = PV.count >= 100 ? "100+" : PV.count, kinds = PV.kinds||[], areas = PV.areas||[];
+ const line = kinds.length ? (listText(kinds).replace(/^./, c => c.toUpperCase()) + (areas.length ? " in " + listText(areas) : "") + ".") : "";
+ return `<b>${n} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event</b>${line ? `<span>${esc(line)}</span>` : ""}`;
+}
+function loadPreview(){
+ if(!SUBMIT_URL) return;
+ const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],budget_band:band()?band().label:""};
+ const key = JSON.stringify(q); if(key === PV_KEY) return; PV_KEY = key;
+ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
+}
+
 async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
@@ -673,6 +695,7 @@ function pick(k){
 }
 function pickGroup(k){
  const g = STEPS[i].groups[k]; A.event_group = k; A.event_other_open = false;
+ if(g.other){ A.event_type = ""; A.event_other_open = true; render(); const f = document.getElementById("occ"); if(f) f.focus(); return; }
  if(g.value){ A.event_type = g.value; render(); setTimeout(next,320); }
  else { if(groupOf(A.event_type)!==k) A.event_type = ""; render(); }
 }
@@ -735,14 +758,14 @@ document.getElementById("home").href = CITY.home || "/";
  let d = {}; const q = new URLSearchParams(location.search);
  ["type","guests","month","date"].forEach(k=>{ if(q.get(k)) d[k]=q.get(k); });
  try{ const ss = JSON.parse(sessionStorage.getItem("bv_prefill")||"{}"); d = {...ss, ...d}; sessionStorage.removeItem("bv_prefill"); }catch(e){}
- const ts = STEPS[idx("event_type")]; const typeOpts = ts.opts || (ts.groups||[]).flatMap(g => g.sub ? g.sub.map(x => x[1]) : [g.value]);
- if(d.type && typeOpts.includes(d.type)) A.event_type = d.type;
+ if(d.type && EVENT_TYPES.includes(d.type)) A.event_type = d.type;
  if(+d.guests > 0) A.guests = +d.guests;
  if(d.venue) A.venue_interest = String(d.venue).slice(0,120);
  if(d.venue_id) A.venue_ref = String(d.venue_id).slice(0,20);
  if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
  if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")) A.date = d.date;
  if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
+ else i = idx("event_type");   // open on the first question; the welcome screen is skipped
 })();
 render();
 }
