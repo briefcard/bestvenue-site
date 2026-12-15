@@ -166,11 +166,12 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 .dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
+.away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style>
 </head>
 <body>
 <div class="top"><div class="bar"><i id="prog"></i></div>
-<div class="brand"><a id="home" style="color:inherit;text-decoration:none"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tquiz"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#tquiz)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a><small>{{CITY_NAME}}</small></div></div>
+<div class="brand"><a id="home" style="color:inherit;text-decoration:none"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tquiz"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#tquiz)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a><small>{{CITY_NAME}}</small></div><p class="away" id="away">Planning from out of town? Venues reply by email. No calls or visits needed.</p></div>
 <main id="app" aria-live="polite"></main>
 <div class="nav"><button id="up" aria-label="Previous question">←</button><button id="down" aria-label="Next question">→</button></div>
 <footer>Free for planners. BestVenue.ai is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</footer>
@@ -573,7 +574,7 @@ function tier(){
 function payload(){
  const q = new URLSearchParams(location.search); const utm = {};
  try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
- ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
+ ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid","from"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
  const { event_other_open, ...ans } = A;
  return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...ans,budget_band:band()?band().label:"",tier:tier(),...utm,
   website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
@@ -724,11 +725,15 @@ document.addEventListener("keydown",e=>{
  }
 });
 document.getElementById("home").href = CITY.home || "/";
+(function away(){
+ let on=false; try{ on = new URLSearchParams(location.search).get("from")==="away" || sessionStorage.getItem("bv_away")==="1"; if(on) sessionStorage.setItem("bv_away","1"); }catch(e){}
+ if(on){ document.getElementById("away").classList.add("on"); document.body.classList.add("has-away"); }
+})();
 (function prefill(){
  let d = {}; const q = new URLSearchParams(location.search);
  ["type","guests","month","date"].forEach(k=>{ if(q.get(k)) d[k]=q.get(k); });
  try{ const ss = JSON.parse(sessionStorage.getItem("bv_prefill")||"{}"); d = {...ss, ...d}; sessionStorage.removeItem("bv_prefill"); }catch(e){}
- const typeOpts = STEPS[idx("event_type")].opts;
+ const ts = STEPS[idx("event_type")]; const typeOpts = ts.opts || (ts.groups||[]).flatMap(g => g.sub ? g.sub.map(x => x[1]) : [g.value]);
  if(d.type && typeOpts.includes(d.type)) A.event_type = d.type;
  if(+d.guests > 0) A.guests = +d.guests;
  if(d.venue) A.venue_interest = String(d.venue).slice(0,120);
