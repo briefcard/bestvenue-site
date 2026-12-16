@@ -668,9 +668,10 @@ let PV = null, PV_KEY = "";
 const listText = a => a.length < 2 ? (a[0]||"") : a.slice(0,-1).join(", ") + " and " + a[a.length-1];
 function previewHtml(){
  if(!PV || !PV.ok || !(PV.count > 0)) return "";
- const n = PV.count >= 100 ? "100+" : PV.count, kinds = PV.kinds||[], areas = PV.areas||[];
+ const kinds = PV.kinds||[], areas = PV.areas||[];
  const line = kinds.length ? (listText(kinds).replace(/^./, c => c.toUpperCase()) + (areas.length ? " in " + listText(areas) : "") + ".") : "";
- return `<b>${n} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event</b>${line ? `<span>${esc(line)}</span>` : ""}`;
+ const head = PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
+ return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}`;
 }
 function loadPreview(){
  if(!SUBMIT_URL) return;
