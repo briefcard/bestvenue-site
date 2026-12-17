@@ -8,7 +8,7 @@ import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.req
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
-        "places_key": os.environ.get("BV_PLACES_KEY", "AIzaSyDuOFphBNHMWo11QKdS-9wElng241CCOu4")}   # public browser key for Google's place photo, restricted to bestvenue.ai and Places API (New) only; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
+        "places_key": ""}   # no Google photos on our pages (Gomeh's rule); the venue's own or planners' photos only   # public browser key for Google's place photo, restricted to bestvenue.ai and Places API (New) only; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
 # the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
 GADS_ID = "AW-17713342687"
@@ -774,8 +774,6 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
         slides = "".join(f'<figure class="slide"><img src="{e(p["url"])}" sizes="(max-width:700px) 100vw, 1180px" alt="{e(p.get("event_type") or "Event")} at {e(name)}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}><figcaption class="vcredit" style="left:12px;right:auto">Planner photo{": " + e(cred(p)) if cred(p) else ""}</figcaption></figure>' for i, p in enumerate(evp))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(evp)}</span>' if len(evp) > 1 else ""
         frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
-    elif media.get("place_id") and SITE["places_key"]:
-        frame = f'<figure class="vframe gphoto" data-place="{e(media["place_id"])}" data-key="{e(SITE["places_key"])}" hidden><img alt="{e(name)}" fetchpriority="high"><figcaption class="vcredit"></figcaption></figure>'
     else: frame = ""
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
