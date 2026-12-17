@@ -159,28 +159,73 @@ async function uploadFloorplan(file, auth, room){
   try { const r = await fetch(API, { method: "POST", body: new URLSearchParams(Object.assign({ a: "api_v_floorplan", mime: file.type, name: file.name, data, room: room || "" }, auth)) }); return await r.json(); }
   catch (e) { return { ok: false, error: "Couldn't reach the server." }; }
 }
+/** The claim page from an offer leads with the request; "I'm interested" claims the venue and takes the lead, "Not for us" asks why. */
+const CHECK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3c7a1e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M5 12l5 5L20 7"/></svg>`;
+const PASS_WHY = ["Budget too low for us", "Group too small for us", "Group too big for us", "Not our kind of event", "Date is taken", "Something else"];
+const reqTitle = l => (l.event_type || "Event") + (l.guests ? " for " + l.guests + " guests" : "");
+const reqLine = (l, free) => [l.date || l.month, l.budget, free ? "Free lead" : ""].filter(Boolean).join(" · ");
+function reqTop(v){ return `<p class="mut" style="font-size:13px;margin:0 0 12px">For ${esc(v.venue.name)}</p>`; }
+function reqStrip(v){ const l = v.lead; return `<div style="background:#f3f6ec;border-radius:12px;padding:12px 14px;margin:0 0 16px"><b>${esc(reqTitle(l))}</b><br><span class="mut" style="font-size:13px">${esc(reqLine(l, !v.venue.claimed))}</span></div>`; }
 async function claim(p){
   topbar(false); loading();
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!v.ok) return fail(v.error);
-  const me = storedAuth(), lead = v.lead.event_type ? `<div class="card" style="background:#f3f6ec;box-shadow:none;margin:14px 0"><b>${esc(v.lead.event_type)}</b> · ${esc(v.lead.guests)} guests · ${esc(v.lead.month)}<div class="mut" style="font-size:13px">A planner matched with you and asked to connect. Claim your listing to see who they are and reply.</div></div>` : "";
-  app.innerHTML = card(`${brand}<h1 style="margin:6px 0 4px">Claim ${esc(v.venue.name)}</h1><p class="mut" style="margin:0">${esc(where(v.venue))}</p>${lead}
+  if (!v.lead.event_type || v.venue.claimed) return claimForm(p, v);
+  const l = v.lead, fact = (k, x) => x ? `<div style="background:#f3f6ec;border-radius:10px;padding:10px 12px"><div class="mut" style="font-size:12px">${k}</div><b style="font-size:15px">${esc(x)}</b></div>` : "";
+  const unsub = v.links.unsub ? `<a href="#a=unsub&m=&p=${encodeURIComponent(v.links.unsub.p)}&v=&t=${encodeURIComponent(v.links.unsub.t)}">Unsubscribe</a>` : "";
+  app.innerHTML = card(`${reqTop(v)}
+   <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"><span class="pill Open">New request</span>${l.score ? `<span class="pill Won">${esc(l.score)}% match</span>` : ""}<span class="pill dk">Free lead</span></div>
+   <h1 style="margin:0 0 14px">${esc(reqTitle(l))}</h1>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">${fact("Date", l.date ? l.date + (l.flex && !/exact/i.test(l.flex) ? " (flexible)" : "") : l.month)}${fact("Guests", l.guests + (l.seating ? ", " + l.seating.toLowerCase() : ""))}${fact("Budget", l.budget)}${fact("Area", l.area)}</div>
+   ${l.words ? `<div style="border-left:3px solid #b8e62e;padding:2px 0 2px 12px;margin:0 0 16px"><div class="mut" style="font-size:12px">In the planner's words</div><p style="margin:4px 0 0">"${esc(l.words)}"</p></div>` : ""}
+   ${l.must.length ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Must-haves</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${l.must.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : ""}
+   ${l.why.length ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Why you matched</div>${l.why.map(x => `<div style="display:flex;gap:8px;margin:0 0 6px">${CHECK}<span>${esc(x.charAt(0).toUpperCase() + x.slice(1))}</span></div>`).join("")}` : ""}
+   ${l.open ? `<p style="margin:14px 0 0"><b>Open for ${esc(l.hours_left)} more hour${l.hours_left === 1 ? "" : "s"}.</b>${l.sent_to ? ` Sent to ${esc(l.sent_to)} matched venue${l.sent_to === 1 ? "" : "s"}.` : ""}</p>` : `<p class="ban warn" style="display:block;margin:14px 0 0">This request has closed. Claim your listing to get the next one.</p>`}
+   <button class="btn full" id="yes" style="margin-top:18px">${l.open ? "I'm interested" : "Claim my listing"}</button>
+   ${l.open && v.links.pass ? `<button class="btn sec full" id="no" style="margin-top:8px">Not for us</button>` : ""}
+   <p class="mut" style="font-size:13px;text-align:center;margin:12px 0 0">${l.open ? `The planner's name and contact unlock when you're interested. ` : ""}Your first ${esc(v.free_leads)} leads are free.</p>
+   <p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">${unsub}</p>`);
+  document.getElementById("yes").addEventListener("click", () => claimForm(p, v));
+  const no = document.getElementById("no"); if (no) no.addEventListener("click", () => passForm(v));
+  scrollTo(0, 0);
+}
+function passForm(v){
+  app.innerHTML = card(`${reqTop(v)}${reqStrip(v)}<h1 style="margin:0 0 12px">What made this one a miss?</h1>
+   <form id="pf">${PASS_WHY.map(w => `<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #e5e7eb"><input type="radio" name="why" value="${esc(w)}" required style="width:auto;margin:0;accent-color:#3c7a1e">${esc(w)}</label>`).join("")}
+   <button class="btn full" style="margin-top:14px">Send</button></form>
+   <p class="mut" style="font-size:13px;text-align:center;margin:12px 0 0"><a href="#" id="back">Back to the request</a></p>`);
+  document.getElementById("back").addEventListener("click", e => { e.preventDefault(); route(); });
+  document.getElementById("pf").addEventListener("submit", async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    const why = (e.target.querySelector("input:checked") || {}).value || "";
+    const r = await call(Object.assign({ a: "api_v_form", r: "pass", why }, v.links.pass)).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+    if (!r.ok) { b.disabled = false; return toast(r.error || "Please try again."); }
+    app.innerHTML = `<div class="simple"><div class="card pad">${r.html}</div></div>`; scrollTo(0, 0);
+  });
+}
+/** Interested (or claiming with no request): the email gets the planner's contact; the details that sharpen matching are optional. */
+function claimForm(p, v){
+  const me = storedAuth(), req = v.lead.event_type && !v.venue.claimed;
+  app.innerHTML = card(`${req ? reqTop(v) + reqStrip(v) : brand}
+   <h1 style="margin:6px 0 4px">${req ? (v.lead.open ? "Where should we send the planner's contact?" : "Claim " + esc(v.venue.name)) : "Claim " + esc(v.venue.name)}</h1>${req ? "" : `<p class="mut" style="margin:0">${esc(where(v.venue))}</p>`}
    ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
    <form id="cf">
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
-   ${claimSpaces(v.prefill.rooms || [])}
-   ${v.options ? `<label class="f">Minimum spend for a private event</label><select name="min_budget" required><option value="">Choose</option><option value="none">No minimum</option>${v.options.bands.map(([k, l]) => `<option value="${esc(k)}" ${v.prefill.min_budget === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-   <div class="lh" style="margin:14px 0 8px"><b style="font-size:13px">Events you host</b></div><div class="chips" id="cet">${v.options.event_types.map(x => `<label><input type="checkbox" value="${esc(x)}" ${(v.prefill.event_types || []).indexOf(x) > -1 ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>` : ""}
-   <label class="f">Your name</label><input name="name" required value="${esc(v.prefill.name || "")}">
-   <label class="f">Events Email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
+   <label class="f">Your email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
-   <label class="f">Phone (optional)</label><input name="phone" type="tel" value="${esc(v.prefill.phone || "")}">
-   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px"><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-top:3px"> <span>My first ${esc(v.free_leads)} leads are free. After that, I only pay for leads I claim.</span></label>
-   <button class="btn full" id="cgo">${v.lead.event_type ? "Claim and see the request" : "Claim"}</button></form>`);
+   <details class="why" style="margin-top:16px"><summary>Get better-fit requests <span class="mut" style="font-weight:400">· optional</span></summary>
+   <label class="f">Your name</label><input name="name" value="${esc(v.prefill.name || "")}">
+   <label class="f">Phone</label><input name="phone" type="tel" value="${esc(v.prefill.phone || "")}">
+   ${v.options ? `<label class="f">Minimum spend for a private event</label><select name="min_budget"><option value="">Choose</option><option value="none">No minimum</option>${v.options.bands.map(([k, l]) => `<option value="${esc(k)}" ${v.prefill.min_budget === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+   <div class="lh" style="margin:14px 0 8px"><b style="font-size:13px">Events you host</b></div><div class="chips" id="cet">${v.options.event_types.map(x => `<label><input type="checkbox" value="${esc(x)}" ${(v.prefill.event_types || []).indexOf(x) > -1 ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>` : ""}
+   ${claimSpaces(v.prefill.rooms || [])}</details>
+   <button class="btn full" id="cgo" style="margin-top:16px">${req && v.lead.open ? "Get the planner's contact" : "Claim"}</button>
+   <p class="mut" style="font-size:13px;text-align:center;margin:10px 0 0">Your first ${esc(v.free_leads)} leads are free.</p></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
-    f.spaces = spaceLines(v.prefill.rooms ? "|" : ", "); if (!f.spaces) return toast("Add at least one space with its capacity.");
-    if (v.options) { f.event_types = [...document.querySelectorAll("#cet input:checked")].map(x => x.value).join(", "); if (!f.event_types) return toast("Pick the events you host."); }
+    const sp = spaceLines(v.prefill.rooms ? "|" : ", "); if (sp) f.spaces = sp;
+    if (!f.min_budget) delete f.min_budget;
+    if (v.options) { const et = [...document.querySelectorAll("#cet input:checked")].map(x => x.value).join(", "); if (et) f.event_types = et; }
     b.disabled = true; b.textContent = "Checking…";
     const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
     let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = label; return toast("Couldn't reach the server."); }
@@ -189,9 +234,10 @@ async function claim(p){
     if (ups.length && r.claim_id) { b.textContent = "Uploading floor plans…"; for (const x of ups) { const u = await uploadFloorplan(x.file, { claim: r.claim_id, email: f.email }, x.room); if (!u.ok) toast(u.error || "A floor plan didn't upload. Add it later from your listing."); } }
     claimNext(r, f.email, v.venue.name);
   });
+  scrollTo(0, 0);
 }
 function claimNext(r, email, name){
-  if (r.status === "verified") { saveAuth(r.auth); location.hash = "a=portal&m=" + encodeURIComponent(r.auth.m) + "&p=" + encodeURIComponent(r.auth.p) + "&v=" + r.auth.v + "&t=" + encodeURIComponent(r.auth.t); return; }
+  if (r.status === "verified") { saveAuth(r.auth); if (r.opp_id) { TAB = "leads"; OPEN = r.opp_id; } location.hash = "a=portal&m=" + encodeURIComponent(r.auth.m) + "&p=" + encodeURIComponent(r.auth.p) + "&v=" + r.auth.v + "&t=" + encodeURIComponent(r.auth.t); return; }
   if (r.status === "code_sent") {
     app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">Check your email</h1><p class="mut">We sent a 6-digit code to <b>${esc(r.to)}</b>. It expires in 30 minutes.</p>
      <form id="kf"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px;letter-spacing:.3em;text-align:center"><button class="btn full" style="margin-top:12px">Verify</button></form>`);
