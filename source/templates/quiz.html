@@ -435,6 +435,9 @@ const FLOOR_PP = {"Wedding":100,"Corporate event":75,"Product launch or brand ac
 const BAND_TOP = {"lt5":5000,"5-20":20000,"20-100":100000,"100-500":500000,"500+":Infinity}, BAND_LOW = {"lt5":0,"5-20":5000,"20-100":20000,"100-500":100000,"500+":500000};
 function suggestedBand(){const g=+A.guests||0; if(!g) return ""; const min=g*(FLOOR_PP[A.event_type]||50); const b=BANDS.find(x=>min<=BAND_TOP[x.id]); return b?b.id:""}
 const usd = n => "$"+Math.round(n).toLocaleString("en-US");
+// Under this per guest (top of the range) venues aren't contacted until the budget or guest count changes. Same as MIN_PER_GUEST in the backend.
+const LOW_PP = 40;
+function tooLow(){const g=+A.guests||0, b=band(); return !!(g&&b&&BAND_TOP[b.id]/g<LOW_PP);}
 function perGuest(b){const g=+A.guests||0; if(!g||!b) return ""; const lo=BAND_LOW[b.id]/g, hi=BAND_TOP[b.id]/g;
  return (hi===Infinity? usd(lo)+"+" : lo? usd(lo)+"–"+usd(hi) : "Up to "+usd(hi))+" per guest for "+g.toLocaleString("en-US")+" guests";}
 function countFor(b){const g=+A.guests||0;return PROPERTIES.filter(p=>p.band===b.id&&(!g||(g>=p.minGuests&&g<=p.maxGuests))).length}
@@ -489,7 +492,8 @@ function render(){
   if(b){
    const n = countFor(b);
    h+=`<div class="card"><h3>What to expect at ${esc(b.label)}</h3><p>${esc(b.fac)}</p><p><b>${n>=3?n+" spaces in our network fit your group.":"A curated shortlist, prepared by our team."}</b></p></div>`;
-   if(+A.guests>b.max) h+=`<div class="warn">${esc(A.guests)} guests is above what this range usually covers. We'll still show you the closest realistic options.</div>`;
+   if(tooLow()) h+=`<div class="warn">${esc(b.label)} for ${(+A.guests).toLocaleString("en-US")} guests is up to ${usd(BAND_TOP[b.id]/(+A.guests))} per guest. Most Miami venues need more for a private event.</div>`;
+   else if(+A.guests>b.max) h+=`<div class="warn">${esc(A.guests)} guests is above what this range usually covers. We'll still show you the closest realistic options.</div>`;
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
@@ -609,6 +613,7 @@ function next(){
  if(s.type==="text"){const v=document.getElementById("f").value.trim(); if(!v&&!s.optional) return err("Please answer to continue."); A[s.id]=v}
  if(s.type==="long"){const v=document.getElementById("f").value.trim(); if(v.length<s.min) return err("A sentence or two helps us match you well."); A.vision=v}
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
+ if(s.type==="budget"&&tooLow()&&A.low_ok!==A.budget+"/"+A.guests){A.low_ok=A.budget+"/"+A.guests; return err("Venues rarely respond at this budget. Press OK again to continue anyway.");}
  if(s.type==="contact"){
   A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
   if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email.");

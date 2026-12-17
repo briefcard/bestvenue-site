@@ -293,11 +293,13 @@ function vHome(){
  const nm = id => (leadById(id) || {}).name || id;
  const replies = ls.filter(awaitingReply);
  const toApprove = ms.filter(m => /suggest/i.test(m.Status));
+ const held = ms.filter(m => /held/i.test(m.Status));
  const toInvoice = bk.filter(b => !b["Invoiced (date)"] && num(b["Amount due ($)"]));
  const venueReplies = D.props.filter(p => { const a = actProp(p[P.id]).filter(x => x.channel === "email")[0]; return a && a.direction === "in" && !a.lead_id; });
  const att = [...replies.map(l => [`#/opportunities/${enc(l.lead_id)}`, `${l.name || l.lead_id} replied`, "b", "Reply"]),
   ...venueReplies.map(p => [`#/venues/${enc(p[P.id])}`, `${p[P.name]} emailed you`, "b", "Reply"]),
   ...toApprove.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Approve venues for ${nm(m[M.lead])}`, "a", "Approve"]),
+  ...held.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Budget too low: ${nm(m[M.lead])}`, "a", "Held"]),
   ...BCHK().map(o => [`#/bookings`, `Check booking: ${o.venue_name || ""} · ${nm(o.lead_id)}`, "r", "Booking check"]),
   ...toInvoice.map(b => [`#/bookings`, `Invoice ${money(num(b["Amount due ($)"]))} commission · ${(propById(b["Property ID"]) || {})[P.name] || b["Property ID"]}`, "g", "Invoice"]),
   ...yesNotSent.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Send layouts to ${nm(m[M.lead])}`, "g", "Venue said yes"]),
@@ -896,7 +898,7 @@ function matchEditCard(l){
  const m = MT().find(x => x[M.lead] === l.lead_id) || {}, sent = /matches sent|sending/i.test(m.Status || "");
  return `<div class="card"><div class="ch">Match list <span class="badge ${sent ? "g" : "a"}">${esc(m.Status || "No list yet")}</span></div><div class="cb">
   ${!m.Status ? "" : sent ? `<p class="mut" style="margin:0">Offers are out. ${esc(m["Wave 2 sent"] ? "Wave 2: " + m["Wave 2 sent"] : "")}</p>` : `<form id="medit" data-lead="${esc(l.lead_id)}">${pickCard(l, (m["Property IDs considered"] || "").split(/[,\s]+/).filter(Boolean))}
-  <div style="display:flex;gap:8px;margin-top:8px"><button class="ebtn" name="do" value="save">Save list</button><button class="ebtn g" name="do" value="approve">Approve and send</button></div></form>`}
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="ebtn" name="do" value="save">Save list</button><button class="ebtn g" name="do" value="approve">${/held/i.test(m.Status || "") ? "Send anyway" : "Approve and send"}</button></div></form>`}
   <form id="ledit" data-lead="${esc(l.lead_id)}" class="eg" style="margin-top:12px">${field("Status", inp("status", l.status))}${field("Owner", inp("owner", l.owner))}${field("Notes", inp("notes", l.notes, { area: 1 }))}<div><button class="ebtn">Save</button></div></form></div></div>`;
 }
 function vImport(){
