@@ -169,6 +169,8 @@ async function claim(p){
    <form id="cf">
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
    ${claimSpaces(v.prefill.rooms || [])}
+   ${v.options ? `<label class="f">Minimum spend for a private event</label><select name="min_budget" required><option value="">Choose</option><option value="none">No minimum</option>${v.options.bands.map(([k, l]) => `<option value="${esc(k)}" ${v.prefill.min_budget === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+   <div class="lh" style="margin:14px 0 8px"><b style="font-size:13px">Events you host</b></div><div class="chips" id="cet">${v.options.event_types.map(x => `<label><input type="checkbox" value="${esc(x)}" ${(v.prefill.event_types || []).indexOf(x) > -1 ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>` : ""}
    <label class="f">Your name</label><input name="name" required value="${esc(v.prefill.name || "")}">
    <label class="f">Events Email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
@@ -178,6 +180,7 @@ async function claim(p){
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
     f.spaces = spaceLines(v.prefill.rooms ? "|" : ", "); if (!f.spaces) return toast("Add at least one space with its capacity.");
+    if (v.options) { f.event_types = [...document.querySelectorAll("#cet input:checked")].map(x => x.value).join(", "); if (!f.event_types) return toast("Pick the events you host."); }
     b.disabled = true; b.textContent = "Checking…";
     const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
     let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = label; return toast("Couldn't reach the server."); }
