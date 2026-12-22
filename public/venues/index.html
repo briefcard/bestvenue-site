@@ -430,9 +430,7 @@ function vLead(l){
   if (l.locked) {
     const facts = [["Date", fdate(l.date) || l.month], ["Guests", l.guests + (l.seating ? " · " + l.seating : "")], ["Budget", l.budget]].filter(x => x[1]).map(x => `<div class="kv"><span class="mut">${x[0]}</span><b>${esc(x[1])}</b></div>`).join("") +
       `<div class="kv"><span class="mut">${(l.also || []).length ? "Your matching venues" : "Match"}</span><b>${(l.also || []).length ? matchList(l) : esc(l.score ? l.score + "%" : "–")}</b></div>`;
-    if (!l.offer) return head + `<div class="card"><h2>${esc(missWhy(l))}${PREM(l)}</h2>${facts}${whyPremium(l)}</div>
-      <div class="card"><h2>Planner</h2><div class="kv"><span class="mut">Name</span><b class="blur" aria-hidden="true">Jordan Alvarez</b><span class="mut">Company</span><b class="blur" aria-hidden="true">Alvarez Events</b><span class="mut">Email</span><b class="blur" aria-hidden="true">jordan@alvarezevents.com</b><span class="mut">Phone</span><b class="blur" aria-hidden="true">(305) 555-0142</b></div>
-      <p class="mut" style="margin:12px 0 0">Claim new requests before they close to see the planner's details.</p></div>`;
+    if (!l.offer) return head + `<div class="card"><h2>${esc(missWhy(l))}${PREM(l)}</h2>${facts}${whyPremium(l)}</div>`;
     const n = freeLeft(l), a = D.account, cr = a.credits_left || 0, billing = !!a.payment;
     const btn = (how, label, sec) => `<button class="btn${sec ? " sec" : ""}" data-claim="${esc(l.opp_id)}" data-how="${how}">${label}</button>`;
     const cta = !admin() ? `<p class="mut" style="margin:14px 0 0">Only owners and managers can claim leads.</p>`
