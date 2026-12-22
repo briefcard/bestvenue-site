@@ -167,6 +167,7 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 .dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
 .pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}
+.nexts{list-style:none;counter-reset:n;margin:0 0 26px;padding:0;max-width:440px}.nexts li{counter-increment:n;position:relative;padding:0 0 16px 40px;color:var(--muted)}.nexts li:before{content:counter(n);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}.nexts li:not(:last-child):after{content:"";position:absolute;left:13px;top:26px;bottom:2px;border-left:1.5px dashed var(--line)}.nexts li b{display:block;color:inherit;font-weight:600}.nexts li span{display:block;font-size:14px;margin-top:2px}.nexts li.now{color:var(--ink)}.nexts li.now:before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17713342687"></script>
@@ -348,7 +349,7 @@ const STEPS = [
  {id:"setup",opt:"details",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
  {id:"role",type:"single",opt:"details",title:"What's your role?",opts:["Executive or office assistant","In-house team (events, marketing or HR)","Event planner or agency","Founder or executive","Planning a private event"]},
  {id:"company",type:"text",opt:"details",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
- {id:"verify",type:"verify",title:"Confirm your email"},
+ {id:"verify",type:"verify",title:"Your matches are ready"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
 ];
@@ -457,7 +458,7 @@ function render(){
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
- if(s.type!=="done") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
@@ -512,9 +513,7 @@ function render(){
 
 
  if(s.type==="verify"){
-  h+=`<p class="hint">Enter the 6-digit code we sent to <b>${esc(A.email||"your email")}</b>.</p>
-  <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Confirm</button></div>
-  <p class="hint" style="margin-top:14px"><button class="chip" data-resend>Send a new code</button></p>`;
+  h+=confirmHtml();
  }
  if(s.type==="matching"){
   const pool = matchPool(), wins = pool.filter(v=>!v.why).slice(0,3);
@@ -551,9 +550,7 @@ function render(){
   const trk = RESULT && RESULT.k ? `<a class="go trk" href="/m/?k=${encodeURIComponent(RESULT.k)}">Track my event</a>` : "";
   const chips = xs => xs.map(x=>`<span class="rchip">${esc(x.name)}${x.n>1?` <b>${x.n}</b>`:""}</span>`).join("");
   if(RESULT && RESULT.confirm && !CONFIRMED){
-   h+=`<h1>Confirm your email</h1>${eid}<p class="hint">Enter the 6-digit code we sent to ${esc(A.email||"your email")}. Then we'll send your request to venues.</p>
-   <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Confirm</button></div>
-   <p class="hint" style="margin-top:14px"><button class="chip" data-resend>Send a new code</button></p>`;
+   h+=confirmHtml(eid);
   } else if(R && R.count) h+=`<h1>We've got your matches${fn}!</h1>${eid}<p class="hint">We're reaching out to your top ${R.count} for quotes. Interested venues will contact you within 3 business days.</p>${trk}
    <div class="card rdown"><h3>Your top ${R.count}</h3>${R.areas.length?`<p class="rl">Neighborhoods</p><div class="rchips">${chips(R.areas)}</div>`:""}${R.styles.length?`<p class="rl">Styles</p><div class="rchips">${chips(R.styles)}</div>`:""}
    <div class="rstats">${R.fit?`<div><b>${esc(R.fit)}</b><span>confirmed to fit</span></div>`:""}${R.top_score?`<div><b>${esc(R.top_score)}%</b><span>top match</span></div>`:""}</div></div>`;
@@ -677,6 +674,22 @@ function previewHtml(){
  const line = kinds.length ? (listText(kinds).replace(/^./, c => c.toUpperCase()) + (areas.length ? " in " + listText(areas) : "") + ".") : "";
  const head = PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
  return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}`;
+}
+/** The confirm step: what's waiting, what happens next, then the code. Sending to venues is the reward for confirming. */
+function confirmHtml(eid){
+ const pv = PV && PV.ok && PV.count > 0;
+ const head = pv ? (PV.capped ? `Your top ${PV.count} matches are ready` : `${PV.count} venue${PV.count===1?"":"s"} fit your event`) : "Your matches are ready";
+ const kinds = pv ? listText(PV.kinds||[]) : "", areas = pv ? listText(PV.areas||[]) : "";
+ const line = kinds ? (kinds.replace(/^./, c => c.toUpperCase()) + (areas ? " in " + areas : "")) : "";
+ return `<h1>${esc(head)}</h1>${eid||""}${line?`<p class="hint" style="margin-bottom:18px">${esc(line)}</p>`:""}
+  <ol class="nexts">
+   <li class="now"><b>Confirm your email</b></li>
+   <li><b>We send your event to your top matches</b></li>
+   <li><b>Venues that want it contact you</b><span>Within 3 business days. Free.</span></li>
+  </ol>
+  <p class="hint" style="margin:0 0 10px">Code sent to <b>${esc(A.email||"your email")}</b></p>
+  <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Send to venues</button></div>
+  <p class="hint" style="margin-top:14px">Or tap the button in the email. <button class="chip" data-resend>Send a new code</button></p>`;
 }
 function loadPreview(){
  if(!SUBMIT_URL) return;
