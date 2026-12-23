@@ -166,7 +166,7 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 .dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
-.pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}
+.pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}.pv em{display:block;margin-top:8px;font-style:normal;font-size:13px;color:#4a6b38}
 .lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}.lnk:disabled{opacity:.5;cursor:default}
 .nexts{list-style:none;counter-reset:n;margin:0 0 26px;padding:0;max-width:440px}.nexts li{counter-increment:n;position:relative;padding:0 0 16px 40px;color:var(--muted)}.nexts li:before{content:counter(n);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}.nexts li:not(:last-child):after{content:"";position:absolute;left:13px;top:26px;bottom:2px;border-left:1.5px dashed var(--line)}.nexts li b{display:block;color:inherit;font-weight:600}.nexts li span{display:block;font-size:14px;margin-top:2px}.nexts li.now{color:var(--ink)}.nexts li.now:before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
@@ -242,7 +242,7 @@ function poolAt(upto){
  if(has("budget",upto)) msg = `<b>${esc(band().label)}</b> · ${left} space${left===1?"":"s"} left`;
  if(has("setting",upto)||has("area",upto)) msg = `<b>${strong} strong fit${strong===1?"":"s"}</b> for your space · ${left} in play`;
  if((has("guests",upto)||has("budget",upto)) && left===0) msg = `<b>No exact fits yet</b> · we'll show the closest options`;
- const marks = ["guests","budget","setting","contact"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
+ const marks = ["guests","budget","setting","name"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
  if(!PROPERTIES.length) msg += ` <span style="opacity:.7">· sample pool</span>`;
  return {items,msg,p:Math.min(100,upto/(STEPS.length-2)*100),marks};
 }
@@ -312,7 +312,7 @@ const PRESETS = [
 ];
 function preset(k){ const p=PRESETS[k]; if(!p) return; Object.assign(A, JSON.parse(JSON.stringify(p.a))); i = idx("event_type"); render(); }
 function demo(){
- Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",setting:["Warehouse or loft"],style:["Industrial"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
+ Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",setting:["Warehouse or loft"],style:["Industrial"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com"});
  i = STEPS.findIndex(x=>x.type==="matching"); render();
 }
 if(location.hash==="#demo") setTimeout(demo,0);
@@ -335,7 +335,9 @@ const STEPS = [
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day. A best guess is fine."},
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas],skip:"No preference"},
  {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
- {id:"contact",type:"contact",title:"Where should we send your matches?"},
+ {id:"name",type:"contact",title:"What's your name?"},
+ {id:"email",type:"contact",title:"Where should we send your matches?"},
+ {id:"phone",type:"contact",title:"Your phone number",hint:"Optional."},
  {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"],skip:"Open to anything"},
  {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"],skip:"No preference"},
  {id:"dials",opt:"sharpen",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
@@ -458,6 +460,7 @@ function render(){
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
  if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ if(pvStep()) h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div>`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
@@ -501,13 +504,12 @@ function render(){
  }
  if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>${s.opt==="sharpen" ? "Skip sharpening questions" : "Skip details &amp; match now"}</button></p>`;
  if(s.type==="contact"){
-  h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div><div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
-  <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  if(s.id==="name") h+=`<input id="f" type="text" autocomplete="name" aria-label="${esc(s.title)}" placeholder="Full name" value="${esc(A.name||"")}">`;
+  if(s.id==="email") h+=`<input id="f" type="email" autocomplete="email" aria-label="${esc(s.title)}" placeholder="${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}" value="${esc(A.email||"")}">`;
+  if(s.id==="phone") h+=`<input id="f" type="tel" autocomplete="tel" aria-label="${esc(s.title)}" placeholder="Phone" value="${esc(A.phone||"")}">
   <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-  <div class="field"><label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
-  <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>
-  ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}
-  <button class="go" data-next>Get my matches</button>`;
+  ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}`;
+  h+=`<button class="go" data-next>${s.id==="phone" ? "Get my matches" : "OK <small>press Enter ↵</small>"}</button>`;
  }
 
 
@@ -560,12 +562,12 @@ function render(){
  }
  h+=`<div class="err" id="err"></div></div>`;
  app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
- if(s.type==="contact") loadPreview();
+ if(pvStep()) loadPreview();
  if(s.type==="date") datePicker(entering);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
- if(s.type==="contact" && TS_SITEKEY) loadTS();
+ if(s.type==="contact" && TS_SITEKEY) loadTS();   // the script loads on the name step; the check runs on the phone step
  if(s.type==="verify") setTimeout(()=>document.getElementById("code")?.focus(),50);
  if(showPool){ const cur = poolAt(i); if(entering) setTimeout(()=>applyPool(cur), 380); else applyPool(cur); }
  lastPoolIdx = i;
@@ -613,10 +615,11 @@ function next(){
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
  if(s.type==="budget"&&tooLow()&&A.low_ok!==A.budget+"/"+A.guests){A.low_ok=A.budget+"/"+A.guests; return err("Venues rarely respond at this budget. Press OK again to continue anyway.");}
  if(s.type==="contact"){
-  A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
-  if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email.");
-  if(!A.phone) return err("Add your phone number."); if(!validPhone(A.phone)) return err("Check your phone number.");
-  if(!A.consent) return err("Please tick the box so we can send your matches.");
+  const v = document.getElementById("f").value.trim(); A[s.id] = v;
+  if(s.id==="name" && !v) return err("Add your name.");
+  if(s.id==="email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err("Add a valid email.");
+  if(s.id==="phone" && v && !validPhone(v)) return err("Check your phone number, or leave it blank.");
+  if(s.id!=="phone"){ i++; render(); window.scrollTo(0,0); return; }
   if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
   const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
   track("quiz_submit");
@@ -667,12 +670,15 @@ function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "
 // before asking for contact details: how many venues fit the answers so far (no names; those come with the matches)
 let PV = null, PV_KEY = "";
 const listText = a => a.length < 2 ? (a[0]||"") : a.slice(0,-1).join(", ") + " and " + a[a.length-1];
+const pvStep = () => ["area","budget"].includes(STEPS[i].id) || STEPS[i].type==="contact";
 function previewHtml(){
  if(!PV || !PV.ok || !(PV.count > 0)) return "";
- const kinds = PV.kinds||[], areas = PV.areas||[];
+ const kinds = PV.kinds||[], areas = PV.areas||[], early = STEPS[i].type!=="contact";
  const line = kinds.length ? (listText(kinds).replace(/^./, c => c.toUpperCase()) + (areas.length ? " in " + listText(areas) : "") + ".") : "";
- const head = PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
- return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}`;
+ const head = early ? `${PV.count}${PV.capped?"+":""} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit so far`
+  : PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
+ const note = early ? "Each answer makes your matches more relevant." : "A few quick questions after this sharpen them.";
+ return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}<em>${note}</em>`;
 }
 /** The confirm step: what's waiting, what happens next, then the code. Sending to venues is the reward for confirming. */
 function confirmHtml(eid){
@@ -701,7 +707,7 @@ async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("contact"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
+ const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
  return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false}));
 }
 function pick(k){
