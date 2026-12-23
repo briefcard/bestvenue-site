@@ -166,7 +166,17 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.mv .g{grid-template-columns:1fr}.mv .g .sd{grid-template-rows:none;grid-template-columns:1fr 1fr}}
 .dials{display:grid;gap:14px;margin-top:8px}.dial{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px}.dl{font-weight:600;color:var(--muted);font-size:14px}.dopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dopt{justify-content:center;text-align:center;padding:12px 8px}@media(max-width:560px){.dial{grid-template-columns:1fr}}
-.pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}
+/* first screen: browse by kind of space, then the first question */
+.gems{margin-bottom:26px}.gems h1{margin-bottom:16px}
+.grow{display:flex;gap:10px;margin:0 calc(-1*max(5vw,18px));padding:3px max(5vw,18px);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 max(5vw,18px);scrollbar-width:none}.grow::-webkit-scrollbar{display:none}
+.gem{position:relative;flex:0 0 138px;height:104px;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--soft);font:inherit;cursor:pointer;scroll-snap-align:start}
+.gem img{display:block;width:100%;height:100%;object-fit:cover}
+.gem b{position:absolute;inset:auto 0 0 0;padding:26px 11px 9px;background:linear-gradient(transparent,rgba(9,31,22,.88));color:#fff;font-size:14px;font-weight:700;line-height:1.2;text-align:left}
+.gem i{position:absolute;top:8px;right:8px;display:none;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--lime);color:var(--ink);font-style:normal;font-size:14px;font-weight:800}
+.gem[aria-pressed=true]{box-shadow:0 0 0 3px var(--lime)}.gem[aria-pressed=true] i{display:grid}.gem:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.step h2.q{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 14px;letter-spacing:-.015em}
+@media(min-width:760px){.grow{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:3px 0;overflow:visible}.gem{height:128px}}
+.pv{margin:0 0 22px;padding:16px 18px;border-radius:14px;background:#eef5dc;color:#1d3b12}.pv b{display:block;font-size:20px;line-height:1.25}.pv span{display:block;margin-top:4px;font-size:15px;color:#2f6418}.pv:empty{display:none}.pv em{display:block;margin-top:8px;font-style:normal;font-size:13px;color:#4a6b38}
 .lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}.lnk:disabled{opacity:.5;cursor:default}
 .nexts{list-style:none;counter-reset:n;margin:0 0 26px;padding:0;max-width:440px}.nexts li{counter-increment:n;position:relative;padding:0 0 16px 40px;color:var(--muted)}.nexts li:before{content:counter(n);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}.nexts li:not(:last-child):after{content:"";position:absolute;left:13px;top:26px;bottom:2px;border-left:1.5px dashed var(--line)}.nexts li b{display:block;color:inherit;font-weight:600}.nexts li span{display:block;font-size:14px;margin-top:2px}.nexts li.now{color:var(--ink)}.nexts li.now:before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
@@ -242,7 +252,7 @@ function poolAt(upto){
  if(has("budget",upto)) msg = `<b>${esc(band().label)}</b> · ${left} space${left===1?"":"s"} left`;
  if(has("setting",upto)||has("area",upto)) msg = `<b>${strong} strong fit${strong===1?"":"s"}</b> for your space · ${left} in play`;
  if((has("guests",upto)||has("budget",upto)) && left===0) msg = `<b>No exact fits yet</b> · we'll show the closest options`;
- const marks = ["guests","budget","setting","contact"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
+ const marks = ["guests","budget","setting","name"].map(id=>({p:idx(id)/(STEPS.length-2)*100, done: idx(id) < upto}));
  if(!PROPERTIES.length) msg += ` <span style="opacity:.7">· sample pool</span>`;
  return {items,msg,p:Math.min(100,upto/(STEPS.length-2)*100),marks};
 }
@@ -312,7 +322,7 @@ const PRESETS = [
 ];
 function preset(k){ const p=PRESETS[k]; if(!p) return; Object.assign(A, JSON.parse(JSON.stringify(p.a))); i = idx("event_type"); render(); }
 function demo(){
- Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",setting:["Warehouse or loft"],style:["Industrial"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com",consent:true});
+ Object.assign(A,{event_type:"Corporate event",guests:160,days:"1 day",setup:"A setup day before",seating:"A mix: seated dinner plus a standing area",flex:"Exact date",budget:"20-100",setting:["Warehouse or loft"],style:["Industrial"],must:["Full bar"],area:[CITY.areas[0]],vision:"Sample answers for preview.",decide:"In 2–4 weeks",reach:"Yes, reach out to my best matches for me",role:"In-house events or marketing",name:"Preview",email:"preview@example.com"});
  i = STEPS.findIndex(x=>x.type==="matching"); render();
 }
 if(location.hash==="#demo") setTimeout(demo,0);
@@ -335,7 +345,9 @@ const STEPS = [
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day. A best guess is fine."},
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas],skip:"No preference"},
  {id:"budget",type:"budget",title:"What's your total event budget?",hint:"Venue, catering, rentals and production together. Venues see your range, never an exact figure."},
- {id:"contact",type:"contact",title:"Where should we send your matches?"},
+ {id:"name",type:"contact",title:"What's your name?"},
+ {id:"email",type:"contact",title:"Where should we send your matches?"},
+ {id:"phone",type:"contact",title:"Your phone number",hint:"Optional."},
  {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"],skip:"Open to anything"},
  {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"],skip:"No preference"},
  {id:"dials",opt:"sharpen",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
@@ -365,8 +377,11 @@ const SEEN = new Set();
 const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
-const qNum = () => STEPS.slice(1,i+1).filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
-const qTotal = () => STEPS.filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
+// a kind of space picked on the first screen answers "What kind of space?", so that step is left out later
+let GEM_DONE = false;
+const left = s => !(s.id==="setting" && GEM_DONE);
+const qNum = () => STEPS.slice(1,i+1).filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
+const qTotal = () => STEPS.filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
 const SEGMENT = { details: "Important Details", sharpen: "Sharpen Your Matches" };
 // set-up: five choices; the gallery and yoga layouts replace one for the events that need them
 function seatingOpts(){
@@ -377,7 +392,7 @@ function seatingOpts(){
 }
 const groupOf = v => { if(!v) return -1; const G = STEPS[idx("event_type")].groups; const k = G.findIndex(g => g.value===v); return k>-1 ? k : G.findIndex(g => g.other); };
 const EVENT_TYPES = ["Company or holiday party","Product launch or brand activation","Corporate event","Conference, meeting or offsite","Private celebration","Wedding","Gallery, pop-up or exhibition","Wellness or fitness","Something else"];
-const FIRST_OPT = () => STEPS.findIndex(s=>s.opt);
+const FIRST_OPT = () => STEPS.findIndex(s=>s.opt && left(s));
 // Why BestVenue.ai: planners compare us with asking an AI chat or browsing a marketplace
 const YES = '<span class="y" aria-label="Yes">✓</span>', NO = '<span class="n" aria-label="No">✕</span>';
 const CMP_ROWS = [
@@ -409,6 +424,26 @@ const PINS = [
   ["collage/barn-ballroom", "200 guests · Seated", "Barn ballroom · Wedding"],
   ["collage/wedding-toast", "150 guests · Standing", "Indoor · Wedding celebration"],
   ["collage/engagement-toast", "50 guests · Seated", "Private room · Engagement dinner"]];
+// First screen: kinds of space to browse. The photos show the kind of space, not a named venue. A tap saves the "What kind of space?" answer.
+const GEMS = [["Rooftop","Rooftops","collage/rooftop-night"],["Garden or courtyard","Gardens","collage/tropical-tent"],["Warehouse or loft","Lofts and warehouses","hero/warehouse"],
+ ["Waterfront","Waterfront","hero/wellness"],["Ballroom or hall","Ballrooms and halls","collage/chandelier-hall"],["Restaurant or bar","Restaurants","collage/gala-dinner"]];
+// What the ad was about, from its keyword (kw=, added by Google Ads) or its event type (type=). [words, headline noun, kinds shown first, already picked]
+const LOOKS = [[/rooftop/,"rooftops",["Rooftop"],1],[/warehouse|loft/,"lofts and warehouses",["Warehouse or loft"],1],[/waterfront|beach (event|venue|wedding|party)/,"waterfront venues",["Waterfront"],1],
+ [/garden/,"garden venues",["Garden or courtyard"],1],[/outdoor/,"outdoor venues",["Garden or courtyard","Rooftop","Waterfront"],0],[/banquet|ballroom/,"ballrooms and halls",["Ballroom or hall"],1],
+ [/\bhalls?\b/,"event halls",["Ballroom or hall"],0],[/dining|restaurant|dinner/,"private dining",["Restaurant or bar"],1],[/shower/,"shower venues",["Garden or courtyard","Restaurant or bar"],0],
+ [/wedding/,"wedding venues",["Garden or courtyard","Waterfront","Ballroom or hall"],0],[/party|birthday|quince/,"party venues",["Rooftop","Restaurant or bar"],0],
+ [/corporate|conference|meeting|offsite|seminar|company|launch|activation/,"corporate venues",["Warehouse or loft","Ballroom or hall","Rooftop"],0]];
+const LOOK = (() => {
+ const q = new URLSearchParams(location.search), kw = (q.get("kw")||"").toLowerCase().slice(0,80);
+ const by = { "Private celebration":"party", "Wedding":"wedding", "Corporate event":"corporate" }[q.get("type")] || "";
+ const l = LOOKS.find(x => x[0].test(kw)) || LOOKS.find(x => by && x[0].test(by)) || [null,"venues",[],0];
+ const place = CITY.areas.flatMap(a => a.split(" / ").map(n => [n,a])).find(([n]) => kw.includes(n.toLowerCase()));
+ return { noun:l[1], first:l[2], pick:l[3] ? l[2] : [], where:place ? place[0] : CITY.name, area:place ? place[1] : "" };
+})();
+const gemsHtml = () => { const at = x => { const k = LOOK.first.indexOf(x[0]); return k < 0 ? 9 : k; };
+ return `<section class="gems"><h1>Find ${esc(LOOK.where)}’s hidden gem ${esc(LOOK.noun)}</h1><div class="grow" role="group" aria-label="Kinds of space">${[...GEMS].sort((a,b) => at(a)-at(b)).map(([v,label,img]) => `<button class="gem" data-gem="${v}" aria-pressed="${(A.setting||[]).includes(v)}"><picture><source srcset="/brand/${img}.webp" type="image/webp"><img src="/brand/${img}.jpg" alt="" decoding="async"></picture><b>${label}</b><i aria-hidden="true">✓</i></button>`).join("")}</div></section>`; };
+// toggled in place, so the row keeps its scroll position
+function pickGem(b){ const v = b.dataset.gem, a = A.setting||[], on = !a.includes(v); A.setting = on ? a.concat(v) : a.filter(x => x!==v); b.setAttribute("aria-pressed", on); if(on) track("quiz_browse_pick", { setting: v }); }
 const PIN = (n, k) => { const p = PINS[n]; return `<figure class="pin w${k % 5}"><picture><source srcset="/brand/${p[0]}.webp" type="image/webp"><img src="/brand/${p[0]}.jpg" alt="" decoding="async"></picture><figcaption><b>${p[1]}</b>${p[2]}</figcaption></figure>`; };
 // each row holds its 10 photos three times (enough for wide screens), slides by one set, then starts over
 const ROW = (ns, cls) => `<div class="prow ${cls}">${[0,1,2].map(() => ns.map(PIN).join("")).join("")}</div>`;
@@ -449,15 +484,18 @@ function render(){
  document.getElementById("prog").style.width = (i/(STEPS.length-1)*100)+"%";
  document.getElementById("up").disabled = i===0||s.type==="done"||s.type==="matching"||(!!RESULT && i<=FIRST_OPT());
  document.getElementById("down").disabled = s.type==="done"||s.type==="matching";
- document.querySelector(".nav").style.display = (s.type==="done"||s.type==="matching"||s.type==="verify") ? "none" : "";
+ document.querySelector(".nav").style.display = (s.type==="group"||s.type==="done"||s.type==="matching"||s.type==="verify") ? "none" : "";
  const entering = i !== lastRenderedI; lastRenderedI = i;
  if(entering) trackStep();
  let h = `<div class="step${entering ? " enter" : ""}">`;
  if(s.type==="intro") h+=PINBOARD;
+ if(s.type==="group") h+=gemsHtml();
  const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
- if(s.type!=="intro"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
- if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ if(s.type!=="intro"&&s.type!=="group"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
+ if(s.type==="group") h+=`<h2 class="q">${esc(s.title)}</h2>`;
+ else if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ if(pvStep()) h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div>`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
@@ -501,13 +539,12 @@ function render(){
  }
  if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>${s.opt==="sharpen" ? "Skip sharpening questions" : "Skip details &amp; match now"}</button></p>`;
  if(s.type==="contact"){
-  h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div><div class="field"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" value="${esc(A.name||"")}"></div>
-  <div class="field"><label for="e">${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}</label><input id="e" type="email" autocomplete="email" value="${esc(A.email||"")}"></div>
+  if(s.id==="name") h+=`<input id="f" type="text" autocomplete="name" aria-label="${esc(s.title)}" placeholder="Full name" value="${esc(A.name||"")}">`;
+  if(s.id==="email") h+=`<input id="f" type="email" autocomplete="email" aria-label="${esc(s.title)}" placeholder="${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}" value="${esc(A.email||"")}">`;
+  if(s.id==="phone") h+=`<input id="f" type="tel" autocomplete="tel" aria-label="${esc(s.title)}" placeholder="Phone" value="${esc(A.phone||"")}">
   <div class="hpf" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-  <div class="field"><label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" value="${esc(A.phone||"")}"></div>
-  <label class="check"><input id="c" type="checkbox" ${A.consent?"checked":""}> I agree to be contacted by BestVenue.ai about my event. BestVenue.ai shares my event details (not my exact budget) with matched venues. Free for planners; BestVenue.ai is funded by its venue partners.</label>
-  ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}
-  <button class="go" data-next>Get my matches</button>`;
+  ${TS_SITEKEY ? `<div id="ts" class="ts"></div>` : ""}`;
+  h+=`<button class="go" data-next>${s.id==="phone" ? "Get my matches" : "OK <small>press Enter ↵</small>"}</button>`;
  }
 
 
@@ -559,13 +596,14 @@ function render(){
   ${SUBMIT_URL?"":`<details style="margin-top:18px"><summary class="hint" style="cursor:pointer;margin:0">Preview only: what the lead sheet would receive</summary><pre>${esc(JSON.stringify(payload(),null,2))}</pre></details>`}`;
  }
  h+=`<div class="err" id="err"></div></div>`;
- app.innerHTML = h; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
- if(s.type==="contact") loadPreview();
+ const rowAt = (document.querySelector(".grow")||{}).scrollLeft||0;
+ app.innerHTML = h; if(rowAt && s.type==="group") document.querySelector(".grow").scrollLeft = rowAt; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
+ if(pvStep()) loadPreview();
  if(s.type==="date") datePicker(entering);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
  if(!STARTED && s.type!=="intro") STARTED = Date.now();
- if(s.type==="contact" && TS_SITEKEY) loadTS();
+ if(s.type==="contact" && TS_SITEKEY) loadTS();   // the script loads on the name step; the check runs on the phone step
  if(s.type==="verify") setTimeout(()=>document.getElementById("code")?.focus(),50);
  if(showPool){ const cur = poolAt(i); if(entering) setTimeout(()=>applyPool(cur), 380); else applyPool(cur); }
  lastPoolIdx = i;
@@ -597,6 +635,7 @@ function loadTS(){
 
 function next(){
  const s = STEPS[i];
+ if(s.type==="group") GEM_DONE = (A.setting||[]).length > 0;
  if(s.type==="group" && A.event_other_open){
   const t = ((document.getElementById("occ")||{}).value||"").trim();
   if(!t) return err("Tell us the occasion to continue.");
@@ -613,10 +652,11 @@ function next(){
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
  if(s.type==="budget"&&tooLow()&&A.low_ok!==A.budget+"/"+A.guests){A.low_ok=A.budget+"/"+A.guests; return err("Venues rarely respond at this budget. Press OK again to continue anyway.");}
  if(s.type==="contact"){
-  A.name=document.getElementById("n").value.trim(); A.email=document.getElementById("e").value.trim(); A.phone=document.getElementById("p").value.trim(); A.consent=document.getElementById("c").checked;
-  if(!A.name) return err("Add your name."); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(A.email)) return err("Add a valid email.");
-  if(!A.phone) return err("Add your phone number."); if(!validPhone(A.phone)) return err("Check your phone number.");
-  if(!A.consent) return err("Please tick the box so we can send your matches.");
+  const v = document.getElementById("f").value.trim(); A[s.id] = v;
+  if(s.id==="name" && !v) return err("Add your name.");
+  if(s.id==="email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err("Add a valid email.");
+  if(s.id==="phone" && v && !validPhone(v)) return err("Check your phone number, or leave it blank.");
+  if(s.id!=="phone"){ i++; render(); window.scrollTo(0,0); return; }
   if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
   const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
   track("quiz_submit");
@@ -667,12 +707,15 @@ function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "
 // before asking for contact details: how many venues fit the answers so far (no names; those come with the matches)
 let PV = null, PV_KEY = "";
 const listText = a => a.length < 2 ? (a[0]||"") : a.slice(0,-1).join(", ") + " and " + a[a.length-1];
+const pvStep = () => ["area","budget"].includes(STEPS[i].id) || STEPS[i].type==="contact";
 function previewHtml(){
  if(!PV || !PV.ok || !(PV.count > 0)) return "";
- const kinds = PV.kinds||[], areas = PV.areas||[];
+ const kinds = PV.kinds||[], areas = PV.areas||[], early = STEPS[i].type!=="contact";
  const line = kinds.length ? (listText(kinds).replace(/^./, c => c.toUpperCase()) + (areas.length ? " in " + listText(areas) : "") + ".") : "";
- const head = PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
- return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}`;
+ const head = early ? `${PV.count}${PV.capped?"+":""} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit so far`
+  : PV.capped ? `Your top ${PV.count} ${esc(CITY.name)} matches are ready` : `${PV.count} ${esc(CITY.name)} venue${PV.count===1?"":"s"} fit your event`;
+ const note = early ? "Each answer makes your matches more relevant." : "A few quick questions after this sharpen them.";
+ return `<b>${head}</b>${line ? `<span>${esc(line)}</span>` : ""}<em>${note}</em>`;
 }
 /** The confirm step: what's waiting, what happens next, then the code. Sending to venues is the reward for confirming. */
 function confirmHtml(eid){
@@ -692,7 +735,7 @@ function confirmHtml(eid){
 }
 function loadPreview(){
  if(!SUBMIT_URL) return;
- const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],budget_band:band()?band().label:""};
+ const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],setting:A.setting||[],budget_band:band()?band().label:""};
  const key = JSON.stringify(q); if(key === PV_KEY) return; PV_KEY = key;
  fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
 }
@@ -701,7 +744,7 @@ async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("contact"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
+ const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
  return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false}));
 }
 function pick(k){
@@ -737,7 +780,8 @@ const occasionType = t => { for(const [type, re] of OCCASIONS) if(re.test(t)) re
 
 app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
- if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; render(); }
+ if(t.dataset.gem) pickGem(t);
+ else if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; render(); }
  else if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
  else if(t.dataset.group!==undefined) pickGroup(+t.dataset.group);
  else if(t.dataset.sub!==undefined) pickSub(+t.dataset.sub);
@@ -782,7 +826,12 @@ document.getElementById("home").href = CITY.home || "/";
  if(d.venue_id) A.venue_ref = String(d.venue_id).slice(0,20);
  if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
  if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")) A.date = d.date;
- if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
+ if(LOOK.pick.length) A.setting = [...LOOK.pick];
+ if(LOOK.area) A.area = [LOOK.area];
+ // from an ad: always open on the browse screen, with the event type already chosen; site links skip what's answered
+ const ad = ["gclid","gbraid","wbraid","kw"].some(k => q.has(k));
+ if(ad) i = idx("event_type");
+ else if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
  else i = idx("event_type");   // open on the first question; the welcome screen is skipped
 })();
 render();
