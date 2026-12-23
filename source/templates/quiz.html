@@ -377,8 +377,11 @@ const SEEN = new Set();
 const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
-const qNum = () => STEPS.slice(1,i+1).filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
-const qTotal = () => STEPS.filter(s=>(s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
+// a kind of space picked on the first screen answers "What kind of space?", so that step is left out later
+let GEM_DONE = false;
+const left = s => !(s.id==="setting" && GEM_DONE);
+const qNum = () => STEPS.slice(1,i+1).filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
+const qTotal = () => STEPS.filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
 const SEGMENT = { details: "Important Details", sharpen: "Sharpen Your Matches" };
 // set-up: five choices; the gallery and yoga layouts replace one for the events that need them
 function seatingOpts(){
@@ -389,7 +392,7 @@ function seatingOpts(){
 }
 const groupOf = v => { if(!v) return -1; const G = STEPS[idx("event_type")].groups; const k = G.findIndex(g => g.value===v); return k>-1 ? k : G.findIndex(g => g.other); };
 const EVENT_TYPES = ["Company or holiday party","Product launch or brand activation","Corporate event","Conference, meeting or offsite","Private celebration","Wedding","Gallery, pop-up or exhibition","Wellness or fitness","Something else"];
-const FIRST_OPT = () => STEPS.findIndex(s=>s.opt);
+const FIRST_OPT = () => STEPS.findIndex(s=>s.opt && left(s));
 // Why BestVenue.ai: planners compare us with asking an AI chat or browsing a marketplace
 const YES = '<span class="y" aria-label="Yes">✓</span>', NO = '<span class="n" aria-label="No">✕</span>';
 const CMP_ROWS = [
@@ -632,6 +635,7 @@ function loadTS(){
 
 function next(){
  const s = STEPS[i];
+ if(s.type==="group") GEM_DONE = (A.setting||[]).length > 0;
  if(s.type==="group" && A.event_other_open){
   const t = ((document.getElementById("occ")||{}).value||"").trim();
   if(!t) return err("Tell us the occasion to continue.");
