@@ -309,6 +309,7 @@ function vHome(){
  const k = [["Opportunities", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(bk.reduce((s, b) => s + num(b["Booked value ($)"]), 0))], ["Commission due", money(bk.filter(b => !b["Paid (date)"]).reduce((s, b) => s + num(b["Amount due ($)"]), 0))]];
  return ph("Home") + `<div class="kpis">${k.map(([l, v]) => `<div class="card kpi"><span>${l}</span><b>${v}</b></div>`).join("")}</div>
  ${funnelCard()}
+ ${emailsCard()}
  <div class="card"><div class="ch">Needs attention <span class="mut">${att.length}</span></div>${att.length ? att.slice(0, 8).map(a => `<div class="att" data-href="${a[0]}"><b style="font-weight:500">${esc(a[1])}</b><span class="badge ${a[2]}">${a[3]}</span></div>`).join("") : `<div class="empty">Nothing waiting on you.</div>`}</div>
  <div class="card"><div class="ch">Opportunities</div>${table("home", { cols: leadCols(), rows: ls, per: 8, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls), empty: "No leads in this date range." })}</div>
  <div class="foot">Opportunity = middle of the planner's budget band, unless you fill in opportunity_value on the lead in the sheet. Booked comes from Bookings &amp; Commission.</div>`;
@@ -670,8 +671,14 @@ function pulseLoad(){ if (ED.pulse === undefined) { ED.pulse = null; api("api_ad
 function funnelCard(){
  const P0 = pulseLoad(); if (!P0) return `<div class="card"><div class="ch">Offers to unclaimed venues, last 7 days</div><div class="empty">Loading…</div></div>`;
  const f = P0.funnel; if (!f) return "";
- const steps = [["Offers sent", f.sent, ""], ["Claim page opened", f.opened, pct(f.opened, f.sent)], ["Claim started", f.started, pct(f.started, f.opened)], ["Claimed", f.claimed, pct(f.claimed, f.started) + " · " + pct(f.claimed, f.sent) + " of sent"]];
+ const steps = [["Offers sent", f.sent, ""], ...(f.email_opened == null ? [] : [["Email opened", f.email_opened, pct(f.email_opened, f.sent)]]), ["Claim page opened", f.opened, pct(f.opened, f.sent)], ["Claim started", f.started, pct(f.started, f.opened)], ["Claimed", f.claimed, pct(f.claimed, f.started) + " · " + pct(f.claimed, f.sent) + " of sent"]];
  return `<div class="card"><div class="ch">Offers to unclaimed venues, last 7 days</div><div class="kpis" style="margin:0;padding:0 16px 14px">${steps.map(([l, n, c]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${c}</span></div>`).join("")}</div></div>`;
+}
+/* every venue and planner email since open tracking began: each one counts once */
+function emailsCard(){
+ const P0 = pulseLoad(), e = P0 && P0.emails; if (!e) return "";
+ const row = (l, x) => `<tr><td><b>${l}</b></td><td>${x.sent}</td><td>${x.opened} <span class="mut">${pct(x.opened, x.sent)}</span></td><td>${x.none}</td><td>${x.auto}</td><td>${x.bounced}</td></tr>`;
+ return `<div class="card"><div class="ch">Emails, last 30 days</div><div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">To</th><th align="left">Sent</th><th align="left">Opened</th><th align="left">Not opened</th><th align="left" title="Loaded by a mail filter or Apple Mail, not necessarily read">Automatic only</th><th align="left">Bounced</th></tr>${row("Venues", e.venues)}${row("Planners", e.planners)}</table></div></div>`;
 }
 function reachLoad(ref){ if (!(ref in ED.reach)) { ED.reach[ref] = null; api("api_admin_reach", { ref }).then(r => { ED.reach[ref] = r && r.ok ? r : { error: (r && r.error) || "Couldn't load." }; render(); }).catch(() => { ED.reach[ref] = { error: "Couldn't reach the server." }; render(); }); } return ED.reach[ref]; }
 function reachCard(ref){
@@ -682,8 +689,8 @@ function reachCard(ref){
  const line = `<div class="cb" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px"><span class="badge ${CSTAT[c.status] || ""}">${esc(c.status)}</span>
   <span class="mut">${c.emails.map(e => esc(e.email) + (e.status === "suppressed" ? " (blocked: " + esc(e.reason || "suppressed") + ")" : "")).join(" · ") || "No email on file"}${c.prospect_status ? " · Status: " + esc(c.prospect_status) : ""}</span>
   ${c.status !== "OK" ? `<button class="tbtn" data-restore="${esc(ref)}">Restore</button>` : ""}</div>`;
- const rows = r.offers.map(o => `<tr><td><a href="#/opportunities/${enc(o.lead_id)}"><b>${esc(o.lead_name || o.lead_id)}</b></a><div class="mut">${esc(o.event_type || "")}${o.event_date ? " · " + fmtD(o.event_date) : ""}</div></td><td>${when(o.sent_at)}</td><td>${when(o.opened_at)}</td><td>${when(o.started_at)}</td><td>${when(o.claimed_at)}</td><td><span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${esc(o.status || "")}</span></td></tr>`).join("");
- return `<div class="card"><div class="ch">Contact and offers</div>${line}${r.offers.length ? `<div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">Offer</th><th align="left">Sent</th><th align="left">Page opened</th><th align="left">Claim started</th><th align="left">Claimed</th><th align="left">Status</th></tr>${rows}</table></div>` : `<div class="cb mut">No offers yet.</div>`}</div>`;
+ const rows = r.offers.map(o => `<tr><td><a href="#/opportunities/${enc(o.lead_id)}"><b>${esc(o.lead_name || o.lead_id)}</b></a><div class="mut">${esc(o.event_type || "")}${o.event_date ? " · " + fmtD(o.event_date) : ""}</div></td><td>${when(o.sent_at)}</td><td>${when(o.email_opened_at)}</td><td>${when(o.opened_at)}</td><td>${when(o.started_at)}</td><td>${when(o.claimed_at)}</td><td><span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${esc(o.status || "")}</span></td></tr>`).join("");
+ return `<div class="card"><div class="ch">Contact and offers</div>${line}${r.offers.length ? `<div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">Offer</th><th align="left">Sent</th><th align="left">Email opened</th><th align="left">Page opened</th><th align="left">Claim started</th><th align="left">Claimed</th><th align="left">Status</th></tr>${rows}</table></div>` : `<div class="cb mut">No offers yet.</div>`}</div>`;
 }
 document.addEventListener("click", async e => {
  const b = e.target.closest("[data-restore]"); if (!b) return;
