@@ -467,13 +467,16 @@ const COMPARE = `<section class="cmp" aria-label="BestVenue.ai compared with AI 
 
 
 function band(){return BANDS.find(b=>b.id===A.budget)}
-// Minimum total spend per guest by event type: a floor, not an estimate. Pre-selects the budget range until we have real price data.
-const FLOOR_PP = {"Wedding":100,"Corporate event":75,"Product launch or brand activation":75,"Company or holiday party":60,"Conference, meeting or offsite":50,"Private celebration":50,"Gallery, pop-up or exhibition":25,"Wellness or fitness":20};
+// Minimum total spend per guest by event type (venue, food, bar): a floor, not an estimate. It tags the lowest range that covers it; the planner picks.
+// Never pre-selected: 16 of 20 planners kept whatever we picked for them, so venues saw our guess instead of their budget.
+const FLOOR_PP = {"Wedding":100,"Corporate event":75,"Product launch or brand activation":75,"Company or holiday party":75,"Conference, meeting or offsite":50,"Private celebration":75,"Gallery, pop-up or exhibition":25,"Wellness or fitness":20};
 const BAND_TOP = {"lt5":5000,"5-20":20000,"20-100":100000,"100-500":500000,"500+":Infinity}, BAND_LOW = {"lt5":0,"5-20":5000,"20-100":20000,"100-500":100000,"500+":500000};
-function suggestedBand(){const g=+A.guests||0; if(!g) return ""; const min=g*(FLOOR_PP[A.event_type]||50); const b=BANDS.find(x=>min<=BAND_TOP[x.id]); return b?b.id:""}
+const floorPP = () => FLOOR_PP[A.event_type]||75;
+function suggestedBand(){const g=+A.guests||0; if(!g) return ""; const min=g*floorPP(); const b=BANDS.find(x=>min<=BAND_TOP[x.id]); return b?b.id:""}
 const usd = n => "$"+Math.round(n).toLocaleString("en-US");
 // Under this per guest (top of the range) venues aren't contacted until the budget or guest count changes. Same as MIN_PER_GUEST in the backend.
 const LOW_PP = 40;
+function underFloor(){const g=+A.guests||0, b=band(); return !!(g&&b&&BAND_TOP[b.id]/g<floorPP());}
 function tooLow(){const g=+A.guests||0, b=band(); return !!(g&&b&&BAND_TOP[b.id]/g<LOW_PP);}
 function perGuest(b){const g=+A.guests||0; if(!g||!b) return ""; const lo=BAND_LOW[b.id]/g, hi=BAND_TOP[b.id]/g;
  return (hi===Infinity? usd(lo)+"+" : lo? usd(lo)+"–"+usd(hi) : "Up to "+usd(hi))+" per guest for "+g.toLocaleString("en-US")+" guests";}
@@ -525,15 +528,14 @@ function render(){
  if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea><button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
  if(s.type==="budget"){
   const sug = suggestedBand();
-  if(sug && (!A.budget || (!A.budget_picked && A.budget === A.budget_suggested))){ A.budget = sug; A.budget_suggested = sug; }
   h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b>${b.id===sug?` <span class="sug">Suggested Minimum For This Event</span>`:""}</span></button>`).join("")+`</div>`;
   const b = band();
-  if(b && A.guests) h+=`<p class="pg">${esc(perGuest(b))}</p>`;
+  if(b && underFloor()) h+=`<div class="warn">${esc(b.label)} for ${(+A.guests).toLocaleString("en-US")} guests is up to ${usd(BAND_TOP[b.id]/(+A.guests))} each. Plan on about ${usd(floorPP())} with food and bar.${sug && sug!==b.id ? ` <button type="button" class="skipl" style="margin-top:4px;color:var(--accent);font-size:15px;font-weight:700" data-band="${sug}">Switch to ${esc(BANDS.find(x=>x.id===sug).label)}</button>` : ""}</div>`;
+  else if(b && A.guests) h+=`<p class="pg">${esc(perGuest(b))}</p>`;
   if(b){
    const n = countFor(b);
-   h+=`<div class="card"><h3>What to expect at ${esc(b.label)}</h3><p>${esc(b.fac)}</p><p><b>${n>=3?n+" spaces in our network fit your group.":"A curated shortlist, prepared by our team."}</b></p></div>`;
-   if(tooLow()) h+=`<div class="warn">${esc(b.label)} for ${(+A.guests).toLocaleString("en-US")} guests is up to ${usd(BAND_TOP[b.id]/(+A.guests))} per guest. Most Miami venues need more for a private event.</div>`;
-   else if(+A.guests>b.max) h+=`<div class="warn">${esc(A.guests)} guests is above what this range usually covers. We'll still show you the closest realistic options.</div>`;
+   if(!underFloor()) h+=`<div class="card"><h3>What to expect at ${esc(b.label)}</h3><p>${esc(b.fac)}</p><p><b>${n>=3?n+" spaces in our network fit your group.":"A curated shortlist, prepared by our team."}</b></p></div>`;
+   if(!underFloor() && +A.guests>b.max) h+=`<div class="warn">${esc(A.guests)} guests is above what this range usually covers. We'll still show you the closest realistic options.</div>`;
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
