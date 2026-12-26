@@ -48,7 +48,7 @@ textarea:focus{border-color:var(--accent)}
 .field{margin-bottom:22px}.field label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .subopts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0 2px;padding:12px 0 0 14px;border-left:2px solid var(--lime)}
-.skipl{display:block;margin-top:14px;padding:6px 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.skiprest{margin:26px 0 0}.skiprest .skipl{margin:0}.optl{color:var(--accent);font-weight:700}
+.skipl{display:block;margin-top:14px;padding:6px 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.go:has(+.now){margin-right:10px}@media(max-width:560px){.go:has(+.now) small{display:none}}.go.now{margin-top:14px;min-height:40px;padding:8px 16px;font-size:15px;font-weight:600;background:transparent;color:inherit;border:1.5px solid var(--line)}.go.now:hover{border-color:var(--accent)}.sur{border-style:dashed;border-color:var(--accent)}.sur .key{color:var(--accent)}.dials+.sur,textarea+.sur{margin-top:14px}.optl{color:var(--accent);font-weight:700}
 .pins{position:relative;width:100vw;margin:0 0 30px calc(50% - 50vw);height:262px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent)}
 .pins .prow{display:flex;width:max-content;height:126px}.pins .r2{margin-top:10px}
 .pins .r1{animation:pan 150s linear infinite}.pins .r2{animation:pan 170s linear infinite reverse}
@@ -350,11 +350,11 @@ const STEPS = [
  {id:"name",type:"contact",title:"What's your name?"},
  {id:"email",type:"contact",title:"Where should we send your matches?"},
  {id:"phone",type:"contact",title:"Your phone number",hint:"Optional."},
- {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"],skip:"Open to anything"},
- {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"],skip:"No preference"},
+ {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"]},
+ {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"]},
  {id:"dials",opt:"sharpen",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
- {id:"must_food",field:"must",type:"multi",opt:"sharpen",title:"Food and drink?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar"],skip:"None of these"},
- {id:"must_space",field:"must",type:"multi",opt:"sharpen",title:"What does the space need?",hint:"Choose any that apply.",opts:["Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access"],other:true,skip:"None of these"},
+ {id:"must_food",field:"must",type:"multi",opt:"sharpen",title:"Food and drink?",hint:"Choose any that apply.",opts:["In-house catering","Bring our own catering","Full bar"]},
+ {id:"must_space",field:"must",type:"multi",opt:"sharpen",title:"What does the space need?",hint:"Choose any that apply.",opts:["Sound and AV","Stage or screen","Outdoor area","Parking or valet","Step-free access"],other:true},
  {id:"vision",type:"long",opt:"sharpen",title:"Describe your event in your own words.",hint:"We use this to draw floor plans for your event.",min:0},
  {id:"decide",type:"single",opt:"details",title:"When do you need to lock in a venue?",hint:"This helps us prioritize your search with venues.",opts:["Within a week","In 2–4 weeks","In 1–3 months","Just researching for now"]},
  {id:"flex",opt:"details",type:"single",title:"How flexible are your dates?",hint:"Flexible dates open up more spaces at the same budget.",opts:["Exact date","Flexible within a week","Flexible within the month","Just exploring"]},
@@ -384,6 +384,9 @@ let GEM_DONE = false;
 const left = s => !(s.id==="setting" && GEM_DONE);
 const qNum = () => STEPS.slice(1,i+1).filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["verify","matching","done"].includes(s.type)).length;
 const qTotal = () => STEPS.filter(s=>left(s) && (s.opt||"")===(STEPS[i].opt||"") && !["intro","verify","matching","done"].includes(s.type)).length;
+// "Surprise Me" on a sharpening question: open to anything there. It counts as answered, and matching goes on the other answers.
+const SURPRISE = new Set(), SPARK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z"/></svg>';
+const surpriseBtn = s => s.opt==="sharpen" ? `<button class="opt sur" data-surprise aria-pressed="${SURPRISE.has(s.id)}"><span class="key">${SPARK}</span><b>Surprise Me</b></button>` : "";
 const SEGMENT = { details: "Important Details", sharpen: "Sharpen Your Matches" };
 // set-up: five choices; the gallery and yoga layouts replace one for the events that need them
 function seatingOpts(){
@@ -504,7 +507,7 @@ function render(){
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
   const cur = A.dials||{};
-  h+=`<div class="dials">`+s.dials.map(([k,label,steps])=>`<div class="dial"><span class="dl">${esc(label)}</span><div class="dopts">${steps.map(o=>`<button class="opt dopt" data-dial="${k}" data-val="${esc(o)}" aria-pressed="${cur[k]===o}"><b>${esc(o)}</b></button>`).join("")}</div></div>`).join("")+`</div>`;
+  h+=`<div class="dials">`+s.dials.map(([k,label,steps])=>`<div class="dial"><span class="dl">${esc(label)}</span><div class="dopts">${steps.map(o=>`<button class="opt dopt" data-dial="${k}" data-val="${esc(o)}" aria-pressed="${cur[k]===o}"><b>${esc(o)}</b></button>`).join("")}</div></div>`).join("")+`</div>`+surpriseBtn(s);
   h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
  }
  if(s.type==="group"){
@@ -517,7 +520,7 @@ function render(){
  }
  if(s.type==="single"||s.type==="multi"){
   const cur = A[s.field||s.id]||(s.type==="multi"?[]:"");
-  h+=`<div class="opts ${s.opts.length>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+`</div>`;
+  h+=`<div class="opts ${s.opts.length+(s.opt==="sharpen")>5?"cols":""}">`+s.opts.map((o,k)=>{const on=s.type==="multi"?cur.includes(o):cur===o;return `<button class="opt" data-opt="${k}" aria-pressed="${on}"><span class="key">${L(k)}</span><b>${esc(o)}</b></button>`}).join("")+surpriseBtn(s)+`</div>`;
   if(s.other) h+=`<input id="oth" type="text" style="margin-top:16px" placeholder="Anything else? (optional)" value="${esc(A.must_other||"")}">`;
   if(s.type==="multi" || (s.type==="single" && (cur || s.opt))) h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   if(s.skip) h+=`<button class="skipl" data-skipall>${esc(s.skip)}</button>`;
@@ -527,7 +530,7 @@ function render(){
  }
  if(s.type==="date") h+=(matchMedia("(pointer: coarse)").matches ? `<label class="datef" for="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="dv ${A.date?"":"empty"}" id="dv">${A.date?esc(dateLabel(A.date)):"Select a date"}</span><input id="f" type="date" min="${today()}" value="${esc(A.date||"")}"></label>` : `<input id="f" type="date" min="${today()}" value="${esc(A.date||"")}">`)+`<div><button class="go" data-next>OK <small>press Enter ↵</small></button></div>`;
  if(s.type==="text") h+=`<input id="f" type="text" placeholder="Type your answer" value="${esc(A[s.id]||"")}"><button class="go" data-next>OK <small>press Enter ↵</small></button>`;
- if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea><button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
+ if(s.type==="long") h+=`<textarea id="f" placeholder="For example: a launch dinner for 120 clients, cocktails at sunset, then seated dinner with a short keynote…">${esc(A.vision||"")}</textarea>${surpriseBtn(s)}<button class="go" data-next>OK <small>Ctrl + Enter</small></button>`;
  if(s.type==="budget"){
   const sug = suggestedBand();
   h+=`<div class="opts">`+BANDS.map((b,k)=>`<button class="opt" data-band="${b.id}" aria-pressed="${A.budget===b.id}"><span class="key">${L(k)}</span><span><b>${esc(b.label)}</b>${b.id===sug?` <span class="sug">Suggested Minimum For This Event</span>`:""}</span></button>`).join("")+`</div>`;
@@ -541,7 +544,7 @@ function render(){
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
- if(s.opt) h+=`<p class="skiprest"><button class="skipl" data-skiprest>${s.opt==="sharpen" ? "Skip sharpening questions" : "Skip details &amp; match now"}</button></p>`;
+ if(s.opt) h+=`<button class="go now" data-confirmnow>Confirm Email &amp; Get Matched</button>`;
  if(s.type==="contact"){
   if(s.id==="name") h+=`<input id="f" type="text" autocomplete="name" aria-label="${esc(s.title)}" placeholder="Full name" value="${esc(A.name||"")}">`;
   if(s.id==="email") h+=`<input id="f" type="email" autocomplete="email" aria-label="${esc(s.title)}" placeholder="${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}" value="${esc(A.email||"")}">`;
@@ -653,6 +656,7 @@ function next(){
  if(s.type==="multi"&&!s.opt&&!(A[s.field||s.id]||[]).length) return err(s.skip ? "Choose at least one, or " + s.skip + "." : "Choose at least one to continue.");
  if(s.type==="text"){const v=document.getElementById("f").value.trim(); if(!v&&!s.optional) return err("Please answer to continue."); A[s.id]=v}
  if(s.type==="long"){const v=document.getElementById("f").value.trim(); if(v.length<s.min) return err("A sentence or two helps us match you well."); A.vision=v}
+ if((s.other&&A.must_other)||(s.type==="long"&&A.vision)) SURPRISE.delete(s.id);
  if(s.type==="budget"&&!A.budget) return err("Choose a budget range.");
  if(s.type==="budget"&&tooLow()&&A.low_ok!==A.budget+"/"+A.guests){A.low_ok=A.budget+"/"+A.guests; return err("Venues rarely respond at this budget. Press OK again to continue anyway.");}
  if(s.type==="contact"){
@@ -701,9 +705,22 @@ function sharpenFields(){
  const o = {}, j = v => JSON.stringify(v||[]);
  ["decide","flex","days","setup","vision","role","company","must_other"].forEach(k => { if(A[k]!==undefined) o[k] = A[k]; });
  if(A.setting) o.setting = j(A.setting); if(A.style) o.style = j(A.style); if(A.must) o.must = j(A.must); if(A.dials) o.dials = JSON.stringify(A.dials);
+ o.surprise = [...SURPRISE].join(",");
  return o;
 }
-function skipRest(){ saveSharpen(); const seg = STEPS[i].opt; const nx = STEPS.findIndex((x,k)=>k>i && x.opt && x.opt!==seg); i = seg==="sharpen" && nx>-1 ? nx : idx("verify"); render(); window.scrollTo(0,0); }
+function surprise(){
+ const s = STEPS[i], at = i, f = s.field||s.id, typed = s.type==="long" ? document.getElementById("f").value.trim() : "";
+ if(s.type==="multi") A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.type==="dials") A.dials = {}; if(s.other) A.must_other = "";
+ if(s.type==="long") A.vision = typed;   // her own words are never thrown away
+ if(!typed) SURPRISE.add(s.id);
+ track("quiz_surprise"); render(); setTimeout(() => { if(i!==at) return; saveSharpen(); i++; render(); window.scrollTo(0,0); }, 320);
+}
+/** Straight to the code from any optional question, keeping what's on screen. */
+function confirmNow(){
+ const s = STEPS[i], el = document.getElementById(s.other ? "oth" : "f"), v = el ? el.value.trim() : "", k = s.other ? "must_other" : s.id;
+ if(el && (v || A[k])) A[k] = v; if(v) SURPRISE.delete(s.id);
+ track("quiz_confirm_early"); saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0);
+}
 function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).catch(()=>{}); }
 function skipStep(){ const s = STEPS[i], f = s.field||s.id; A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
@@ -754,6 +771,7 @@ async function submit(){
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
  const f = s.field||s.id;
+ SURPRISE.delete(s.id);
  if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A.must_other=ot.value; const a=A[f]||[]; let nx=a.includes(o)?a.filter(x=>x!==o):a.concat(o);
   const CATER = ["In-house catering","Bring our own catering"]; if(CATER.includes(o) && nx.includes(o)) nx = nx.filter(x => x===o || !CATER.includes(x)); if(s.max){ const mine=nx.filter(x=>s.opts.includes(x)), rest=nx.filter(x=>!s.opts.includes(x)); nx=rest.concat(mine.slice(-s.max)); } A[f]=nx; render(); }
  else { A[f]=o; render(); setTimeout(next,320); }
@@ -785,12 +803,13 @@ const occasionType = t => { for(const [type, re] of OCCASIONS) if(re.test(t)) re
 app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
  if(t.dataset.gem) pickGem(t);
- else if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; render(); }
+ else if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; SURPRISE.delete("dials"); render(); }
  else if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
  else if(t.dataset.group!==undefined) pickGroup(+t.dataset.group);
  else if(t.dataset.sub!==undefined) pickSub(+t.dataset.sub);
  else if(t.dataset.skipall!==undefined) skipStep();
- else if(t.dataset.skiprest!==undefined) skipRest();
+ else if(t.dataset.surprise!==undefined) surprise();
+ else if(t.dataset.confirmnow!==undefined) confirmNow();
 
  else if(t.dataset.band){ A.budget=t.dataset.band; A.budget_picked=true; render(); }
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
@@ -813,6 +832,7 @@ document.addEventListener("keydown",e=>{
   if(s.type==="budget"&&BANDS[k]){ A.budget=BANDS[k].id; A.budget_picked=true; render(); }
   else if(s.type==="group"&&k<s.groups.length) pickGroup(k);
   else if(s.opts&&k<s.opts.length) pick(k);
+  else if(s.opts&&s.opt==="sharpen"&&k===s.opts.length) surprise();
  }
 });
 document.getElementById("home").href = CITY.home || "/";
