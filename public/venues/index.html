@@ -57,7 +57,7 @@ input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;b
 button.newv{width:100%;background:none;border:0;border-top:1px solid var(--line);text-align:left;color:var(--acc);padding:11px 0}.vres>button.newv:first-child{border-top:0}
 .nvf{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #d1d5db;border-radius:999px;font-size:14px;cursor:pointer;background:#fff}
-.chips input{width:auto;margin:0;accent-color:var(--acc)}.chips label:has(input:checked){border-color:var(--acc);background:#eef5dc;color:var(--acc);font-weight:600}
+.chips input{width:auto;margin:0;accent-color:var(--acc)}.chips input[type=radio]{appearance:none;width:0;height:0;border:0;padding:0}.chips label:has(input:checked){border-color:var(--acc);background:#eef5dc;color:var(--acc);font-weight:600}
 .pill.prem,.t .pill.prem{background:#0f2e22;color:#c6f36b;font-size:11px;padding:1px 8px;vertical-align:2px;display:inline-block}.why{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#f3f6ec}.why summary{cursor:pointer;font-weight:600}.why ul{margin:8px 0 0;padding-left:20px}.why li{margin:2px 0}
 .lh{display:flex;align-items:center;gap:8px}.lh .pill{font-size:11px;padding:1px 8px}.pill.res{background:#fff1d6;color:#8a4b00}
 .sprow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 28px;gap:8px;row-gap:6px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid #eef2e6}.sprow>input:first-child{grid-column:1/-1}.sprow.mut{border:0;padding:0}.sprow.mut span:first-child{display:none}.fp{display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#dde5d6);border-radius:10px;cursor:pointer;font-size:12px;color:var(--mut);background:#fff}.fp.has{background:#eef5dc;color:#3c7a1e;border-color:#d9ef9a;font-weight:700}.fp input{display:none}#sps.cl .sprow,.sprow.mut.cl{grid-template-columns:1fr 1fr 1fr 28px}.rights{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:13px;color:var(--mut)}.rights input{width:auto;margin-top:2px}.sprow button{border:0;background:none;color:var(--mut);font-size:18px}
@@ -80,6 +80,10 @@ nav.tabs{display:none}
 }
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}.ltypes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ltype{border:1px solid var(--line,#dde5d6);border-radius:12px;padding:14px}.ltype .lh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ltype .lprice{font-size:20px;font-weight:800}.ltype p{margin:6px 0 0;font-size:13px;line-height:1.45}
 @media(max-width:720px){.ltypes{grid-template-columns:1fr}}
+.cfact{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}.cfact span{color:var(--mut)}.cfact b{text-align:right}
+.gs h3{font-size:18px;margin:20px 0 4px;letter-spacing:-.01em}.gs .gsq{margin-top:14px}.gs .sprow,.gs .sprow.mut{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 28px;border:0;padding:0}.gs .sprow>input:first-child{grid-column:auto}.gs .sprow.mut span:first-child{display:block}.gs .sprow.mut{font-size:12px;margin-bottom:4px}.gs .sprow.gsp{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:center}.gs .sprow.gsp .fp{min-height:38px}
+.gsb{display:flex;gap:5px;margin:0 0 14px}.gsb i{flex:1;height:5px;border-radius:9px;background:#e5e7eb}.gsb i.on{background:var(--acc)}.gsb i.now{background:#b8e62e}
+.gsn{display:flex;align-items:center;gap:12px}.gsn b{font-size:32px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.gsn em{font-style:normal;font-weight:700;color:var(--acc);white-space:nowrap}.gst{display:flex;align-items:center;gap:12px}.gsn+.gst,[data-gsrank]:not(:empty)+.gst{margin-top:14px}
 .lreal{margin:-4px 0 12px;font-weight:700;color:var(--accent,#3c7a1e)}
 </style></head><body>
 <header class="top"><span class="brand"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tvenues"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#tvenues)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span><small>Partners</small></span><span id="vname"></span><button id="out" style="display:none">Sign out</button></header>
@@ -128,15 +132,9 @@ function login(msg){
 }
 
 /* ---------- claim a venue ---------- */
-/** The claim form's spaces, starting from what the venue's own site or listings say. */
-function claimSpaces(rooms){
-  const rs = rooms.length ? rooms : [{ name: "", seated: "", standing: "" }], srcs = [...new Set(rooms.map(r => r.src).filter(Boolean))];
-  const row = r => `<div class="sprow"><input placeholder="Space name" value="${esc(r.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(r.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" placeholder="${r.max && !r.standing ? "≤" + esc(r.max) : ""}" value="${esc(r.standing)}">${planCell(false)}<button type="button" data-sprm aria-label="Remove">×</button></div>`;
-  return `<div class="lh" style="margin:16px 0 6px"><b style="font-size:14px">Your spaces</b>${srcs.map(x => `<span class="pill res">${esc(x)}</span>`).join("")}</div>
-   <div class="sprow mut cl" style="font-size:12px;margin-bottom:4px"><span>Name</span><span>Seated</span><span>Standing</span><span>Floor Plan</span><span></span></div>
-   <div id="sps" class="cl">${rs.map(row).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`;
-}
-function spaceLines(sep){ sep = sep || "|"; return [...document.querySelectorAll("#sps .sprow")].map(r => valInputs(r).map(i => i.value.replace(sep === "|" ? /\|/g : /[|,]/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + sep + x[1] + sep + x[2]).join("\n"); }
+/** The space rows on the page as "name|seated|standing" lines; a space needs a capacity to count. */
+const spaceLines = () => [...document.querySelectorAll("#sps .sprow")].map(r => valInputs(r).map(i => i.value.replace(/\|/g, " ").trim())).filter(x => x[1] || x[2]).map(x => (x[0] || "Space") + "|" + x[1] + "|" + x[2]).join("\n");
+const spaceRenames = () => [...document.querySelectorAll("#sps .sprow[data-orig]")].map(r => [r.dataset.orig, valInputs(r)[0].value.trim()]).filter(x => x[0] && x[1] && x[0] !== x[1]).map(x => x.join("|").replace(/\n/g, " ")).join("\n");
 /** One floor plan per space: an Upload button in each space row. has = a plan is already on file for that space. */
 const planCell = (has, ro) => `<label class="fp${has ? " has" : ""}" title="${has ? "Floor plan on file. Choose a file to replace it." : "Add this space's floor plan"}">${has ? "✓ Added" : "Upload"}${ro ? "" : `<input type="file" accept=".pdf,image/png,image/jpeg,image/webp" data-fpin>`}</label>`;
 /** Photos per space: several at once. Shown to planners, so only with the venue's word that they may share them. */
@@ -171,19 +169,19 @@ async function claim(p){
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!v.ok) return fail(v.error);
   if (!v.lead.event_type || v.venue.claimed) return claimForm(p, v);
-  const l = v.lead, fact = (k, x) => x ? `<div style="background:#f3f6ec;border-radius:10px;padding:10px 12px"><div class="mut" style="font-size:12px">${k}</div><b style="font-size:15px">${esc(x)}</b></div>` : "";
+  const l = v.lead, fact = (k, x) => x ? `<div class="cfact"><span>${k}</span><b>${esc(x)}</b></div>` : "", sub = (k, x) => x ? `<div class="mut" style="font-size:12px;margin:12px 0 6px">${k}</div>${x}` : "";
   const unsub = v.links.unsub ? `<a href="#a=unsub&m=&p=${encodeURIComponent(v.links.unsub.p)}&v=&t=${encodeURIComponent(v.links.unsub.t)}">Unsubscribe</a>` : "";
+  const more = sub("In the planner's words", l.words ? `<p style="margin:0">"${esc(l.words)}"</p>` : "") + sub("Must-haves", l.must.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${l.must.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : "") + sub("Area", esc(l.area)) +
+    sub("Why you matched", l.why.map(x => `<div style="display:flex;gap:8px;margin:0 0 6px">${CHECK}<span>${esc(x.charAt(0).toUpperCase() + x.slice(1))}</span></div>`).join(""));
   app.innerHTML = card(`${reqTop(v)}
-   <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"><span class="pill Open">New request</span>${l.score ? `<span class="pill Won">${esc(l.score)}% match</span>` : ""}<span class="pill dk">Free lead</span></div>
-   <h1 style="margin:0 0 14px">${esc(reqTitle(l))}</h1>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">${fact("Date", l.date ? l.date + (l.flex && !/exact/i.test(l.flex) ? " (flexible)" : "") : l.month)}${fact("Guests", l.guests + (l.seating ? ", " + l.seating.toLowerCase() : ""))}${fact("Budget", l.budget)}${fact("Area", l.area)}</div>
-   ${l.words ? `<div style="border-left:3px solid #b8e62e;padding:2px 0 2px 12px;margin:0 0 16px"><div class="mut" style="font-size:12px">In the planner's words</div><p style="margin:4px 0 0">"${esc(l.words)}"</p></div>` : ""}
-   ${l.must.length ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Must-haves</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${l.must.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : ""}
-   ${l.why.length ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Why you matched</div>${l.why.map(x => `<div style="display:flex;gap:8px;margin:0 0 6px">${CHECK}<span>${esc(x.charAt(0).toUpperCase() + x.slice(1))}</span></div>`).join("")}` : ""}
-   ${l.open ? `<p style="margin:14px 0 0"><b>Open for ${esc(l.hours_left)} more hour${l.hours_left === 1 ? "" : "s"}.</b>${l.sent_to ? ` Sent to ${esc(l.sent_to)} matched venue${l.sent_to === 1 ? "" : "s"}.` : ""}</p>` : `<p class="ban warn" style="display:block;margin:14px 0 0">This request has closed. Claim your listing to get the next one.</p>`}
+   <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${l.score ? `<span class="pill Won">${esc(l.score)}% match</span>` : ""}<span class="pill dk">Free lead</span></div>
+   <h1 style="margin:0 0 10px">${esc(reqTitle(l))}</h1>
+   ${fact("Date", l.date ? l.date + (l.flex && !/exact/i.test(l.flex) ? " (flexible)" : "") : l.month)}${fact("Guests", l.guests + (l.seating ? ", " + l.seating.toLowerCase() : ""))}${fact("Budget", l.budget)}
+   ${l.open ? "" : `<p class="ban warn" style="display:block;margin:14px 0 0">This request has closed. Claim your listing to get the next one.</p>`}
    <button class="btn full" id="yes" style="margin-top:18px">${l.open ? "I'm interested" : "Claim my listing"}</button>
    ${l.open && v.links.pass ? `<button class="btn sec full" id="no" style="margin-top:8px">Not for us</button>` : ""}
-   <p class="mut" style="font-size:13px;text-align:center;margin:12px 0 0">${l.open ? `The planner's name and contact unlock when you're interested. ` : ""}Your first ${esc(v.free_leads)} leads are free.</p>
+   ${l.open ? `<p style="font-size:13px;text-align:center;margin:12px 0 0">Open for ${esc(l.hours_left)} more hour${l.hours_left === 1 ? "" : "s"}</p>` : ""}
+   ${more ? `<details class="why" style="margin-top:16px"><summary>More details</summary>${more}</details>` : ""}
    <p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">${unsub}</p>`);
   document.getElementById("yes").addEventListener("click", () => claimForm(p, v));
   const no = document.getElementById("no"); if (no) no.addEventListener("click", () => passForm(v));
@@ -203,7 +201,7 @@ function passForm(v){
     app.innerHTML = `<div class="simple"><div class="card pad">${r.html}</div></div>`; scrollTo(0, 0);
   });
 }
-/** Interested (or claiming with no request): the email gets the planner's contact; the details that sharpen matching are optional. */
+/** Interested (or claiming with no request): an email is all it takes. The rest is Get started, inside the portal. */
 function claimForm(p, v){
   const me = storedAuth(), req = v.lead.event_type && !v.venue.claimed;
   app.innerHTML = card(`${req ? reqTop(v) + reqStrip(v) : brand}
@@ -213,25 +211,14 @@ function claimForm(p, v){
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
    <label class="f">Your email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
-   <details class="why" style="margin-top:16px"><summary>Get better-fit requests <span class="mut" style="font-weight:400">· optional</span></summary>
-   <label class="f">Your name</label><input name="name" value="${esc(v.prefill.name || "")}">
-   <label class="f">Phone</label><input name="phone" type="tel" value="${esc(v.prefill.phone || "")}">
-   ${v.options ? `<label class="f">Minimum spend for a private event</label><select name="min_budget"><option value="">Choose</option><option value="none">No minimum</option>${v.options.bands.map(([k, l]) => `<option value="${esc(k)}" ${v.prefill.min_budget === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-   <div class="lh" style="margin:14px 0 8px"><b style="font-size:13px">Events you host</b></div><div class="chips" id="cet">${v.options.event_types.map(x => `<label><input type="checkbox" value="${esc(x)}" ${(v.prefill.event_types || []).indexOf(x) > -1 ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>` : ""}
-   ${claimSpaces(v.prefill.rooms || [])}</details>
    <button class="btn full" id="cgo" style="margin-top:16px">${req && v.lead.open ? "Get the planner's contact" : "Claim"}</button>
    <p class="mut" style="font-size:13px;text-align:center;margin:10px 0 0">Your first ${esc(v.free_leads)} leads are free.</p></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
-    const sp = spaceLines(v.prefill.rooms ? "|" : ", "); if (sp) f.spaces = sp;
-    if (!f.min_budget) delete f.min_budget;
-    if (v.options) { const et = [...document.querySelectorAll("#cet input:checked")].map(x => x.value).join(", "); if (et) f.event_types = et; }
     b.disabled = true; b.textContent = "Checking…";
     const add = me && document.getElementById("addto") && document.getElementById("addto").checked ? { am: me.m, ap: me.p, av: me.v, at: me.t } : {};
     let r; try { r = await call(Object.assign({ a: "api_v_claim" }, p, f, add)); } catch (err) { b.disabled = false; b.textContent = label; return toast("Couldn't reach the server."); }
     if (!r.ok) { b.disabled = false; b.textContent = label; return toast(r.error); }
-    const ups = [...document.querySelectorAll("#sps .sprow")].map(row => ({ room: valInputs(row)[0].value.trim() || "Space", file: (row.querySelector("[data-fpin]") || {}).files ? row.querySelector("[data-fpin]").files[0] : null })).filter(x => x.file);
-    if (ups.length && r.claim_id) { b.textContent = "Uploading floor plans…"; for (const x of ups) { const u = await uploadFloorplan(x.file, { claim: r.claim_id, email: f.email }, x.room); if (!u.ok) toast(u.error || "A floor plan didn't upload. Add it later from your listing."); } }
     claimNext(r, f.email, v.venue.name);
   });
   scrollTo(0, 0);
@@ -318,7 +305,7 @@ async function portal(p, msg){
   try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!D.ok) { if (D.auth === false) { saveAuth(null); return login("Your sign-in link has expired. Request a new one."); } return fail(D.error); }
   if (VEN !== "all" && !D.venues.some(v => v.id === VEN)) VEN = "all";
-  draw(); if (msg) toast(msg);
+  draw(); if (msg) toast(msg); loadFit();
 }
 async function act(r, fields){
   if (busy) return; busy = true; document.querySelectorAll(".btn").forEach(b => b.disabled = true);
@@ -394,8 +381,6 @@ function banners(){
   const b = [], locked = LEADS().filter(l => l.offer).length;
   const bad = D.venues.filter(v => (VEN === "all" || v.id === VEN) && /paused|ranked|hidden/i.test(v.health));
   bad.forEach(v => b.push(`<div class="ban bad"><div><b>${esc(v.name)} is ${esc(v.health)}.</b><div class="mut">Update the leads waiting on you to lift it.</div></div><button class="btn sec" data-tab="leads">Review leads</button></div>`));
-  const tc = toCheck().filter(v => VEN === "all" || v.id === VEN);
-  if (tc.length) b.push(`<div class="ban info"><div><b>${tc.length === 1 ? `Confirm ${esc(tc[0].name)}'s details` : `Confirm details for ${tc.length} venues`}</b><div class="mut">We match planners on what you confirm.</div></div><button class="btn sec" data-lvenue="${esc(tc[0].id)}">Review</button></div>`);
   if (locked) b.push(`<div class="ban warn"><div><b>${locked} new request${locked === 1 ? "" : "s"} to claim</b></div></div>`);
   (D.claims || []).forEach(c => b.push(`<div class="ban info" style="background:#eef5dc"><div><b>We're verifying ${esc(c.venue)}.</b><div class="mut">You'll get an email once it's added to your account.</div></div></div>`));
   return b.join("");
@@ -406,7 +391,7 @@ function vHome(){
   const row = v => { const ls = D.leads.filter(l => forVen(l, v.id) && inRange(l.created)), cl = ls.filter(l => !l.locked).length;
     return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b></td><td class="hm"><span class="pill ${/paused|hidden|ranked|review/i.test(v.health) ? "Open" : "Won"}">${esc(v.health === "ok" ? "Live" : v.health === "in review" ? "In review" : v.health)}</span></td>
       <td class="num">${ls.length}</td><td class="num">${cl}</td><td class="num">${v.ratings ? `${esc(v.rating)} ★ <span class="mut">(${esc(v.ratings)})</span>` : `<span class="mut">–</span>`}</td><td class="num hm">${esc(v.free_left || 0)}</td></tr>`; };
-  return `<h1>Home</h1>${banners()}${filterBar()}
+  return `<h1>Home</h1>${banners()}${gsCard()}${filterBar()}
   <div class="tiles"><div class="tile"><span>New requests</span><b>${xs.filter(l => l.offer).length}</b></div><div class="tile"><span>Waiting on you</span><b>${todo.filter(l => !l.offer).length}</b></div>
   <div class="tile"><span>Leads</span><b>${xs.length}</b></div><div class="tile"><span>Claimed</span><b>${xs.filter(l => !l.locked).length}</b></div><div class="tile" data-tab="leads" data-missed style="cursor:pointer"><span>Missed</span><b>${xs.filter(MISS).length}</b></div></div>
   <div class="card"><h2>Venues</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th class="hm">Status</th><th class="num">Leads</th><th class="num">Claimed</th><th class="num">Rating</th><th class="num hm">Free leads</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div>
@@ -460,7 +445,73 @@ function vLead(l){
    <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
    <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
    <span>${(l.also || []).length ? "Your venues" : "Match"}</span><div>${(l.also || []).length ? matchList(l) : `<b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}`}</div>${l.paid_with ? `<span>Paid</span><div>${l.paid_with === "free" ? "Free lead" : l.paid_with === "credit" ? "1 credit" : money(l.paid)}</div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
-   ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${booking}${finalCard}${statusCard}`;
+   ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${gsTeaser()}${booking}${finalCard}${statusCard}`;
+}
+
+/* ----- Get started: one small question at a time after claiming, with the share of recent requests the venue ranks 80%+ on ----- */
+const GS = [["event_types", "Which events do you host?"], ["spaces", "How many guests can you host?"], ["styles", "What's your space like?"], ["amenities", "What do you offer?"], ["min_budget", "What's your minimum event budget?"], ["photos", "Add photos and floor plans"]];
+let FIT = {}, FITWAS = {}; const GSKIP = new Set();   // FIT: { venue id: { strong, demand } }; FITWAS: the share before the last answer
+const gsDone = (v, k) => k === "photos" ? Object.values(v.listing.photos || {}).some(n => n > 0) || (v.listing.floorplans || 0) > 0 || Object.keys(v.listing.plans || {}).length > 0 : v.listing.fields[k].src === "venue";
+const gsLeft = v => v.listing ? GS.filter(([k]) => !gsDone(v, k)) : [];
+const gsVenue = () => admin() ? D.venues.find(v => (VEN === "all" || v.id === VEN) && gsLeft(v).length) : null;
+const listed = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+/** What recent planners asked for on this step, from real requests. */
+function gsAsk(v, k){
+  const d = (FIT[v.id] || {}).demand; if (!d) return "";
+  const top = (o, n) => Object.entries(o || {}).filter(x => x[0] !== "Something else").sort((a, b) => b[1] - a[1]).slice(0, n);
+  if (k === "event_types") { const t = top(d.events, 3); return t.length ? "Planners ask most for: " + listed(t.map(x => x[0].charAt(0).toLowerCase() + x[0].slice(1))) + "." : ""; }
+  if (k === "amenities") { const t = top(d.amenities, 2); return t.length ? "Planners ask most for: " + listed(t.map(([x, n]) => `${x.charAt(0).toLowerCase() + x.slice(1)} (${n}%)`)) + "." : ""; }
+  if (k === "min_budget") { const t = top(d.budgets, 1)[0], b = t && D.options.bands.find(x => x[0] === t[0]); return b ? `Most common budget: ${b[1]} (${t[1]}% of requests).` : ""; }
+  if (k === "spaces" && d.guests && d.guests[0] < d.guests[1]) return `Most requests are for ${d.guests[0]} to ${d.guests[1]} guests.`;
+  return "";
+}
+function gsRank(v){
+  const f = FIT[v.id]; if (!f) return "";
+  const was = FITWAS[v.id];
+  return `<div class="gsn"><b>${f.strong}%</b><span>of recent planner requests would have ranked you 80% or higher${was != null && f.strong > was ? ` <em>Up from ${was}%</em>` : ""}</span></div>`;
+}
+function gsBody(v, k){
+  const F = v.listing.fields, val = F[k] ? F[k].value : "";
+  if (k === "spaces") { const sp = (val || []).length ? val : [{ name: "", seated: "", standing: "" }];
+    return `<div class="sprow mut"><span>Space</span><span>Seated</span><span>Standing</span><span></span></div><div id="sps">${sp.map(s => `<div class="sprow" data-orig="${esc(s.name)}"><input aria-label="Space name" placeholder="Main room" value="${esc(s.name)}"><input type="number" inputmode="numeric" aria-label="Seated" value="${esc(s.seated)}"><input type="number" inputmode="numeric" aria-label="Standing" value="${esc(s.standing)}"><button type="button" data-sprm aria-label="Remove">×</button></div>`).join("")}</div><button type="button" class="btn sec" data-spadd style="height:32px;font-size:13px">Add a space</button>`; }
+  if (k === "photos") { const names = (F.spaces.value || []).map(s => s.name).filter(Boolean), PL = v.listing.plans || {}, PH = v.listing.photos || {}, key = n => n.trim().toLowerCase();
+    return `<div class="sprow gsp mut"><span>Space</span><span>Floor plan</span><span>Photos</span></div>${(names.length ? names : [v.name]).map(n => `<div class="sprow gsp"><b>${esc(n)}</b><input type="hidden" value="${esc(n)}">${planCell(!!(PL[key(n)] || []).length)}${photoCell(PH[key(n)] || 0)}</div>`).join("")}${v.listing.photo_rights ? RIGHTS.replace("data-rights", "data-rights checked") : RIGHTS}`; }
+  if (k === "min_budget") return `<div class="chips">${[["", "No minimum"]].concat(D.options.bands).map(([x, l]) => `<label><input type="radio" name="gsb" value="${esc(x)}" ${F[k].src && x === val ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>`;
+  return `<div class="chips" data-gsc>${D.options.tags[k].map(x => `<label><input type="checkbox" value="${esc(x)}" ${(val || []).indexOf(x) > -1 ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>`;
+}
+function gsCard(){
+  const v = gsVenue(); if (!v) { const w = D.venues.find(x => (VEN === "all" ? D.venues.length === 1 : x.id === VEN)); return admin() && w && FIT[w.id] ? `<div class="card gs">${gsRank(w)}</div>` : ""; }
+  const left = gsLeft(v), step = left.find(([k]) => !GSKIP.has(v.id + k)), done = GS.length - left.length;
+  const bar = `<div class="gsb">${GS.map(([k]) => `<i class="${gsDone(v, k) ? "on" : step && step[0] === k ? "now" : ""}"></i>`).join("")}</div>`;
+  const head = `<div class="lh" style="justify-content:space-between;margin:0 0 10px"><h2 style="margin:0">Get started${multi() ? " · " + esc(v.name) : ""}</h2><span class="mut" style="font-size:13px">${done} of ${GS.length} done</span></div>${bar}<div data-gsrank="${esc(v.id)}">${gsRank(v)}</div>`;
+  if (!step) return `<div class="card gs">${head}<p style="margin:16px 0 0"><button class="btn sec" data-gsall="${esc(v.id)}">Finish setup</button></p></div>`;
+  LVEN = v.id;
+  return `<div class="card gs" id="gs">${head}<h3>${step[1]}</h3><p class="mut" data-gsask style="margin:0">${esc(gsAsk(v, step[0]))}</p><div class="gsq">${gsBody(v, step[0])}</div>
+   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" data-gsave="${step[0]}" data-gv="${esc(v.id)}">${step[0] === "photos" ? "Done" : "Save"}</button><button class="btn sec" data-gskip="${esc(v.id + step[0])}">Skip</button></div></div>`;
+}
+/** Under a lead: the number and one button, so a venue that just claimed sees what setup is worth. */
+function gsTeaser(){
+  const v = gsVenue(); if (!v) return "";
+  return `<div class="card gs"><div data-gsrank="${esc(v.id)}">${gsRank(v)}</div><div class="gst"><button class="btn" data-gsall="${esc(v.id)}">Get started</button><span class="mut" style="font-size:13px">${GS.length - gsLeft(v).length} of ${GS.length} done</span></div></div>`;
+}
+function gsave(k, id){
+  const v = D.venues.find(x => x.id === id), f = { venue: id };
+  if (k === "photos") { if (!gsDone(v, k)) return toast("Add a photo or floor plan first, or skip."); draw(); return scrollTo(0, 0); }
+  if (k === "spaces") { f.spaces = spaceLines(); f.renames = spaceRenames(); if (!f.spaces) return toast("Add a seated or standing number."); }
+  else if (k === "min_budget") { const r = document.querySelector("#gs [name=gsb]:checked"); if (!r) return toast("Pick one."); f.min_budget = r.value; }
+  else { f[k] = [...document.querySelectorAll("#gs [data-gsc] input:checked")].map(i => i.value).join("; "); if (!f[k]) return toast(k === "event_types" ? "Pick at least one." : "Pick at least one, or skip."); }
+  const was = (FIT[id] || {}).strong;
+  return act("listing", f).then(() => loadFit(id, was));
+}
+/** The numbers come after the page, and fill in without a redraw, so nothing being typed is lost. */
+async function loadFit(id, was){
+  if (!admin() || !D.venues.length) return;
+  const r = await call(Object.assign({ a: "api_v_fit" }, AUTH)).catch(() => null); if (!r || !r.ok || !D) return;
+  const first = !Object.keys(FIT).length; FIT = r.venues || {}; if (id) FITWAS = { [id]: was };
+  const g = document.getElementById("gs"), v = gsVenue();
+  document.querySelectorAll("[data-gsrank]").forEach(x => { const w = D.venues.find(y => y.id === x.dataset.gsrank); if (w) x.innerHTML = gsRank(w); });
+  if (g && v) { const ask = g.querySelector("[data-gsask]"), b = g.querySelector("[data-gsave]"); if (ask && b) ask.textContent = gsAsk(v, b.dataset.gsave); }
+  if (first && !v && TAB === "home") draw();   // set up already: the number has its own card
 }
 
 /* ----- Venues: the operator's venues, each with its own page (like products in a store) ----- */
@@ -534,7 +585,7 @@ function listingBody(v){
 document.addEventListener("change", async e => {
   if ("phin" in e.target.dataset && e.target.files.length) {
     const cell = e.target.closest(".fp"), row = e.target.closest(".sprow"), room = valInputs(row)[0].value.trim(), files = [...e.target.files];
-    if (!rightsOk()) { e.target.value = ""; return toast("Tick the photo box below the spaces first."); }
+    if (!rightsOk()) { e.target.value = ""; return toast("Tick the photo box below first."); }
     if (!room) { e.target.value = ""; return toast("Name the space first."); }
     e.target.disabled = true; let ok = 0;
     for (const [i, file] of files.entries()) { toast(`Uploading ${i + 1} of ${files.length}…`); const r = await uploadPhoto(file, { venue: LVEN, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }, room); if (r.ok) ok++; else toast(r.error || "A photo didn't upload."); }
@@ -545,15 +596,13 @@ document.addEventListener("change", async e => {
   }
   if (!("fpin" in e.target.dataset) || !e.target.files[0]) return;
   const cell = e.target.closest(".fp"), row = e.target.closest(".sprow"), room = valInputs(row)[0].value.trim(), fname = e.target.files[0].name;
-  if (!document.getElementById("cf")) {   // portal listing: save right away
-    if (!room) { e.target.value = ""; return toast("Name the space first."); }
-    e.target.disabled = true; toast("Uploading…");
-    const r = await uploadFloorplan(e.target.files[0], Object.assign({ venue: LVEN }, { am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }), room);
-    e.target.disabled = false; e.target.value = "";
-    if (!r.ok) return toast(r.error || "Please try again.");
-    const lv = D.venues.find(x => x.id === LVEN); if (lv && lv.listing) { const k = room.toLowerCase(); lv.listing.plans = lv.listing.plans || {}; (lv.listing.plans[k] = lv.listing.plans[k] || []).push(fname); }
-  }
-  cell.classList.add("has"); cell.firstChild.textContent = "✓ Added"; if (document.getElementById("cf")) cell.title = fname; else toast("Floor plan saved for " + room + ".");
+  if (!room) { e.target.value = ""; return toast("Name the space first."); }
+  e.target.disabled = true; toast("Uploading…");
+  const r = await uploadFloorplan(e.target.files[0], { venue: LVEN, am: AUTH.m, ap: AUTH.p, av: AUTH.v, at: AUTH.t }, room);
+  e.target.disabled = false; e.target.value = "";
+  if (!r.ok) return toast(r.error || "Please try again.");
+  const lv = D.venues.find(x => x.id === LVEN); if (lv && lv.listing) { const k = room.toLowerCase(); lv.listing.plans = lv.listing.plans || {}; (lv.listing.plans[k] = lv.listing.plans[k] || []).push(fname); }
+  cell.classList.add("has"); cell.firstChild.textContent = "✓ Added"; toast("Floor plan saved for " + room + ".");
 });
 function listingFields(){
   const g = id => (document.getElementById("l_" + id) || {}).value || "";
@@ -561,7 +610,7 @@ function listingFields(){
   ["space_type", "area", "website", "events_page", "contact_name", "contact_email", "contact_phone", "absmax", "hire", "min_budget", "hours", "food", "overview", "rules"].forEach(k => f[k] = g(k).trim());
   document.querySelectorAll("[data-chips]").forEach(c => f[c.dataset.chips] = [...c.querySelectorAll("input:checked")].map(i => i.value).join("; "));
   f.spaces = [...document.querySelectorAll("#sps .sprow")].map(r => valInputs(r).map(i => i.value.replace(/\|/g, " ").trim())).filter(x => x[0] || x[1] || x[2]).map(x => (x[0] || "Space") + "|" + x[1] + "|" + x[2]).join("\n");
-  f.renames = [...document.querySelectorAll("#sps .sprow[data-orig]")].map(r => [r.dataset.orig, valInputs(r)[0].value.trim()]).filter(x => x[0] && x[1] && x[0] !== x[1]).map(x => x.join("|").replace(/\n/g, " ")).join("\n");
+  f.renames = spaceRenames();
   return f;
 }
 function vAnalytics(){
@@ -692,7 +741,10 @@ app.addEventListener("input", e => { if (!(e.target.dataset && e.target.dataset.
   FILT.h = setTimeout(() => { const pos = e.target.selectionStart; draw(); const q = document.querySelector('[data-f="q"]'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); });
 app.addEventListener("click", e => {
   if (!D || e.target.closest(".simple,.login")) return;
-  const t = e.target.closest("[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-vback],[data-opsave],[data-notify],[data-managed],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
+  const t = e.target.closest("[data-gsave],[data-gskip],[data-gsall],[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-vback],[data-opsave],[data-notify],[data-managed],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
+  if (t.dataset.gsave) { gsave(t.dataset.gsave, t.dataset.gv); return; }
+  if (t.dataset.gskip) { GSKIP.add(t.dataset.gskip); draw(); return; }
+  if (t.dataset.gsall) { GS.forEach(([k]) => GSKIP.delete(t.dataset.gsall + k)); TAB = "home"; OPEN = null; draw(); scrollTo(0, 0); return; }
   if ("newv" in t.dataset) { newVenueForm(); return; }
   if ("nvcancel" in t.dataset) { const vf = document.getElementById("vfind"); findVenues(vf.value, document.getElementById("vcity").value); return; }
   if ("addv" in t.dataset) { const g = id => document.getElementById(id).value.trim();
