@@ -168,7 +168,7 @@ async function claim(p){
   topbar(false); loading();
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!v.ok) return fail(v.error);
-  if (!v.lead.event_type || v.venue.claimed) return claimForm(p, v);
+  if (!v.lead.event_type || v.venue.claimed || p.team) return claimForm(p, v);   // Yes or No to "Do you have the team to close this lead?" in the email: claiming the venue is the first step
   const l = v.lead, fact = (k, x) => x ? `<div class="cfact"><span>${k}</span><b>${esc(x)}</b></div>` : "", sub = (k, x) => x ? `<div class="mut" style="font-size:12px;margin:12px 0 6px">${k}</div>${x}` : "";
   const unsub = v.links.unsub ? `<a href="#a=unsub&m=&p=${encodeURIComponent(v.links.unsub.p)}&v=&t=${encodeURIComponent(v.links.unsub.t)}">Unsubscribe</a>` : "";
   const more = sub("In the planner's words", l.words ? `<p style="margin:0">"${esc(l.words)}"</p>` : "") + sub("Must-haves", l.must.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${l.must.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>` : "") + sub("Area", esc(l.area)) +
@@ -203,15 +203,15 @@ function passForm(v){
 }
 /** Interested (or claiming with no request): an email is all it takes. The rest is Get started, inside the portal. */
 function claimForm(p, v){
-  const me = storedAuth(), req = v.lead.event_type && !v.venue.claimed;
+  const me = storedAuth(), req = v.lead.event_type && !v.venue.claimed, step = req && p.team;
   app.innerHTML = card(`${req ? reqTop(v) + reqStrip(v) : brand}
-   <h1 style="margin:6px 0 4px">${req ? (v.lead.open ? "Where should we send the planner's contact?" : "Claim " + esc(v.venue.name)) : "Claim " + esc(v.venue.name)}</h1>${req ? "" : `<p class="mut" style="margin:0">${esc(where(v.venue))}</p>`}
+   <h1 style="margin:6px 0 4px">${step ? "Step 1: Claim " + esc(v.venue.name) : req ? (v.lead.open ? "Where should we send the planner's contact?" : "Claim " + esc(v.venue.name)) : "Claim " + esc(v.venue.name)}</h1>${req ? "" : `<p class="mut" style="margin:0">${esc(where(v.venue))}</p>`}
    ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
    <form id="cf">
    ${me ? `<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="addto" checked style="width:auto;margin-top:3px"> <span>Add it to the account you're signed in to</span></label>` : ""}
    <label class="f">Your email</label><input name="email" type="email" required value="${esc(me ? decodeURIComponent(me.m) : v.prefill.email)}">
    <p class="mut" style="font-size:13px;margin:6px 0 0">An email at ${esc(v.venue.site || "your venue's website")} verifies you instantly.</p>
-   <button class="btn full" id="cgo" style="margin-top:16px">${req && v.lead.open ? "Get the planner's contact" : "Claim"}</button>
+   <button class="btn full" id="cgo" style="margin-top:16px">${req && v.lead.open && !step ? "Get the planner's contact" : "Claim"}</button>
    <p class="mut" style="font-size:13px;text-align:center;margin:10px 0 0">Your first ${esc(v.free_leads)} leads are free.</p></form>`);
   document.getElementById("cf").addEventListener("submit", async e => {
     e.preventDefault(); const f = {}; new FormData(e.target).forEach((x, k) => f[k] = x); const b = document.getElementById("cgo"), label = b.textContent;
