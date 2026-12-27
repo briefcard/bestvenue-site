@@ -3,7 +3,8 @@
 
 Run from the repo root:  python3 source/release.py [--dry-run] [--merge]
 Without --merge it opens a pull request for Gomeh to approve; --merge publishes it (only with his standing approval).
-Needs: gh signed in with push access to briefcard/bestvenue-site; BV_SUBMIT_SECRET (the public site token).
+Needs: gh signed in with push access to briefcard/bestvenue-site; BV_SUBMIT_SECRET (the public site token);
+BV_BUILD_TOKEN (private: the same value as BUILD_TOKEN in Render, reads the list pages' venues).
 Stops without publishing if any check fails. Prints a short report either way.
 """
 import filecmp, json, os, re, shutil, subprocess, sys
@@ -21,6 +22,7 @@ def stop(msg):
 if not DRY: run(["git", "checkout", "-q", "main"]); run(["git", "pull", "-q", "origin", "main"])
 env = dict(os.environ, BV_SUBMIT_URL=os.environ.get("BV_SUBMIT_URL", "https://api.bestvenue.ai"))
 if not env.get("BV_SUBMIT_SECRET"): stop("BV_SUBMIT_SECRET is not set")
+if not env.get("BV_BUILD_TOKEN"): stop("BV_BUILD_TOKEN is not set")
 b = subprocess.run([sys.executable, "build.py"], cwd=SRC, env=env, text=True, capture_output=True)
 print(b.stdout[-1500:])
 if b.returncode != 0 or "seo: API" in b.stderr: stop("build failed or the API was unreachable:\n" + b.stderr[-1500:])
