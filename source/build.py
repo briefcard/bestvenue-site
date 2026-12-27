@@ -770,7 +770,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     notice = ""
     head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div>'
     if own:
-        slides = "".join(f'<figure class="slide">{PH.tag(p, r, "(max-width:700px) 100vw, 1180px", i == 0, "height:auto")}{f'<figcaption class="vcredit">Photo: {e(p["credit"])}</figcaption>' if p["credit"] else ""}</figure>' for i, p in enumerate(own))
+        slides = "".join(f'<figure class="slide">{PH.tag(p, r, "(max-width:700px) 100vw, 1180px", i == 0, "height:auto")}{f'<figcaption class="vcredit" style="left:12px;right:auto">Photo: {e(p["credit"])}</figcaption>' if p["credit"] else ""}</figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
         frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
     elif v.get("event_photos"):
