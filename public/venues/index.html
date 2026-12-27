@@ -121,13 +121,13 @@ const fail = m => app.innerHTML = card(`${brand}<p style="margin:0 0 6px;font-we
 function topbar(show){ document.getElementById("out").style.display = show ? "" : "none"; if (!show) document.getElementById("vname").textContent = ""; }
 
 /* ---------- sign in ---------- */
-function login(msg){
+function login(msg, lead, v){   // lead: the sign-in link opens on it (the venue v is already claimed)
   D = null; topbar(false);
-  app.innerHTML = `<div class="login"><form id="lf">${brand}<p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>
+  app.innerHTML = `<div class="login"><form id="lf">${brand}${lead ? `<h1 style="margin:0 0 6px">Sign in to open this lead</h1><p class="mut" style="margin:0 0 18px">${esc(v.venue.name)} is already claimed.</p>` : `<p class="mut" style="margin:0 0 18px">Venue partners only. We'll email you a sign-in link.</p>`}
    <input id="le" type="email" required placeholder="you@yourvenue.com" autocomplete="email"><button class="btn full" style="margin-top:12px">Email me a link</button>
-   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">Manage a venue but don't have a login yet? <a href="#a=find">Find and claim your venue</a></p></form></div>`;
+   <p id="lm" class="mut" style="margin:12px 0 0">${esc(msg || "")}</p><p class="mut" style="margin:16px 0 0;font-size:13px">${lead ? `Not on its account? <a href="${esc(location.hash)}&ask=1">Request access</a>` : `Manage a venue but don't have a login yet? <a href="#a=find">Find and claim your venue</a>`}</p></form></div>`;
   document.getElementById("lf").addEventListener("submit", async e => { e.preventDefault(); const m = document.getElementById("lm"); m.textContent = "Sending…";
-    try { const r = await call({ a: "api_v_login", email: document.getElementById("le").value.trim() }); m.textContent = r.msg || "If that email is on file, a sign-in link is on its way."; }
+    try { const r = await call(Object.assign({ a: "api_v_login", email: document.getElementById("le").value.trim() }, lead ? { lead } : {})); m.textContent = r.msg || "If that email is on file, a sign-in link is on its way."; }
     catch (err) { m.textContent = "Couldn't reach the server. Try again."; } });
 }
 
@@ -168,6 +168,7 @@ async function claim(p){
   topbar(false); loading();
   let v; try { v = await call(Object.assign({ a: "api_v_claim_view" }, p)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!v.ok) return fail(v.error);
+  if (v.venue.claimed && !p.ask) return claimedOpen(p, v);
   if (!v.lead.event_type || v.venue.claimed || p.team) return claimForm(p, v);   // Yes or No to "Do you have the team to close this lead?" in the email: claiming the venue is the first step
   const l = v.lead, fact = (k, x) => x ? `<div class="cfact"><span>${k}</span><b>${esc(x)}</b></div>` : "", sub = (k, x) => x ? `<div class="mut" style="font-size:12px;margin:12px 0 6px">${k}</div>${x}` : "";
   const unsub = v.links.unsub ? `<a href="#a=unsub&m=&p=${encodeURIComponent(v.links.unsub.p)}&v=&t=${encodeURIComponent(v.links.unsub.t)}">Unsubscribe</a>` : "";
@@ -187,6 +188,14 @@ async function claim(p){
   const no = document.getElementById("no"); if (no) no.addEventListener("click", () => passForm(v));
   scrollTo(0, 0);
 }
+/** The venue was claimed after this email went out: its lead is in the portal, so skip the claim. Signed in: open it (or the listing). If not: a sign-in link that opens it. */
+async function claimedOpen(p, v){
+  const me = storedAuth(), opp = v.lead.opp_id;
+  if (me) { const d = await call(Object.assign({ a: "api_v_portal" }, me)).catch(() => null);
+    if (d && d.ok && opp && d.leads.some(l => l.opp_id === opp)) return portal(Object.assign({}, me, { lead: opp, team: p.team || "" }));
+    if (d && d.ok && !opp && d.venues.some(x => x.id === v.venue.id)) return portal(Object.assign({}, me, { venue: v.venue.id })); }
+  return opp ? login("", opp, v) : claimForm(p, v);
+}
 function passForm(v){
   app.innerHTML = card(`${reqTop(v)}${reqStrip(v)}<h1 style="margin:0 0 12px">What made this one a miss?</h1>
    <form id="pf">${PASS_WHY.map(w => `<label style="display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #e5e7eb"><input type="radio" name="why" value="${esc(w)}" required style="width:auto;margin:0;accent-color:#3c7a1e">${esc(w)}</label>`).join("")}
@@ -204,7 +213,7 @@ function passForm(v){
 /** Interested (or claiming with no request): an email is all it takes. The rest is Get started, inside the portal. */
 function claimForm(p, v){
   const me = storedAuth(), req = v.lead.event_type && !v.venue.claimed, step = req && p.team;
-  app.innerHTML = card(`${req ? reqTop(v) + reqStrip(v) : brand}
+  app.innerHTML = card(`${req && (v.lead.open || !step) ? reqTop(v) + reqStrip(v) : brand}
    <h1 style="margin:6px 0 4px">${step ? "Step 1: Claim " + esc(v.venue.name) : req ? (v.lead.open ? "Where should we send the planner's contact?" : "Claim " + esc(v.venue.name)) : "Claim " + esc(v.venue.name)}</h1>${req ? "" : `<p class="mut" style="margin:0">${esc(where(v.venue))}</p>`}
    ${v.venue.claimed ? `<p class="ban warn" style="display:block">This venue is already managed on BestVenue.ai. You can still ask for access: we'll check with the current account and confirm with you.</p>` : ""}
    <form id="cf">
@@ -300,11 +309,14 @@ app.addEventListener("submit", async e => {
 });
 
 /* ---------- the portal ---------- */
+/** From an offer email: straight to that lead (lead=), or the venue's listing (venue=). team= is the answer to "Do you have the team to close this lead?". */
 async function portal(p, msg){
   saveAuth({ m: p.m, p: p.p, v: p.v, t: p.t }); loading();
-  try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH)); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
+  if (p.lead) { TAB = "leads"; OPEN = p.lead; } else if (p.venue) { TAB = "venues"; LVEN = VPAGE = p.venue; }
+  try { D = await call(Object.assign({ a: "api_v_portal" }, AUTH, p.lead && p.team ? { lead: p.lead, team: p.team } : {})); } catch (e) { return fail("We couldn't reach the server. Please refresh."); }
   if (!D.ok) { if (D.auth === false) { saveAuth(null); return login("Your sign-in link has expired. Request a new one."); } return fail(D.error); }
   if (VEN !== "all" && !D.venues.some(v => v.id === VEN)) VEN = "all";
+  if (p.venue && !D.venues.some(v => v.id === p.venue)) VPAGE = null;
   draw(); if (msg) toast(msg); loadFit();
 }
 async function act(r, fields){
