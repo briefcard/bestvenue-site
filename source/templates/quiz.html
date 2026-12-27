@@ -329,6 +329,7 @@ if(location.hash==="#demo") setTimeout(demo,0);
 
 let rz; addEventListener("resize",()=>{ if(STEPS[i].type!=="matching") return; clearTimeout(rz); rz=setTimeout(render,300); });
 
+const COMPANY_EVENT = /^(Company or holiday party|Product launch or brand activation|Corporate event|Conference, meeting or offsite)$/;
 const STEPS = [
  {id:"welcome",type:"intro",title:"Find the best venue for your "+CITY.name+" event.",hint:"Free forever. Takes under 2 minutes. Powered by AI."},
  {id:"event_type",type:"group",title:"What are you planning?",hint:"Free · under 2 minutes",groups:[
@@ -340,7 +341,7 @@ const STEPS = [
    {label:"Wedding",value:"Wedding"},
    {label:"Gallery, pop-up or exhibition",value:"Gallery, pop-up or exhibition"},
    {label:"Something else",other:true}]},
- {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",presets:[25,50,100,200,500,1000]},
+ {id:"guests",type:"number",title:"How many guests?",hint:"A best guess is fine.",get presets(){ return COMPANY_EVENT.test(A.event_type||"") ? [50,100,200,300,500,1000] : [25,50,100,200,500,1000]; }},
  {id:"seating",type:"single",title:"How should guests be set up?",hint:"We'll lay out the space so every guest has a place.",get opts(){ return seatingOpts(); }},
  {id:"date",type:"date",title:"When is it?",hint:"Pick the first event day. A best guess is fine."},
  {id:"area",type:"multi",title:"Any preferred areas?",opts:[...CITY.areas],skip:"No preference"},
@@ -438,13 +439,16 @@ const LOOKS = [[/rooftop/,"rooftops",["Rooftop"],1],[/warehouse|loft/,"lofts and
  [/corporate|conference|meeting|offsite|seminar|company|launch|activation/,"corporate venues",["Warehouse or loft","Ballroom or hall","Rooftop"],0]];
 const LOOK = (() => {
  const q = new URLSearchParams(location.search), kw = (q.get("kw")||"").toLowerCase().slice(0,80);
- const by = { "Private celebration":"party", "Wedding":"wedding", "Corporate event":"corporate" }[q.get("type")] || "";
+ const by = { "Private celebration":"party", "Wedding":"wedding", "Corporate event":"corporate", "Product launch or brand activation":"corporate", "Company or holiday party":"corporate", "Conference, meeting or offsite":"corporate" }[q.get("type")] || "";
  const l = LOOKS.find(x => x[0].test(kw)) || LOOKS.find(x => by && x[0].test(by)) || [null,"venues",[],0];
  const place = CITY.areas.flatMap(a => a.split(" / ").map(n => [n,a])).find(([n]) => kw.includes(n.toLowerCase()));
- return { noun:l[1], first:l[2], pick:l[3] ? l[2] : [], where:place ? place[0] : CITY.name, area:place ? place[1] : "" };
+ const where = place ? place[0] : CITY.name;
+ // company events: what sells a corporate planner is a space their guests don't already know, not another list
+ const title = l[1]==="corporate venues" ? `Find ${/^[AEIOU]/.test(where) ? "an" : "a"} ${where} venue your guests haven’t seen yet` : `Find ${where}’s hidden gem ${l[1]}`;
+ return { title, first:l[2], pick:l[3] ? l[2] : [], area:place ? place[1] : "" };
 })();
 const gemsHtml = () => { const at = x => { const k = LOOK.first.indexOf(x[0]); return k < 0 ? 9 : k; };
- return `<section class="gems"><h1>Find ${esc(LOOK.where)}’s hidden gem ${esc(LOOK.noun)}</h1><div class="grow" role="group" aria-label="Kinds of space">${[...GEMS].sort((a,b) => at(a)-at(b)).map(([v,label,img]) => `<button class="gem" data-gem="${v}" aria-pressed="${(A.setting||[]).includes(v)}"><picture><source srcset="/brand/${img}.webp" type="image/webp"><img src="/brand/${img}.jpg" alt="" decoding="async"></picture><b>${label}</b><i aria-hidden="true">✓</i></button>`).join("")}</div></section>`; };
+ return `<section class="gems"><h1>${esc(LOOK.title)}</h1><div class="grow" role="group" aria-label="Kinds of space">${[...GEMS].sort((a,b) => at(a)-at(b)).map(([v,label,img]) => `<button class="gem" data-gem="${v}" aria-pressed="${(A.setting||[]).includes(v)}"><picture><source srcset="/brand/${img}.webp" type="image/webp"><img src="/brand/${img}.jpg" alt="" decoding="async"></picture><b>${label}</b><i aria-hidden="true">✓</i></button>`).join("")}</div></section>`; };
 // toggled in place, so the row keeps its scroll position
 function pickGem(b){ const v = b.dataset.gem, a = A.setting||[], on = !a.includes(v); A.setting = on ? a.concat(v) : a.filter(x => x!==v); b.setAttribute("aria-pressed", on); if(on) track("quiz_browse_pick", { setting: v }); }
 const PIN = (n, k) => { const p = PINS[n]; return `<figure class="pin w${k % 5}"><picture><source srcset="/brand/${p[0]}.webp" type="image/webp"><img src="/brand/${p[0]}.jpg" alt="" decoding="async"></picture><figcaption><b>${p[1]}</b>${p[2]}</figcaption></figure>`; };
