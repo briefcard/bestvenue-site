@@ -76,8 +76,10 @@ FIND_CSS = """<style>
 </style>"""
 
 HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6 4.3 13a5 5 0 0 1 7-7.1l.7.7.7-.7a5 5 0 0 1 7 7.1z"/></svg>'
+CLOSED = set()   # venues we can't send requests to right now (build.py, fetch_similar): no heart, and their button finds similar ones
 def heart(vid, name, cls="hb", label=""):
     """Saves the venue in this browser (SAVE_JS). label: a button with words, for the venue's own page."""
+    if vid in CLOSED: return ""
     return f'<button type="button" class="{cls}" data-save="{e(vid)}" data-name="{e(name)}" aria-pressed="false" aria-label="Save {e(name)}">{HEART}{f"<span>{label}</span>" if label else ""}</button>'
 
 SAVE_CSS = """<style>
