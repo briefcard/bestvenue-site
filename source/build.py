@@ -628,7 +628,7 @@ def seo_card(v, start, root, vhref=None, city=""):
             + seo_reviews(v)
             + (f'<div class="chips">{chips}</div>' if chips else "")
             + ("" if v.get("claimed") else f'<a class="claim" href="{claim}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(v["name"])}" rel="nofollow">Own this venue? Claim it</a>')
-            + f'</div><a class="btn sec" href="{start}" data-venue="{e(v["name"])}" data-venue-id="{e(v["id"])}">Check fit</a>{VD.heart(v["id"], v["name"]) if v["id"] in DIRECTORY else ""}</article>')
+            + f'</div><a class="btn sec" href="{cta(v["id"], start)[0]}" data-venue="{e(v["name"])}" data-venue-id="{e(v["id"])}">{cta(v["id"], start, True)[1]}</a>{VD.heart(v["id"], v["name"]) if v["id"] in DIRECTORY else ""}</article>')
 
 VENUE_JS = r"""(function(){
 document.querySelectorAll('[data-carousel]').forEach(function(c){var t=c.querySelector('.track'),n=t.children.length,k=c.querySelector('.vcount b');if(n<2)return;
@@ -648,16 +648,20 @@ fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.pl
  var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
 
 def fetch_similar():
-    """{venue id: the ids most like it}, from the matcher's own fields (the API's similar_spaces). No token: it returns only ids of listed venues."""
+    """similar: {venue id: the ids most like it}, from the matcher's own fields; closed: the venues we can't send requests to right now (the API's similar_spaces). No token: only ids of listed venues."""
     cache = os.path.join(HERE, "seo", "cache", "similar.json")
     if SITE["submit_url"] and not os.environ.get("BV_SEO_OFFLINE"):
         try:
             r = json.loads(urllib.request.urlopen(SITE["submit_url"].rstrip("/") + "/?a=similar_spaces", timeout=120).read())
-            if r.get("ok") and r.get("similar"): json.dump(r["similar"], open(cache, "w"), indent=0, sort_keys=True); return r["similar"]
+            if r.get("ok") and r.get("similar"): json.dump({k: r.get(k) for k in ("similar", "closed")}, open(cache, "w"), indent=0, sort_keys=True); return r
         except Exception as ex: print("similar spaces: API unreachable:", ex, file=sys.stderr)
     return json.load(open(cache)) if os.path.exists(cache) else {}
-DIRECTORY = VD.load(); SIMILAR = fetch_similar() if DIRECTORY else {}; DROWS = list(DIRECTORY.values())   # the public venue directory (directory.py); empty without BV_DIRECTORY
+DIRECTORY = VD.load(); _SIM = fetch_similar() if DIRECTORY else {}; SIMILAR = _SIM.get("similar") or {}; VD.CLOSED.update(_SIM.get("closed") or []); DROWS = list(DIRECTORY.values())   # the public venue directory (directory.py); empty without BV_DIRECTORY
 BROWSE = "us/florida/miami/venues/" if DIRECTORY else ""
+def cta(vid, start, short=False):
+    """(link, label) of a venue's button: check its fit, or find similar venues when we can't send it requests."""
+    if vid in VD.CLOSED: return start + "?like=1", "Find similar" if short else "Find similar venues"
+    return start, "Check fit" if short else "Check fit for my event"
 def dhref(vid, root): return link(root, BROWSE + DIRECTORY[vid]["slug"] + "/")
 PHOTOS = {}      # venue id -> its photos, written once and reused by its page and its cards
 PAGE_PHOTOS = {} # page url -> photos on it, for the sitemap
@@ -787,7 +791,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     vtrail = crumb_trail(c, base, path, ([("Venues", base + BROWSE)] if inn else []) + [(name, vurl)])
     crumbs = f'<div class="crumbs">{crumbs_html(vtrail, base, r)}</div>'
     notice = ""
-    head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div>'
+    head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{cta(v["id"], start)[0]}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">{cta(v["id"], start)[1]}</a>{claim}</div></div>'
     if own:
         slides = "".join(f'<figure class="slide">{PH.tag(p, r, "(max-width:700px) 100vw, 1180px", i == 0, "height:auto")}{f'<figcaption class="vcredit" style="left:12px;right:auto">Photo: {e(p["credit"])}</figcaption>' if p["credit"] else ""}</figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
@@ -803,7 +807,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
     if own and inn:   # photo and facts side by side: most venues' photos are too small to fill the page's width
-        hero = f'<section class="vsec vhero"><div class="wrap vstack">{VTWO_CSS}{crumbs}<div class="vtwo">{frame}<div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p>{facts}<div class="vcta"><div class="cta2"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{VD.heart(v["id"], name, "btn ghost hs", "Save")}</div>{claim}</div></div></div></div></section>'; facts = ""
+        hero = f'<section class="vsec vhero"><div class="wrap vstack">{VTWO_CSS}{crumbs}<div class="vtwo">{frame}<div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p>{facts}<div class="vcta"><div class="cta2"><a class="btn" href="{cta(v["id"], start)[0]}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">{cta(v["id"], start)[1]}</a>{VD.heart(v["id"], name, "btn ghost hs", "Save")}</div>{claim}</div></div></div></div></section>'; facts = ""
         near_html = ""; sim = [DIRECTORY[i] for i in SIMILAR[v["id"]] if i in DIRECTORY] if SIMILAR.get(v["id"]) else VD.similar(DIRECTORY[v["id"]], DROWS)
         similar_html = f'<section class="vsec vband"><div class="wrap vstack"><div>{VD.CSS}<h2>Similar spaces</h2><div class="vcs two">{"".join(VD.card(d, r, dhref(d["id"], r)) for d in sim)}</div></div></div></section>'
     else: similar_html = ""
@@ -830,7 +834,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
     desc = desc[:300]
     write(vpath + "index.html", page(f"{name} | {tkind} in {where} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(vtrail), venue, faq_schema(faqs)]}, "index,follow" if worth and has_venue_page(v["id"]) else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(vtrail), venue, faq_schema(faqs)]}, "index,follow" if worth and has_venue_page(v["id"]) else "noindex,follow", mcta=cta(v["id"], start)[0], mcta_label=cta(v["id"], start)[1], mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)

@@ -461,8 +461,33 @@ function drawPicks(){
  el.innerHTML = PICKS.map(v => { const f = pickFit(v); return `<div class="pk ${RESULT?"sent":""} ${f && !f.ok ? "no" : ""}"><i style="${v.img?`background-image:url('${esc(v.img)}')`:""}"></i><span>${esc(v.name)}${f && !f.ok ? `<small>${esc(f.why)}</small>` : ""}</span>${RESULT?"":`<button type="button" data-unpick="${esc(v.id)}" aria-label="Remove ${esc(v.name)}">×</button>`}</div>`; }).join("");
  el.scrollLeft = at;
 }
-document.getElementById("picks").addEventListener("click", e => { const b = e.target.closest("[data-unpick]"); if(!b) return; PICKS = PICKS.filter(v => v.id!==b.dataset.unpick); try{ localStorage.setItem("bv_saved", JSON.stringify(PICKS)); }catch(x){} track("quiz_unpick"); PICKS.length && STEPS[i].type!=="group" ? drawPicks() : render(); });
-const picksHead = () => `<h1>Get quotes from ${esc(pickWord())}</h1>`;
+document.getElementById("picks").addEventListener("click", e => { const b = e.target.closest("[data-unpick]"); if(!b) return; PICKS = PICKS.filter(v => v.id!==b.dataset.unpick); try{ localStorage.setItem("bv_saved", JSON.stringify(PICKS)); }catch(x){} track("quiz_unpick"); loadLook(); PICKS.length && STEPS[i].type!=="group" && !based(STEPS[i].id) ? drawPicks() : render(); });
+const picksHead = () => `<h1>${PICKS.length ? "Get quotes from " + esc(pickWord()) : "Find venues like " + esc(LIKE)}</h1>`;
+// Answers her venues already give (area, kind of space, style, feel) are preselected. AUTO: preselected and not yet on a
+// screen she has moved past; those aren't sent as her answers (the matcher takes the same ones from the venues itself).
+// Never the budget, guests, date or event type: people keep what's preselected, and venues need her real numbers.
+let LIKE = "", LOOK_KEY = ""; const AUTO = new Set(), FROM = new Set(), OWN = new Set();
+const lookRefs = () => PICKS.length ? PICKS.map(v => v.id) : [A.like_ref || A.venue_ref].filter(Boolean);
+const lookName = () => PICKS.length ? pickWord() : LIKE || A.venue_interest || "your venue";
+const based = f => FROM.has(f) && lookRefs().length > 0;
+const filled = v => Array.isArray(v) ? v.length > 0 : Object.keys(v||{}).length > 0;
+const own = f => { AUTO.delete(f); OWN.add(f); };
+function applyLook(sp){
+ let on = false;
+ for(const f of ["area","setting","style","dials"]){
+  if(OWN.has(f) || (!AUTO.has(f) && filled(A[f]))) continue;   // hers, or from the ad she clicked
+  const v = sp && sp[f];
+  if(filled(v)){ A[f] = Array.isArray(v) ? [...v] : {...v}; AUTO.add(f); FROM.add(f); } else { delete A[f]; AUTO.delete(f); FROM.delete(f); }
+  if(STEPS[i].id===f) on = true;
+ }
+ if(on) render();
+}
+function loadLook(){
+ if(!SUBMIT_URL || RESULT) return;
+ const refs = lookRefs(), key = refs.join(); if(key===LOOK_KEY) return; LOOK_KEY = key;
+ if(!refs.length) return applyLook(null);
+ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,venue_refs:refs})}).then(r=>r.json()).then(r=>{ if(key!==LOOK_KEY || !r || !r.ok) return; applyLook(r.specs); if(AUTO.size) track("quiz_preselect", { fields: [...AUTO].join(",") }); }).catch(()=>{});
+}
 const gemsHtml = () => { const at = x => { const k = LOOK.first.indexOf(x[0]); return k < 0 ? 9 : k; };
  return `<section class="gems"><h1>Find ${esc(LOOK.where)}’s hidden gem ${esc(LOOK.noun)}</h1><div class="grow" role="group" aria-label="Kinds of space">${[...GEMS].sort((a,b) => at(a)-at(b)).map(([v,label,img]) => `<button class="gem" data-gem="${v}" aria-pressed="${(A.setting||[]).includes(v)}"><picture><source srcset="/brand/${img}.webp" type="image/webp"><img src="/brand/${img}.jpg" alt="" decoding="async"></picture><b>${label}</b><i aria-hidden="true">✓</i></button>`).join("")}</div></section>`; };
 // toggled in place, so the row keeps its scroll position
@@ -515,12 +540,12 @@ function render(){
  if(entering) trackStep();
  let h = `<div class="step${entering ? " enter" : ""}">`;
  if(s.type==="intro") h+=PINBOARD;
- if(s.type==="group") h+=PICKS.length ? picksHead() : gemsHtml();
+ if(s.type==="group") h+=PICKS.length || LIKE ? picksHead() : gemsHtml();
  const showPool = !PICKS.length && i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="group"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
  if(s.type==="group") h+=`<h2 class="q">${esc(s.title)}</h2>`;
- else if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint?`<p class="hint">${esc(s.hint)}</p>`:""}`;
+ else if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint||based(s.id)?`<p class="hint">${esc(based(s.id) ? "Based on " + lookName() : s.hint)}</p>`:""}`;
  if(pvStep()) h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div>`;
  if(s.type==="intro") h+=`<button class="go" data-next>Start <small>press Enter ↵</small></button><p class="pre-l">Or start from</p><div class="chips">${PRESETS.map((p,k)=>`<button class="chip" data-preset="${k}">${esc(p.label)}</button>`).join("")}</div>` + COMPARE;
  if(s.type==="dials"){
@@ -647,7 +672,7 @@ function payload(){
  const q = new URLSearchParams(location.search); const utm = {};
  try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid","from"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
- const { event_other_open, ...ans } = A;
+ const { event_other_open, ...ans } = A; AUTO.forEach(f => delete ans[f]);
  const saved = PICKS.length ? {venue_refs:PICKS.map(v=>v.id),venue_interest:PICKS.map(v=>v.name).join(", ").slice(0,400)} : {};
  return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...ans,...saved,budget_band:band()?band().label:"",tier:tier(),...utm,
   website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
@@ -662,7 +687,7 @@ function loadTS(){
 
 function next(){
  const s = STEPS[i];
- if(s.type==="group") GEM_DONE = (A.setting||[]).length > 0;
+ if(s.type==="group") GEM_DONE = (A.setting||[]).length > 0 && !AUTO.has("setting");
  if(s.type==="group" && A.event_other_open){
   const t = ((document.getElementById("occ")||{}).value||"").trim();
   if(!t) return err("Tell us the occasion to continue.");
@@ -692,6 +717,7 @@ function next(){
   return;
  }
  if(s.type==="verify") return;
+ own(s.id);
  if(s.opt) saveSharpen();
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
@@ -724,7 +750,7 @@ let RESULT = null;
 function sharpenFields(){
  const o = {}, j = v => JSON.stringify(v||[]);
  ["decide","flex","days","setup","vision","role","company","must_other"].forEach(k => { if(A[k]!==undefined) o[k] = A[k]; });
- if(A.setting) o.setting = j(A.setting); if(A.style) o.style = j(A.style); if(A.must) o.must = j(A.must); if(A.dials) o.dials = JSON.stringify(A.dials);
+ if(A.setting && !AUTO.has("setting")) o.setting = j(A.setting); if(A.style && !AUTO.has("style")) o.style = j(A.style); if(A.must) o.must = j(A.must); if(A.dials && !AUTO.has("dials")) o.dials = JSON.stringify(A.dials);
  o.surprise = [...SURPRISE].join(",");
  return o;
 }
@@ -732,17 +758,17 @@ function surprise(){
  const s = STEPS[i], at = i, f = s.field||s.id, typed = s.type==="long" ? document.getElementById("f").value.trim() : "";
  if(s.type==="multi") A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.type==="dials") A.dials = {}; if(s.other) A.must_other = "";
  if(s.type==="long") A.vision = typed;   // her own words are never thrown away
- if(!typed) SURPRISE.add(s.id);
+ if(!typed) SURPRISE.add(s.id); own(s.id);
  track("quiz_surprise"); render(); setTimeout(() => { if(i!==at) return; saveSharpen(); i++; render(); window.scrollTo(0,0); }, 320);
 }
 /** Straight to the code from any optional question, keeping what's on screen. */
 function confirmNow(){
  const s = STEPS[i], el = document.getElementById(s.other ? "oth" : "f"), v = el ? el.value.trim() : "", k = s.other ? "must_other" : s.id;
  if(el && (v || A[k])) A[k] = v; if(v) SURPRISE.delete(s.id);
- track("quiz_confirm_early"); saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0);
+ own(s.id); track("quiz_confirm_early"); saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0);
 }
 function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).catch(()=>{}); }
-function skipStep(){ const s = STEPS[i], f = s.field||s.id; A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
+function skipStep(){ const s = STEPS[i], f = s.field||s.id; own(f); A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
 function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "/confirmed/?k=" + encodeURIComponent(RESULT.k); return true; }
 // before asking for contact details: how many venues fit the answers so far (no names; those come with the matches)
@@ -792,7 +818,7 @@ async function submit(){
 function pick(k){
  const s = STEPS[i], o = s.opts[k]; if(o===undefined) return;
  const f = s.field||s.id;
- SURPRISE.delete(s.id);
+ SURPRISE.delete(s.id); own(f);
  if(s.type==="multi"){ const ot=document.getElementById("oth"); if(ot) A.must_other=ot.value; const a=A[f]||[]; let nx=a.includes(o)?a.filter(x=>x!==o):a.concat(o);
   const CATER = ["In-house catering","Bring our own catering"]; if(CATER.includes(o) && nx.includes(o)) nx = nx.filter(x => x===o || !CATER.includes(x)); if(s.max){ const mine=nx.filter(x=>s.opts.includes(x)), rest=nx.filter(x=>!s.opts.includes(x)); nx=rest.concat(mine.slice(-s.max)); } A[f]=nx; render(); }
  else { A[f]=o; render(); setTimeout(next,320); }
@@ -824,7 +850,7 @@ const occasionType = t => { for(const [type, re] of OCCASIONS) if(re.test(t)) re
 app.addEventListener("click",e=>{
  const t = e.target.closest("button"); if(!t) return;
  if(t.dataset.gem) pickGem(t);
- else if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; SURPRISE.delete("dials"); render(); }
+ else if(t.dataset.dial){ const d=Object.assign({},A.dials||{}); d[t.dataset.dial]=d[t.dataset.dial]===t.dataset.val?undefined:t.dataset.val; Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]); A.dials=d; own("dials"); SURPRISE.delete("dials"); render(); }
  else if(t.dataset.opt!==undefined) pick(+t.dataset.opt);
  else if(t.dataset.group!==undefined) pickGroup(+t.dataset.group);
  else if(t.dataset.sub!==undefined) pickSub(+t.dataset.sub);
@@ -868,6 +894,8 @@ document.getElementById("home").href = CITY.home || "/";
  if(d.type && EVENT_TYPES.includes(d.type)) A.event_type = d.type;
  if(+d.guests > 0) A.guests = +d.guests;
  const held = PICKS.some(v => v.id===d.venue_id);
+ // "Find similar venues", on a venue we can't send requests to: it shapes the matches without being asked for
+ if(q.has("like") && d.venue_id && !PICKS.length){ LIKE = String(d.venue||"").slice(0,80); A.like_ref = String(d.venue_id).slice(0,20); A.venue_interest = "Similar to " + LIKE; d.venue = d.venue_id = ""; }
  if(d.venue && !held) A.venue_interest = String(d.venue).slice(0,120);
  if(d.venue_id && !held) A.venue_ref = String(d.venue_id).slice(0,20);
  if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
@@ -880,7 +908,7 @@ document.getElementById("home").href = CITY.home || "/";
  else if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
  else i = idx("event_type");   // open on the first question; the welcome screen is skipped
 })();
-render();
+render(); loadLook();
 }
 </script>
 </body>
