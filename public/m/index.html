@@ -427,6 +427,8 @@ async function call(a, extra) {
   const r = await fetch(API + "?" + q.toString(), { method: "GET" });
   return r.json();
 }
+const QUIZ = {"Miami, FL": "/us/florida/miami/start/"};   // by city
+const quizUrl = L => (QUIZ[(L || {}).city] || Object.values(QUIZ)[0]) + "?k=" + encodeURIComponent(K);
 const fdate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : (d || "");
 const arr = x => Array.isArray(x) ? x : String(x || "").split(/\s*[,;|]\s*/).filter(Boolean);
 const tags = xs => (xs = arr(xs)).length ? `<div class="tags">${xs.map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : "—";
@@ -597,7 +599,8 @@ function render() {
   document.title = (L.event_type || "Your event") + " | BestVenue.ai";
   app.innerHTML = `<div class="eyebrow"><span class="idp">EVENT ID <span>${esc(L.id)}</span></span>${L.company ? `<span class="mut">${esc(L.company)}</span>` : ""}</div>
     <h1>${esc(L.event_type || "Your event")}</h1><p class="sub">${esc([L.guests ? L.guests + " guests" : "", fdate(L.date)].filter(Boolean).join(" · "))}</p>
-    ${ON_CONFIRMED && D.confirmed !== false ? `<div class="cbox"><h2>You're confirmed</h2><p class="mut">We're sending your request to venues that fit.</p></div>` : ""}
+    ${D.held ? `<div class="cbox"><h2>You're confirmed</h2><p class="mut">Your request goes to venues in a few minutes.</p><a class="btn" href="${esc(quizUrl(L))}">Sharpen your matches</a></div>` : ""}
+    ${ON_CONFIRMED && D.confirmed !== false && !D.held ? `<div class="cbox"><h2>You're confirmed</h2><p class="mut">We're sending your request to venues that fit.</p></div>` : ""}
     ${confirmBox(D)}
     ${progress(D.stage || "received")}
     <div class="grid">${details(L)}${summary(D)}</div>
@@ -654,14 +657,16 @@ app.addEventListener("click", async e => {
 
 async function confirmWith(code) {
   const box = document.querySelector(".cbox"); if (box) box.insertAdjacentHTML("afterend", loader("Confirming your email", "Then we start matching."));
-  busy = true; const x = await call("api_confirm", { code }); busy = false;
+  busy = true; const x = await call("api_confirm", { code, hold: 1 }); busy = false;
+  // the optional questions come next, on the quiz page; her request waits for them (15 minutes at most)
+  if (x.confirmed && x.held) { location.replace(quizUrl(x.lead)); return; }
   if (x.confirmed && !ON_CONFIRMED) { location.replace("/confirmed/?k=" + encodeURIComponent(K)); return; }
   if (x.lead) D = { ...x, ok: true }; cMsg = x.confirmed ? "" : (x.error || "Please try again."); render();
   if (x.confirmed) watch();
 }
 // Matching runs for a minute or two after the email is confirmed: refresh quietly until venues appear, so nobody has to reload.
 
-function waiting() { return D && D.ok && D.confirmed !== false && !(D.reached || []).length && !(D.venues || []).length; }
+function waiting() { return D && D.ok && D.confirmed !== false && !D.held && !(D.reached || []).length && !(D.venues || []).length; }
 async function watch(tries = 30) {
   if (watching) return; watching = true; if (waiting()) render();
   for (let i = 0; i < tries && waiting(); i++) {

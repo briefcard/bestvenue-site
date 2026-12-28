@@ -78,7 +78,7 @@ main:has(.pins){align-items:flex-start;padding-top:64px}
 .go:focus-visible,.opt:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .go small{font-weight:500;opacity:.85;font-size:13px}
 .hpf{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ts{margin:14px 0 0}
-.cfm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cfm input{width:180px;font-size:26px;letter-spacing:.3em;text-align:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit}.cfm .go{margin:0}
+.cfm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cfm input{width:180px;font-size:26px;letter-spacing:.3em;text-align:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit}.cfm .go{margin:0}.cfm.em input{width:300px;max-width:100%;font-size:17px;letter-spacing:0;text-align:left;padding:13px 14px}.okc{display:inline-block;margin:0 0 14px;padding:5px 12px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:14px;font-weight:700}.bnc{margin:0 0 10px;font-size:15px;color:#9b1c1c}.err .lnk{font-weight:700}
 .eid{margin:-4px 0 14px;font-size:15px;color:var(--muted)}.eid b{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--lime);letter-spacing:.03em}
 .trk{margin-top:18px;text-decoration:none}
 .card{margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--soft);border-left:4px solid var(--accent)}
@@ -354,6 +354,7 @@ const STEPS = [
  {id:"name",type:"contact",title:"What's your name?"},
  {id:"email",type:"contact",title:"Where should we send your matches?"},
  {id:"phone",type:"contact",title:"Your phone number",hint:"Optional."},
+ {id:"verify",type:"verify",title:"Your matches are ready"},
  {id:"setting",type:"multi",opt:"sharpen",title:"What kind of space?",hint:"Choose any you'd consider.",opts:["Rooftop","Waterfront","Garden or courtyard","Warehouse or loft","Gallery or studio","Ballroom or hall","Restaurant or bar"]},
  {id:"style",type:"multi",opt:"sharpen",max:2,title:"What style?",hint:"Up to two.",opts:["Modern","Classic","Industrial","Vintage","Natural","Glam","Tropical"]},
  {id:"dials",opt:"sharpen",type:"dials",title:"How should it feel?",hint:"Skip any you don't mind.",dials:[["level","Level",["Relaxed","Elevated","Luxurious"]],["light","Light",["Bright","Mixed","Moody"]],["canvas","Look",["Blank canvas","Flexible","Ready-made look"]],["scale","Scale",["Intimate","Mid-size","Grand"]]]},
@@ -366,7 +367,6 @@ const STEPS = [
  {id:"setup",opt:"details",type:"single",title:"Do you need extra time for setup?",hint:"Bigger builds often need a day before and after.",opts:["Same-day setup is fine","A setup day before","Setup and teardown days","Not sure yet"]},
  {id:"role",type:"single",opt:"details",title:"What's your role?",opts:["Executive or office assistant","In-house team (events, marketing or HR)","Event planner or agency","Founder or executive","Planning a private event"]},
  {id:"company",type:"text",opt:"details",title:"Which company or organization is this for?",hint:"Skip if it's a private event.",optional:true},
- {id:"verify",type:"verify",title:"Your matches are ready"},
  {id:"matching",type:"matching",title:"Matching your event to "+CITY.name+" spaces"},
  {id:"done",type:"done"}
 ];
@@ -376,7 +376,8 @@ const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L = n => String.fromCharCode(65+n);
 // Quiz funnel tracking (GA4, through the Google tag). The step's position is in the event name, so GA lists the
-// funnel in order with no custom dimensions: quiz_00_welcome, quiz_01_event_type ... quiz_18_contact, quiz_19_verify.
+// funnel in order with no custom dimensions: quiz_00_welcome, quiz_01_event_type ... quiz_10_verify, quiz_11_setting ...
+// quiz_confirmed = the email is confirmed; quiz_finish = done with the optional questions (or sent early).
 // Each step is sent once per visit. Blocked steps send quiz_err_NN_<step> (error_message has the text);
 // going back sends quiz_back_NN_<step> for the step they left.
 const SEEN = new Set();
@@ -544,6 +545,7 @@ function render(){
  const showPool = !PICKS.length && i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="group"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
+ if(HELD && i===CONFIRMED_AT) h+=`<p class="okc">✓ Email confirmed</p>`;
  if(s.type==="group") h+=`<h2 class="q">${esc(s.title)}</h2>`;
  else if(s.type!=="done"&&s.type!=="verify") h+=`<h1>${esc(s.title)}</h1>${s.hint||based(s.id)?`<p class="hint">${esc(based(s.id) ? "Based on " + lookName() : s.hint)}</p>`:""}`;
  if(pvStep()) h+=`<div id="pv" class="pv" aria-live="polite">${previewHtml()}</div>`;
@@ -587,7 +589,7 @@ function render(){
    h+=`<button class="go" data-next>OK <small>press Enter ↵</small></button>`;
   }
  }
- if(s.opt) h+=`<button class="go now" data-confirmnow>Confirm Email &amp; Get Matched</button>`;
+ if(s.opt && !lastOpt()) h+=`<button class="go now" data-finishnow>Get Matched Now</button>`;
  if(s.type==="contact"){
   if(s.id==="name") h+=`<input id="f" type="text" autocomplete="name" aria-label="${esc(s.title)}" placeholder="Full name" value="${esc(A.name||"")}">`;
   if(s.id==="email") h+=`<input id="f" type="email" autocomplete="email" aria-label="${esc(s.title)}" placeholder="${/^(Private celebration|Wedding|Wellness or fitness)$/.test(A.event_type||"") ? "Email" : "Work email"}" value="${esc(A.email||"")}">`;
@@ -707,18 +709,24 @@ function next(){
  if(s.type==="contact"){
   const v = document.getElementById("f").value.trim(); A[s.id] = v;
   if(s.id==="name" && !v) return err("Add your name.");
-  if(s.id==="email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err("Add a valid email.");
+  if(s.id==="email" && !EMAIL_OK.test(v)) return err("Add a valid email.");
+  if(s.id==="email" && askMailFix(v)) return;
   if(s.id==="phone" && v && !validPhone(v)) return err("Check your phone number, or leave it blank.");
   if(s.id!=="phone"){ i++; render(); window.scrollTo(0,0); return; }
   if(!SUBMIT_URL){ i = idx("matching"); render(); window.scrollTo(0,0); return; }
   const btn = document.querySelector("[data-next]"); if(btn){ btn.disabled = true; btn.textContent = "Sending…"; }
   track("quiz_submit");
-  submit().then(()=>{ if(!RESULT || RESULT.ok===false) return; if(!(RESULT.confirm && !CONFIRMED) && toConfirmed()) return; i = RESULT.confirm && !CONFIRMED ? FIRST_OPT() : idx("matching"); render(); window.scrollTo(0,0); });
+  submit().then(()=>{ if(!RESULT || RESULT.ok===false) return; if(!(RESULT.confirm && !CONFIRMED) && toConfirmed()) return; i = idx("verify"); render(); window.scrollTo(0,0); watchMail(); });
   return;
  }
  if(s.type==="verify") return;
  own(s.id);
- if(s.opt) saveSharpen();
+ advance();
+}
+// the next step; after the last optional question the request goes out
+const lastOpt = () => !(STEPS[i+1]||{}).opt;
+function advance(){
+ if(STEPS[i].opt){ if(HELD && lastOpt()) return finish(); saveSharpen(); }
  i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0);
 }
 // the date field opens its calendar on a click anywhere in it, and on phones on arrival when no date is picked yet
@@ -740,13 +748,73 @@ async function apiGet(a, extra){ const q = new URLSearchParams(Object.assign({ a
 async function confirmCode(b){
  const c = (document.getElementById("code").value||"").replace(/\D/g,""); if(c.length!==6) return err("Enter the 6-digit code.");
  b.disabled = true; b.textContent = "Confirming…";
- try { const r = await apiGet("api_confirm", { code: c }); if(r.confirmed){ CONFIRMED = true; if(toConfirmed()) return; i = idx("matching"); render(); window.scrollTo(0,0); return; } err(r.error || "Please try again."); }
+ try { const r = await apiGet("api_confirm", { code: c, hold: 1 }); if(r.confirmed) return onConfirmed(r); err(r.error || "Please try again."); }
  catch(e){ err("Please try again."); }
  b.disabled = false; b.textContent = "Confirm";
 }
+// HELD: her request waits while she answers the optional questions
+let HELD = false, CONFIRMED_AT = -1, CHANGING = false, BOUNCED = false, HINT = "";
+/** `elsewhere`: she tapped the button in the email, and that page counted the lead. */
+function onConfirmed(r, elsewhere){
+ if(CONFIRMED) return; CONFIRMED = true; HELD = !!r.held; clearTimeout(watchT); track("quiz_confirmed");
+ if(elsewhere){ try{ localStorage.setItem("bv_lead_"+RESULT.k, "1"); }catch(e){} } else countLead(r.email_sha256);
+ if(!HELD){ toConfirmed(); return; }
+ i = CONFIRMED_AT = FIRST_OPT(); render(); window.scrollTo(0,0);
+}
+// The lead conversion, at the moment she confirms (same rules as event.html, which repeats it on /confirmed/: Google Ads drops the
+// repeat by transaction_id, and GA4's generate_lead is sent once per request and browser).
+function countLead(hash){
+ const k = RESULT.k; let done = false; try{ done = localStorage.getItem("bv_lead_"+k)==="1"; localStorage.setItem("bv_lead_"+k, "1"); }catch(e){}
+ if(typeof gtag!=="function") return;
+ if(hash) gtag("set", "user_data", { sha256_email_address: hash });
+ gtag("event", "conversion", { send_to: "{{GADS_LEAD}}", transaction_id: k });
+ if(!done) gtag("event", "generate_lead", { transaction_id: k, value: 49, currency: "USD" });
+}
+/** On the code screen: did she confirm from the email, or did the email bounce? */
+let watchT = 0, looks = 0;
+async function lookMail(){
+ clearTimeout(watchT); if(CONFIRMED || !RESULT || !RESULT.k || STEPS[i].type!=="verify") return;
+ if(!document.hidden && looks++ < 240) try{
+  const r = await apiGet("api_status"); if(CONFIRMED || STEPS[i].type!=="verify") return;
+  if(r.confirmed) return onConfirmed(r, true);
+  if(r.bounced && !BOUNCED){ BOUNCED = CHANGING = true; track("quiz_mail_bounced"); render(); const f = document.getElementById("newmail"); if(f) f.focus(); }
+ }catch(e){}
+ watchT = setTimeout(lookMail, 5000);
+}
+function watchMail(){ looks = 0; clearTimeout(watchT); watchT = setTimeout(lookMail, 4000); }
+document.addEventListener("visibilitychange", () => { if(!document.hidden && RESULT && !CONFIRMED && STEPS[i].type==="verify") lookMail(); });
+/** Another address for the code. */
+async function sendTo(b){
+ const f = document.getElementById("newmail"), v = f.value.trim(); if(!EMAIL_OK.test(v)) return err("Add a valid email.");
+ if(askMailFix(v)) return;
+ b.disabled = true; b.textContent = "Sending…";
+ try { const r = await apiGet("api_email", { email: v }); if(r.ok){ A.email = v; CHANGING = BOUNCED = false; track("quiz_mail_changed"); render(); err(r.msg || "", true); watchMail(); return; } err(r.error || "Please try again."); }
+ catch(e){ err("Please try again."); }
+ b.disabled = false; b.textContent = "Send code";
+}
+// a mistyped address: gmail.con, gmial.com, yahooo.com … We ask; pressing OK again keeps hers.
+const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAILS = ["gmail.com","yahoo.com","hotmail.com","outlook.com","icloud.com","aol.com","live.com","msn.com","comcast.net"];
+const REAL_MAILS = [...MAILS,"mail.com","ymail.com","email.com","gmx.com","me.com","mac.com","pm.me","hey.com","zoho.com"];
+/** One typo apart: a letter missing, added, changed, or two swapped. */
+function oneOff(a, b){
+ if(Math.abs(a.length-b.length)>1) return false; let k = 0; while(k<a.length && a[k]===b[k]) k++;
+ const x = a.slice(k), y = b.slice(k);
+ return x.slice(1)===y || x===y.slice(1) || x.slice(1)===y.slice(1) || (x[0]===y[1] && x[1]===y[0] && x.slice(2)===y.slice(2));
+}
+function mailFix(v){
+ const at = v.lastIndexOf("@"), d = v.slice(at+1).toLowerCase(); if(at<1 || REAL_MAILS.includes(d)) return "";
+ const t = d.replace(/\.(con|cim|cmo|ocm|vom|xom|cpm|comm|coom|cm|om)$/, ".com"), to = REAL_MAILS.includes(t) ? t : MAILS.find(m => oneOff(t, m)) || (t!==d ? t : "");
+ return to ? v.slice(0, at+1) + to : "";
+}
+let KEPT_MAIL = "";
+function showMailFix(v){ const x = mailFix(v), el = document.getElementById("err"); if(!el) return ""; if(x) el.innerHTML = `Did you mean <button class="lnk" data-mailfix="${esc(x)}">${esc(x)}</button>?`; else if(el.querySelector("[data-mailfix]")) el.textContent = ""; return x; }
+function askMailFix(v){ if(KEPT_MAIL===v || !showMailFix(v)) return false; KEPT_MAIL = v; track("quiz_mail_typo"); return true; }
+function useMailFix(v){ const f = document.getElementById("newmail") || document.getElementById("f"); f.value = v; const nb = document.querySelector("[data-sendto]"); if(nb) sendTo(nb); else next(); }
+let mailT; app.addEventListener("input", e => { if(e.target.type!=="email") return; clearTimeout(mailT); const f = e.target; mailT = setTimeout(() => { if(f.isConnected && KEPT_MAIL!==f.value.trim() && EMAIL_OK.test(f.value.trim())) showMailFix(f.value.trim()); }, 700); });
 async function resendCode(b){ b.disabled = true; try { const r = await apiGet("api_resend"); if(r.error) err(r.error); else err(r.msg || "", true); } catch(e){ err("Please try again."); } b.disabled = false; }
 let RESULT = null;
-// optional answers go to the lead as she moves on; the match is redone when she confirms her email
+// optional answers go to the lead as she moves on; the match is redone with them when the request goes out
 function sharpenFields(){
  const o = {}, j = v => JSON.stringify(v||[]);
  ["decide","flex","days","setup","vision","role","company","must_other"].forEach(k => { if(A[k]!==undefined) o[k] = A[k]; });
@@ -759,16 +827,25 @@ function surprise(){
  if(s.type==="multi") A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.type==="dials") A.dials = {}; if(s.other) A.must_other = "";
  if(s.type==="long") A.vision = typed;   // her own words are never thrown away
  if(!typed) SURPRISE.add(s.id); own(s.id);
- track("quiz_surprise"); render(); setTimeout(() => { if(i!==at) return; saveSharpen(); i++; render(); window.scrollTo(0,0); }, 320);
+ track("quiz_surprise"); render(); setTimeout(() => { if(i===at) advance(); }, 320);
 }
-/** Straight to the code from any optional question, keeping what's on screen. */
-function confirmNow(){
+/** Send it now from any optional question, keeping what's on screen. */
+function finishNow(){
  const s = STEPS[i], el = document.getElementById(s.other ? "oth" : "f"), v = el ? el.value.trim() : "", k = s.other ? "must_other" : s.id;
  if(el && (v || A[k])) A[k] = v; if(v) SURPRISE.delete(s.id);
- own(s.id); track("quiz_confirm_early"); saveSharpen(); i = idx("verify"); render(); window.scrollTo(0,0);
+ own(s.id); track("quiz_finish_early"); finish();
 }
-function saveSharpen(){ if(!RESULT || !RESULT.k || CONFIRMED || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).catch(()=>{}); }
-function skipStep(){ const s = STEPS[i], f = s.field||s.id; own(f); A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); if(s.opt) saveSharpen(); i = Math.min(i+1, STEPS.length-1); render(); window.scrollTo(0,0); }
+/** Done with the optional questions: her last answers, then the request goes to venues. If this call is lost, it goes out by itself after 15 minutes. */
+let FINISHING = false;
+async function finish(){
+ if(FINISHING) return; FINISHING = true; track("quiz_finish");
+ document.querySelectorAll("#app button").forEach(b => { b.disabled = true; }); const b = document.querySelector(".go.now") || document.querySelector(".go"); if(b) b.textContent = "Sending…";
+ try { await Promise.race([apiGet("api_finish", sharpenFields()), new Promise(z => setTimeout(z, 10000))]); } catch(e){}
+ toConfirmed();
+}
+// kept while her request waits; once it has gone out there is nothing left to add here
+function saveSharpen(){ if(!RESULT || !RESULT.k || !HELD || !SUBMIT_URL) return; apiGet("api_sharpen", sharpenFields()).then(r => { if(r && r.released) toConfirmed(); }).catch(()=>{}); }
+function skipStep(){ const s = STEPS[i], f = s.field||s.id; own(f); A[f] = (A[f]||[]).filter(x => !s.opts.includes(x)); if(s.other) A.must_other = ""; err(""); advance(); }
 // Every confirmed lead lands on one page, whatever the city: /confirmed/ (tracked as the conversion).
 function toConfirmed(){ if(!RESULT || !RESULT.k) return false; location.href = "/confirmed/?k=" + encodeURIComponent(RESULT.k); return true; }
 // before asking for contact details: how many venues fit the answers so far (no names; those come with the matches)
@@ -797,22 +874,25 @@ function confirmHtml(eid){
    <li><b>We send your event to ${mine.length ? esc(pickWord(mine)) + " and " : ""}your top matches</b></li>
    <li><b>Venues that want it contact you</b><span>Within 3 business days. Free.</span></li>
   </ol>
-  <p class="hint" style="margin:0 0 10px">Code sent to <b>${esc(A.email||"your email")}</b></p>
-  <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="go" data-confirm>Send to venues</button></div>
-  <p class="hint" style="margin-top:14px;font-size:14px">Or tap the button in the email. <button class="lnk" data-resend>Send a new code</button></p>`;
+  ${CHANGING ? `${BOUNCED ? `<p class="bnc">Our email to <b>${esc(A.email||HINT)}</b> bounced. Check the address.</p>` : ""}
+  <div class="cfm em"><input id="newmail" type="email" autocomplete="email" aria-label="Email" placeholder="Email" value="${esc(A.email||"")}"><button class="go" data-sendto>Send code</button></div>
+  ${BOUNCED ? "" : `<p class="hint" style="margin-top:14px;font-size:14px"><button class="lnk" data-chmail="0">Cancel</button></p>`}` :
+  `<p class="hint" style="margin:0 0 10px">Code sent to <b>${esc(A.email||HINT||"your email")}</b> <button class="lnk" data-chmail="1">Change</button></p>
+  <div class="cfm"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><button class="go" data-confirm>Confirm</button></div>
+  <p class="hint" style="margin-top:14px;font-size:14px">Or tap the button in the email. <button class="lnk" data-resend>Send a new code</button></p>`}`;
 }
 function loadPreview(){
  if(!SUBMIT_URL) return;
  const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],setting:A.setting||[],budget_band:band()?band().label:"",venue_refs:PICKS.map(v=>v.id)};
  const key = JSON.stringify(q); if(key === PV_KEY) return; PV_KEY = key;
- fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; drawPicks(); const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
+ return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; drawPicks(); const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
 }
 
 async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; try{ localStorage.removeItem("bv_saved"); }catch(e){} if(STEPS[i].type==="done") render(); };
+ const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx(r && r.field==="email" ? "email" : "phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; try{ history.replaceState(null, "", location.pathname + "?k=" + encodeURIComponent(r.k)); localStorage.removeItem("bv_saved"); }catch(e){} if(STEPS[i].type==="done") render(); };
  return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false}));
 }
 function pick(k){
@@ -856,7 +936,10 @@ app.addEventListener("click",e=>{
  else if(t.dataset.sub!==undefined) pickSub(+t.dataset.sub);
  else if(t.dataset.skipall!==undefined) skipStep();
  else if(t.dataset.surprise!==undefined) surprise();
- else if(t.dataset.confirmnow!==undefined) confirmNow();
+ else if(t.dataset.finishnow!==undefined) finishNow();
+ else if(t.dataset.mailfix!==undefined) useMailFix(t.dataset.mailfix);
+ else if(t.dataset.chmail!==undefined){ CHANGING = t.dataset.chmail==="1"; render(); const f = document.getElementById("newmail"); if(f) f.focus(); }
+ else if(t.dataset.sendto!==undefined) sendTo(t);
 
  else if(t.dataset.band){ A.budget=t.dataset.band; A.budget_picked=true; render(); }
  else if(t.dataset.chip){ A.guests=+t.dataset.chip; document.getElementById("f").value=A.guests; render(); }
@@ -870,7 +953,7 @@ app.addEventListener("click",e=>{
 document.getElementById("up").addEventListener("click",prev);
 document.getElementById("down").addEventListener("click",next);
 document.addEventListener("keydown",e=>{
- const s = STEPS[i]; if(s.type==="done") return; if(s.type==="verify"){ if(e.key==="Enter"){ e.preventDefault(); confirmCode(document.querySelector("[data-confirm]")); } return; } if(s.type==="matching"){ if(e.key==="Enter"&&document.getElementById("endbtn")?.classList.contains("show")){e.preventDefault();next()} return; }
+ const s = STEPS[i]; if(s.type==="done") return; if(s.type==="verify"){ if(e.key==="Enter" && !e.target.closest("button")){ e.preventDefault(); const c = document.querySelector("[data-confirm]"), n = document.querySelector("[data-sendto]"); if(c && !c.disabled) confirmCode(c); else if(n && !n.disabled) sendTo(n); } return; } if(s.type==="matching"){ if(e.key==="Enter"&&document.getElementById("endbtn")?.classList.contains("show")){e.preventDefault();next()} return; }
  const inField = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
  if(e.key==="Enter"){ if(s.type==="long"&&!(e.ctrlKey||e.metaKey)) return; if(document.activeElement.type==="checkbox") return; e.preventDefault(); next(); return; }
  if(inField) return;
@@ -908,7 +991,20 @@ document.getElementById("home").href = CITY.home || "/";
  else if(A.event_type || A.guests){ const order=["event_type","guests"]; const firstOpen = order.find(id=>!A[id]); i = firstOpen ? idx(firstOpen) : idx("seating"); }
  else i = idx("event_type");   // open on the first question; the welcome screen is skipped
 })();
-render(); loadLook();
+/** Back to where she was, from a reload or from the email's button (maybe on another device). */
+async function pickUp(k){
+ const stepDone = (s, said) => { const f = s.field||s.id, v = A[f]; return SURPRISE.has(s.id) || (f==="must" ? (v||[]).some(x => s.opts.includes(x)) : Array.isArray(v) ? v.length>0 : v && typeof v==="object" ? Object.keys(v).length>0 : !!v) || (f!=="must" && said.includes(f)); };
+ let r = null; app.innerHTML = '<div class="step"><p class="hint">Loading…</p></div>'; RESULT = { ok: true, k };
+ try { r = await apiGet("api_resume"); } catch(e){}
+ if(!r || !r.ok){ RESULT = null; try{ history.replaceState(null, "", location.pathname); }catch(e){} render(); loadLook(); return; }
+ RESULT = { ok: true, k, lead_id: r.lead_id, confirm: true }; PICKS = []; AUTO.clear(); Object.assign(A, r.a); r.surprise.forEach(x => SURPRISE.add(x)); GEM_DONE = (A.setting||[]).length > 0; HINT = r.email_hint || "";
+ if(!r.confirmed){ i = idx("verify"); render(); watchMail(); Promise.resolve(loadPreview()).then(() => { const c = document.getElementById("code"); if(c && !c.value && STEPS[i].type==="verify") render(); }); return; }
+ CONFIRMED = true; HELD = !!r.held; if(!HELD){ toConfirmed(); return; }
+ countLead(r.email_sha256); i = STEPS.findIndex(s => s.opt && left(s) && !stepDone(s, r.answered)); if(i<0){ i = idx("company"); render(); finish(); return; }
+ CONFIRMED_AT = i; render(); window.scrollTo(0,0);
+}
+const BACK = SUBMIT_URL && new URLSearchParams(location.search).get("k");
+if(BACK) pickUp(BACK); else { render(); loadLook(); }
 }
 </script>
 </body>
