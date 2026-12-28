@@ -373,7 +373,7 @@ function draw(){var a=get(),on={};a.forEach(function(x){on[x.id]=1});
  document.querySelectorAll('[data-save]').forEach(function(b){var y=!!on[b.dataset.save];b.setAttribute('aria-pressed',String(y));b.setAttribute('aria-label',(y?'Remove ':'Save ')+b.dataset.name);var t=b.querySelector('span');if(t)t.textContent=y?'Saved':'Save'});
  bar.hidden=!a.length;document.body.classList.toggle('has-sbar',!!a.length);bar.querySelector('.n').textContent=a.length+' saved';
  var h=bar.querySelector('.th');h.textContent='';a.filter(function(x){return x.img}).slice(-3).forEach(function(x){var i=document.createElement('i');i.style.backgroundImage='url("'+String(x.img).replace(/["\\]/g,'')+'")';h.appendChild(i)})}
-function add(b,fit){var a=get();if(a.length>=MAX){bar.querySelector('.n').textContent='You can save up to '+MAX;setTimeout(draw,2200);return}a.push({id:b.dataset.save,name:b.dataset.name,img:shot(b)});put(a);if(!fit){seen('like',b.dataset.save);ev('venue_save',{venue:b.dataset.name})}}
+function add(b,fit){var a=get();if(a.length>=MAX){bar.querySelector('.n').textContent='You can save up to '+MAX;setTimeout(draw,2200);return}a.push({id:b.dataset.save,name:b.dataset.name,img:shot(b)});put(a);seen('like',b.dataset.save);if(!fit)ev('venue_save',{venue:b.dataset.name})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-save]');
  if(b){e.preventDefault();var a=get();if(a.some(function(x){return x.id===b.dataset.save})){put(a.filter(function(x){return x.id!==b.dataset.save}));seen('unlike',b.dataset.save)}else add(b);return}
  // "Check fit" saves the venue too, so the form shows it with the others
