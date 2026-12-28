@@ -720,7 +720,7 @@ function pulseLoad(){
 function funnelCard(){
  const P0 = pulseLoad(); if (!P0) return `<div class="card"><div class="ch">Offers to unclaimed venues <span class="mut">by date sent</span></div><div class="empty">Loading…</div></div>`;
  const f = P0.funnel; if (!f) return "";
- const steps = [["Offers sent", f.sent, ""], ...(f.email_opened == null ? [] : [["Email opened", f.email_opened, pct(f.email_opened, f.sent)]]), ["Claim page opened", f.opened, pct(f.opened, f.sent)], ["Claim started", f.started, pct(f.started, f.opened)], ["Claimed", f.claimed, pct(f.claimed, f.started) + " · " + pct(f.claimed, f.sent) + " of sent"]];
+ const steps = [["Offers sent", f.sent, ""], ...(f.email_opened == null ? [] : [["Email opened", f.email_opened, f.tracked == null || f.tracked === f.sent ? pct(f.email_opened, f.sent) : `of ${f.tracked} tracked`]]), ["Claim page opened", f.opened, pct(f.opened, f.sent)], ["Claim started", f.started, pct(f.started, f.opened)], ["Claimed", f.claimed, pct(f.claimed, f.started) + " · " + pct(f.claimed, f.sent) + " of sent"]];
  const tm = P0.team, tn = tm ? tm.yes + tm.no : 0;
  return `<div class="card"><div class="ch">Offers to unclaimed venues <span class="mut">by date sent</span></div><div class="kpis st">${steps.map(([l, n, c]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${c}</span></div>`).join("")}</div></div>` + (tm ? `<div class="card"><div class="ch">Do you have the team to close this lead? <span class="mut">latest answer per venue</span></div><div class="kpis st">${[["Yes", tm.yes], ["No", tm.no]].map(([l, n]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${pct(n, tn)}</span></div>`).join("")}</div></div>` : "");
 }
