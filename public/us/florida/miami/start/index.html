@@ -180,13 +180,19 @@ pre{background:var(--soft);padding:14px;border-radius:10px;font-size:13px;overfl
 .lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}.lnk:disabled{opacity:.5;cursor:default}
 .nexts{list-style:none;counter-reset:n;margin:0 0 26px;padding:0;max-width:440px}.nexts li{counter-increment:n;position:relative;padding:0 0 16px 40px;color:var(--muted)}.nexts li:before{content:counter(n);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}.nexts li:not(:last-child):after{content:"";position:absolute;left:13px;top:26px;bottom:2px;border-left:1.5px dashed var(--line)}.nexts li b{display:block;color:inherit;font-weight:600}.nexts li span{display:block;font-size:14px;margin-top:2px}.nexts li.now{color:var(--ink)}.nexts li.now:before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .away{display:none;margin:0;padding:8px max(5vw,18px);background:#eef5dc;color:#2f6418;font-size:14px;font-weight:600;text-align:center}.away.on{display:block}body.has-away main{padding-top:122px}
+.picks{display:flex;align-items:center;gap:8px;padding:8px max(5vw,18px);background:var(--soft);overflow-x:auto;scrollbar-width:none}.picks::-webkit-scrollbar,.picks[hidden]{display:none}
+.picks .pk{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 4px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:700;line-height:1.15}
+.picks .pk i{flex:none;width:36px;height:36px;border-radius:9px;background:var(--sel) center/cover}.picks .pk span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picks .pk small{display:block;font-size:12px;font-weight:600;color:#9a4a00;overflow:hidden;text-overflow:ellipsis}
+.picks .pk button{flex:none;width:32px;height:36px;border:0;background:none;color:var(--muted);font:inherit;font-size:20px;line-height:1;cursor:pointer}.picks .pk.sent{padding-right:12px}
+@media(max-width:600px){.picks .pk span{max-width:118px}}.picks .pk.no span{max-width:210px}
+body.has-picks main{padding-top:146px}body.has-picks.has-away main{padding-top:182px}
 .bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}</style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17713342687"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-17713342687');</script>
 </head>
 <body>
 <div class="top"><div class="bar"><i id="prog"></i></div>
-<div class="brand"><a id="home" style="color:inherit;text-decoration:none"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tquiz"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#tquiz)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a><small>Miami</small></div><p class="away" id="away">Planning from out of town? Venues reply by email. No calls or visits needed.</p></div>
+<div class="brand"><a id="home" style="color:inherit;text-decoration:none"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tquiz"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#tquiz)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a><small>Miami</small></div><p class="away" id="away">Planning from out of town? Venues reply by email. No calls or visits needed.</p><div class="picks" id="picks" role="group" aria-label="Your saved venues" hidden></div></div>
 <main id="app" aria-live="polite"></main>
 <div class="nav"><button id="up" aria-label="Previous question">←</button><button id="down" aria-label="Next question">→</button></div>
 <footer>Free for planners. BestVenue.ai is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.</footer>
@@ -445,6 +451,18 @@ const LOOK = (() => {
  const place = CITY.areas.flatMap(a => a.split(" / ").map(n => [n,a])).find(([n]) => kw.includes(n.toLowerCase()));
  return { noun:l[1], first:l[2], pick:l[3] ? l[2] : [], where:place ? place[0] : CITY.name, area:place ? place[1] : "" };
 })();
+// Venues saved with a heart on the site: shown on every step, sent with the request, and first in her matches
+let PICKS = (() => { try{ const a = JSON.parse(localStorage.getItem("bv_saved")||"[]"); return (Array.isArray(a)?a:[]).filter(x => x && /^PR?-\d{1,6}$/.test(x.id) && x.name).slice(0,10).map(x => ({ id:x.id, name:String(x.name).slice(0,80), img:/^\/(media|brand)\/[^"')\\]+$/.test(x.img||"") ? x.img : "" })); }catch(e){ return []; } })();
+const pickWord = (l = PICKS) => l.length===1 ? l[0].name : "your " + l.length + " venues";
+const pickFit = v => ((PV && PV.ok && PV.picks)||[]).find(x => x.id===v.id);
+function drawPicks(){
+ const el = document.getElementById("picks"), on = PICKS.length>0 && STEPS[i].type!=="done"; el.hidden = !on; document.body.classList.toggle("has-picks", on); if(!on) return;
+ const at = el.scrollLeft;
+ el.innerHTML = PICKS.map(v => { const f = pickFit(v); return `<div class="pk ${RESULT?"sent":""} ${f && !f.ok ? "no" : ""}"><i style="${v.img?`background-image:url('${esc(v.img)}')`:""}"></i><span>${esc(v.name)}${f && !f.ok ? `<small>${esc(f.why)}</small>` : ""}</span>${RESULT?"":`<button type="button" data-unpick="${esc(v.id)}" aria-label="Remove ${esc(v.name)}">×</button>`}</div>`; }).join("");
+ el.scrollLeft = at;
+}
+document.getElementById("picks").addEventListener("click", e => { const b = e.target.closest("[data-unpick]"); if(!b) return; PICKS = PICKS.filter(v => v.id!==b.dataset.unpick); try{ localStorage.setItem("bv_saved", JSON.stringify(PICKS)); }catch(x){} track("quiz_unpick"); PICKS.length && STEPS[i].type!=="group" ? drawPicks() : render(); });
+const picksHead = () => `<h1>Get quotes from ${esc(pickWord())}</h1>`;
 const gemsHtml = () => { const at = x => { const k = LOOK.first.indexOf(x[0]); return k < 0 ? 9 : k; };
  return `<section class="gems"><h1>Find ${esc(LOOK.where)}’s hidden gem ${esc(LOOK.noun)}</h1><div class="grow" role="group" aria-label="Kinds of space">${[...GEMS].sort((a,b) => at(a)-at(b)).map(([v,label,img]) => `<button class="gem" data-gem="${v}" aria-pressed="${(A.setting||[]).includes(v)}"><picture><source srcset="/brand/${img}.webp" type="image/webp"><img src="/brand/${img}.jpg" alt="" decoding="async"></picture><b>${label}</b><i aria-hidden="true">✓</i></button>`).join("")}</div></section>`; };
 // toggled in place, so the row keeps its scroll position
@@ -497,8 +515,8 @@ function render(){
  if(entering) trackStep();
  let h = `<div class="step${entering ? " enter" : ""}">`;
  if(s.type==="intro") h+=PINBOARD;
- if(s.type==="group") h+=gemsHtml();
- const showPool = i > idx("event_type") && !["intro","done","matching"].includes(s.type);
+ if(s.type==="group") h+=PICKS.length ? picksHead() : gemsHtml();
+ const showPool = !PICKS.length && i > idx("event_type") && !["intro","done","matching"].includes(s.type);
  if(showPool) h += poolHTML(poolAt(lastPoolIdx >= 0 && lastPoolIdx < i ? lastPoolIdx : i));
  if(s.type!=="intro"&&s.type!=="group"&&s.type!=="done"&&s.type!=="matching"&&s.type!=="verify") h+=`<div class="num">${s.opt?`<span class="optl">${SEGMENT[s.opt]}</span> `:""}${qNum()} of ${qTotal()}</div>`;
  if(s.type==="group") h+=`<h2 class="q">${esc(s.title)}</h2>`;
@@ -605,7 +623,8 @@ function render(){
  h+=`<div class="err" id="err"></div></div>`;
  const rowAt = (document.querySelector(".grow")||{}).scrollLeft||0;
  app.innerHTML = h; if(rowAt && s.type==="group") document.querySelector(".grow").scrollLeft = rowAt; if(s.type==="intro") pinCaptions(); else clearInterval(pinTimer);
- if(pvStep()) loadPreview();
+ if(pvStep() || (PICKS.length && A.guests && !RESULT && i > idx("guests"))) loadPreview();
+ drawPicks();
  if(s.type==="date") datePicker(entering);
  const f = document.getElementById("f")||document.getElementById("n"); if(f && entering) f.focus();
  if(s.type==="matching") requestAnimationFrame(runFlow);
@@ -629,7 +648,8 @@ function payload(){
  try{Object.assign(utm,JSON.parse(localStorage.getItem("bv_src")||"{}"))}catch(e){}
  ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid","from"].forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
  const { event_other_open, ...ans } = A;
- return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...ans,budget_band:band()?band().label:"",tier:tier(),...utm,
+ const saved = PICKS.length ? {venue_refs:PICKS.map(v=>v.id),venue_interest:PICKS.map(v=>v.name).join(", ").slice(0,400)} : {};
+ return {submitted_at:new Date().toISOString(),city:CITY.label||CITY.name,...ans,...saved,budget_band:band()?band().label:"",tier:tier(),...utm,
   website:(document.getElementById("website")||{}).value||"", elapsed_ms: STARTED ? Date.now()-STARTED : 0, turnstile: TS_TOKEN};
 }
 function err(m, info){document.getElementById("err").textContent=m; if(m && !info && STEPS[i]) track("quiz_err_" + stepKey(i), { error_message: String(m).slice(0,100) });}
@@ -742,12 +762,13 @@ function previewHtml(){
 function confirmHtml(eid){
  const pv = PV && PV.ok && PV.count > 0;
  const head = pv ? (PV.capped ? `Your top ${PV.count} matches are ready` : `${PV.count} venue${PV.count===1?"":"s"} fit your event`) : "Your matches are ready";
+ const mine = PICKS.filter(v => (pickFit(v)||{ok:true}).ok);
  const kinds = pv ? listText(PV.kinds||[]) : "", areas = pv ? listText(PV.areas||[]) : "";
  const line = kinds ? (kinds.replace(/^./, c => c.toUpperCase()) + (areas ? " in " + areas : "")) : "";
  return `<h1>${esc(head)}</h1>${eid||""}${line?`<p class="hint" style="margin-bottom:18px">${esc(line)}</p>`:""}
   <ol class="nexts">
    <li class="now"><b>Confirm your email</b></li>
-   <li><b>We send your event to your top matches</b></li>
+   <li><b>We send your event to ${mine.length ? esc(pickWord(mine)) + " and " : ""}your top matches</b></li>
    <li><b>Venues that want it contact you</b><span>Within 3 business days. Free.</span></li>
   </ol>
   <p class="hint" style="margin:0 0 10px">Code sent to <b>${esc(A.email||"your email")}</b></p>
@@ -756,16 +777,16 @@ function confirmHtml(eid){
 }
 function loadPreview(){
  if(!SUBMIT_URL) return;
- const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],setting:A.setting||[],budget_band:band()?band().label:""};
+ const q = {type:"match_preview",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),city:CITY.label||CITY.name,event_type:A.event_type||"",guests:A.guests||"",seating:A.seating||"",setup:A.setup||"",area:A.area||[],setting:A.setting||[],budget_band:band()?band().label:"",venue_refs:PICKS.map(v=>v.id)};
  const key = JSON.stringify(q); if(key === PV_KEY) return; PV_KEY = key;
- fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
+ fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:key}).then(r=>r.json()).then(r=>{ PV = r; drawPicks(); const el = document.getElementById("pv"); if(el) el.innerHTML = previewHtml(); if(r && r.ok) track("quiz_preview", { preview_count: r.count }); }).catch(()=>{});
 }
 
 async function submit(){
  if(!SUBMIT_URL) return;
  for(let w=0; TS_SITEKEY && window.turnstile && !TS_TOKEN && w<40; w++) await new Promise(r=>setTimeout(r,200)); // the check usually finishes while they type; give it up to 8s
  const body = JSON.stringify({type:"planner_lead",secret:(typeof SUBMIT_SECRET!=="undefined"?SUBMIT_SECRET:""),...payload()});
- const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; if(STEPS[i].type==="done") render(); };
+ const done = r => { TS_TOKEN = ""; if(!r || r.ok===false){ RESULT = null; i = idx("phone"); render(); err((r && r.error) || "Something went wrong. Please try again."); return; } RESULT = r; try{ localStorage.removeItem("bv_saved"); }catch(e){} if(STEPS[i].type==="done") render(); };
  return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).then(done).catch(()=>done({ok:false}));
 }
 function pick(k){
@@ -846,8 +867,9 @@ document.getElementById("home").href = CITY.home || "/";
  try{ const ss = JSON.parse(sessionStorage.getItem("bv_prefill")||"{}"); d = {...ss, ...d}; sessionStorage.removeItem("bv_prefill"); }catch(e){}
  if(d.type && EVENT_TYPES.includes(d.type)) A.event_type = d.type;
  if(+d.guests > 0) A.guests = +d.guests;
- if(d.venue) A.venue_interest = String(d.venue).slice(0,120);
- if(d.venue_id) A.venue_ref = String(d.venue_id).slice(0,20);
+ const held = PICKS.some(v => v.id===d.venue_id);
+ if(d.venue && !held) A.venue_interest = String(d.venue).slice(0,120);
+ if(d.venue_id && !held) A.venue_ref = String(d.venue_id).slice(0,20);
  if(/^\d{4}-\d{2}$/.test(d.month||"")) A.date = d.month + "-01";
  if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")) A.date = d.date;
  if(LOOK.pick.length) A.setting = [...LOOK.pick];
