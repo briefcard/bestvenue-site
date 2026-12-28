@@ -397,11 +397,11 @@ function banners(){
   (D.claims || []).forEach(c => b.push(`<div class="ban info" style="background:#eef5dc"><div><b>We're verifying ${esc(c.venue)}.</b><div class="mut">You'll get an email once it's added to your account.</div></div></div>`));
   return b.join("");
 }
-/* ----- how planners respond to the venue on the site: visits that opened its page or checked its fit, events matched, hearts, tours ----- */
+/* ----- how planners respond to the venue. Interest: hearts, and Interested taps after a match. Favorited: showed interest and matched ----- */
 const REACH = [["i", "Interest"], ["m", "Matches"], ["f", "Favorited"], ["t", "Tours booked"]];
-/** A count over the chosen dates. Interest and hearts need a page on the site: a dash without one. */
-function reachOf(vs, k){ const on = /[if]/.test(k) ? vs.filter(v => (v.reach || {}).listed) : vs; if (!on.length) return "–";
-  return on.reduce((s, v) => s + ((v.reach || {}).days || []).filter(x => inRange(x.d + "T12:00:00")).reduce((t, x) => t + x[k], 0), 0); }
+/** A count over the chosen dates. */
+function reachOf(vs, k){
+  return vs.reduce((s, v) => s + ((v.reach || {}).days || []).filter(x => inRange(x.d + "T12:00:00")).reduce((t, x) => t + x[k], 0), 0); }
 const reachTiles = vs => `<div class="tiles four">${REACH.map(([k, l]) => `<div class="tile"><span>${l}</span><b>${reachOf(vs, k)}</b></div>`).join("")}</div>`;
 function vHome(){
   const xs = RLEADS(), todo = LEADS().filter(l => l.offer || (!l.locked && (l.status === "Open" || l.needs_booking || l.needs_final)));

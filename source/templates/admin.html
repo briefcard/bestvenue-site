@@ -551,7 +551,7 @@ function operators(){
 // venues an unclaimed venue shares an owner group with (same Operator name in the venue list)
 const groupOf = p => String(p.Operator || "").trim() ? (D.prospects || []).filter(x => x[PR.id] !== p[PR.id] && String(x.Operator || "").trim().toLowerCase() === String(p.Operator).trim().toLowerCase()) : [];
 const stripeNote = () => STRIPE && !STRIPE.ok ? `<div class="notice"><b>Stripe isn't loading.</b> ${esc(STRIPE.error || "")} Paid amounts show "—" until it does.</div>` : "";
-/* ---------- what visitors do with each venue on the site (once per visit) ---------- */
+/* ---------- how planners respond to each venue. Interest: hearts (once per visit), and Interested taps after a match. Favorited: interest and matched ---------- */
 let intTab = "All";
 function interestLoad(){
  const [a, b] = range(), key = [a && a.toISOString(), b && b.toISOString()].join("|"); ED.interest = ED.interest || {};
@@ -567,13 +567,13 @@ function vInterest(){
   { h:"Venue", s: x => x.name.toLowerCase(), v: x => `<b>${esc(x.name)}</b>${x.claimed ? ' <span class="badge g">Claimed</span>' : ""}`, w:1 },
   { h:"Area", s: x => x.area || "", v: x => esc(x.area || "—") },
   { h:"Page views", n:1, s: x => x.view, v: x => x.view, ms:"Views" },
-  { h:"Likes", n:1, s: x => x.like, v: x => x.like, ms:"Likes" },
-  { h:"Fit checks", n:1, s: x => x.fit, v: x => x.fit },
-  { h:"Quote requests", n:1, s: x => x.quote, v: x => x.quote, ms:"Quotes" },
+  { h:"Interest", n:1, s: x => x.interest, v: x => x.interest, ms:"Interest" },
   { h:"Matches", n:1, s: x => x.match, v: x => x.match },
+  { h:"Favorited", n:1, s: x => x.favorite, v: x => x.favorite, ms:"Favorited" },
+  { h:"Quote requests", n:1, s: x => x.quote, v: x => x.quote },
   { h:"Tours booked", n:1, s: x => x.tour, v: x => x.tour, ms:"Tours" }],
-  sort: 3, per: 25, rows, href: x => "#/venues/" + x.ref, m: x => ({ t: esc(x.name) + (x.claimed ? ' <span class="badge g">Claimed</span>' : ""), s: `${x.view} views · ${x.fit} fit checks · ${x.quote} quotes`, r: `<b>${x.like}</b> likes` }),
-  totals: [["Page views", sum("view")], ["Likes", sum("like")], ["Fit checks", sum("fit")], ["Quote requests", sum("quote")], ["Tours booked", sum("tour")]],
+  sort: 3, per: 25, rows, href: x => "#/venues/" + x.ref, m: x => ({ t: esc(x.name) + (x.claimed ? ' <span class="badge g">Claimed</span>' : ""), s: `${x.view} views · ${x.match} matches · ${x.favorite} favorited`, r: `<b>${x.interest}</b> interested` }),
+  totals: [["Page views", sum("view")], ["Interest", sum("interest")], ["Matches", sum("match")], ["Favorited", sum("favorite")], ["Tours booked", sum("tour")]],
   empty: "Nothing in this date range yet." })}</div>`;
 }
 function vOperators(){
