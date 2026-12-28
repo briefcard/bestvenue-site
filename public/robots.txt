@@ -4,4 +4,28 @@ Disallow: /m/
 Disallow: /confirmed/
 Disallow: /admin/
 Disallow: /venues/
+
+User-agent: Bytespider
+User-agent: Scrapy
+User-agent: HTTrack
+User-agent: WebCopier
+User-agent: SiteSnagger
+User-agent: WebZIP
+User-agent: Offline Explorer
+User-agent: Teleport
+User-agent: WebReaper
+User-agent: img2dataset
+User-agent: ImagesiftBot
+User-agent: Diffbot
+User-agent: omgili
+User-agent: omgilibot
+User-agent: magpie-crawler
+User-agent: DataForSeoBot
+User-agent: MJ12bot
+User-agent: BLEXBot
+User-agent: python-requests
+User-agent: Wget
+User-agent: curl
+Disallow: /
+
 Sitemap: https://bestvenue.ai/sitemap.xml

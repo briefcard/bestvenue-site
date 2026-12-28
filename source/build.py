@@ -5,8 +5,11 @@ One config file per city in cities/. Run:
   python3 build.py --preview  -> preview/  (explicit index.html links, for artifact preview)
 """
 import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import photos as PH
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
+        "build_token": os.environ.get("BV_BUILD_TOKEN", ""),   # reads the list pages' venues; private, never written to a page
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
         "places_key": ""}   # no Google photos on our pages (Gomeh's rule); the venue's own or planners' photos only   # public browser key for Google's place photo, restricted to bestvenue.ai and Places API (New) only; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
@@ -394,14 +397,14 @@ document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit
  ev.preventDefault();const sel=f.querySelector('select[name=city]');const q=new URLSearchParams();Object.entries(d).forEach(([k,v])=>{if(k!=='city'&&String(v).trim())q.set(k,v)});
  const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>"""
 
-def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None, mcta_venue_id=None):
+def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None, mcta_venue_id=None, image=None):
     nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a><a href="{link(rel_root, "track/")}">Track my event</a></nav>'
     sticky = f'<div class="mcta"><a class="btn" href="{mcta}"{f' data-venue="{e(mcta_venue)}" data-venue-id="{e(mcta_venue_id or "")}"' if mcta_venue else ""}>{e(mcta_label)}</a></div>' if mcta else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}">
 <link rel="canonical" href="{canonical}"><meta name="theme-color" content="#0f2e22"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/brand/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website">{f'<meta property="og:image" content="{e(image)}"><meta name="twitter:card" content="summary_large_image">' if image else ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>{CSS}</style>
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
@@ -576,9 +579,9 @@ def starter_layouts(v, outdir):
 def fetch_seo(city, cfg):
     cache = os.path.join(HERE, "seo", "cache", city["slug"] + ".json")
     briefs = [{"id": p["slug"], "req": p["brief"], "min": 70, "limit": 24, "boats": bool(p.get("boats")), **p.get("require", {})} for p in cfg["pages"]]
-    if SITE["submit_url"] and not os.environ.get("BV_SEO_OFFLINE"):
+    if SITE["submit_url"] and SITE["build_token"] and not os.environ.get("BV_SEO_OFFLINE"):
         try:
-            body = json.dumps({"secret": SITE["submit_secret"], "type": "seo_match", "city": city["name"], "briefs": briefs, "audit": bool(os.environ.get("BV_SEO_AUDIT"))}).encode()
+            body = json.dumps({"secret": SITE["build_token"], "type": "seo_match", "city": city["name"], "briefs": briefs, "audit": bool(os.environ.get("BV_SEO_AUDIT"))}).encode()
             r = json.loads(urllib.request.urlopen(urllib.request.Request(SITE["submit_url"], body, {"Content-Type": "application/json"}), timeout=120).read())
             if r.get("ok"):
                 os.makedirs(os.path.dirname(cache), exist_ok=True); json.dump(r, open(cache, "w"), indent=1); return r
@@ -611,12 +614,15 @@ def seo_reviews(v):
     if ph: out += '<div class="ph">' + "".join(f'<img src="{e(p["url"])}" alt="Event at {e(v["name"])}" loading="lazy" width="72" height="54">' for p in ph) + "</div>"
     return out
 
-def seo_card(v, start, root, vhref=None):
+LVP_CSS = "<style>.lvp{margin:-16px -16px 0;aspect-ratio:3/2;overflow:hidden;border-radius:14px 14px 0 0;background:var(--soft,#f3f6ec)}.lvp img{width:100%;height:100%;object-fit:cover;display:block}</style>"   # only on list pages that have photos
+def seo_card(v, start, root, vhref=None, city=""):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
     cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
-    return (f'<article class="lv"><div><h3>{f'<a href="{vhref}" style="color:inherit">{e(v["name"])}</a>' if vhref else e(v["name"])}</h3><p class="sub">{e(meta)}{" · <b>Claimed by venue</b>" if v.get("claimed") else ""}</p>'
+    pic = venue_photos(v, city)[:1] if city else []
+    shot = f'<div class="lvp">{PH.tag(pic[0], root, "(max-width:620px) 100vw, 380px")}</div>' if pic else ""
+    return (f'<article class="lv">{shot}<div><h3>{f'<a href="{vhref}" style="color:inherit">{e(v["name"])}</a>' if vhref else e(v["name"])}</h3><p class="sub">{e(meta)}{" · <b>Claimed by venue</b>" if v.get("claimed") else ""}</p>'
             + (f'<p class="cap">Up to {cap}</p>' if cap else '<p class="cap muted">Capacity on request</p>')
             + seo_reviews(v)
             + (f'<div class="chips">{chips}</div>' if chips else "")
@@ -640,26 +646,26 @@ fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.pl
  var cap=g.querySelector('figcaption'),a=(ph.authorAttributions||[])[0];cap.innerHTML='';if(a){var l=document.createElement('a');l.href=a.uri;l.target='_blank';l.rel='noopener nofollow';l.textContent=a.displayName;cap.append('Photo: ',l,' · ')}
  var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
 
-def venue_photos(vid, photos, vpath):
-    """Copy a claimed venue's own photos into the site (resized, WebP), cached by their storage key. Returns [{src, src_sm, room}]."""
-    if not photos: return []
-    try:
-        from PIL import Image
-    except ImportError:
-        print("seo: Pillow missing, venue photos skipped", file=sys.stderr); return []
-    import hashlib, io
+DIRECTORY = PH.directory()
+PHOTOS = {}      # venue id -> its photos, written once and reused by its page and its cards
+PAGE_PHOTOS = {} # page url -> photos on it, for the sitemap
+def venue_photos(v, city, photos=None):
+    """This venue's photos, ready to show: its own uploads if it claimed the listing, else the ones in the directory file."""
+    if v["id"] in PHOTOS: return PHOTOS[v["id"]]
+    d = DIRECTORY.get(v["id"]) or {}; items = [dict(p, credit="") for p in photos or []] or d.get("photos") or []
+    if not items: return []
+    import hashlib
     cache = os.path.join(HERE, "seo", "cache", "photos"); os.makedirs(cache, exist_ok=True)
-    out = []
-    for i, p in enumerate(photos[:8]):
-        h = hashlib.sha1(p["key"].encode()).hexdigest()[:16]; raw = os.path.join(cache, h)
+    kind, hood = d.get("kind") or v["type"] or "event space", v["neighborhood"] or city; name = PH.file_base(v["name"], kind, hood, city); out = []
+    for i, p in enumerate(items[:8], 1):
         try:
-            if not os.path.exists(raw): open(raw, "wb").write(urllib.request.urlopen(p["url"], timeout=60).read())
-            im = Image.open(raw).convert("RGB")
-            rel = f'media/venue/{vid}/{h}'
-            for w, suf in ((1280, ""), (640, "-sm")):
-                x = im.copy(); x.thumbnail((w, w * 2)); f = os.path.join(OUT, rel + suf + ".webp"); os.makedirs(os.path.dirname(f), exist_ok=True); x.save(f, "WEBP", quality=80)
-            out.append({"src": rel + ".webp", "src_sm": rel + "-sm.webp", "room": p.get("room", "")})
-        except Exception as ex: print(f"seo: photo for {vid} skipped: {ex}", file=sys.stderr)
+            src = p.get("file")
+            if not src:
+                src = os.path.join(cache, hashlib.sha1(p["key"].encode()).hexdigest()[:16])
+                if not os.path.exists(src): open(src, "wb").write(urllib.request.urlopen(p["url"], timeout=60).read())
+            out.append(dict(PH.save(src, OUT, "media/venue/" + v["slug"], name, i), alt=PH.alt(v["name"], kind, hood, city, p.get("room") or p.get("shows") or ""), credit=p.get("credit") or ""))
+        except Exception as ex: print(f"seo: photo for {v['id']} skipped: {ex}", file=sys.stderr)
+    PHOTOS[v["id"]] = out
     return out
 
 def month_name(m):
@@ -759,12 +765,12 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
             (f"What events does {name} match in BestVenue.ai?", "In our matching tool: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". This is our estimate, not the venue's statement. Confirm what it hosts with the venue.")]
     # hero photo: the venue's own (claimed, rights confirmed), swipeable when there are several;
     # otherwise Google's featured photo, loaded from Google when the page is viewed (never stored), with its credit
-    media = media or {}; own = venue_photos(v["id"], media.get("photos") or [], vpath)
+    media = media or {}; own = venue_photos(v, c["name"], media.get("photos")); PAGE_PHOTOS[vurl] = own
     crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
     notice = ""
     head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div>'
     if own:
-        slides = "".join(f'<figure class="slide"><img src="{e(link(r, p["src"]))}" srcset="{e(link(r, p["src_sm"]))} 640w, {e(link(r, p["src"]))} 1280w" sizes="(max-width:700px) 100vw, 1180px" alt="{e(name)}{" · " + e(p["room"]) if p["room"] else ""}" loading="{"eager" if i == 0 else "lazy"}"{" fetchpriority=\"high\"" if i == 0 else ""}></figure>' for i, p in enumerate(own))
+        slides = "".join(f'<figure class="slide">{PH.tag(p, r, "(max-width:700px) 100vw, 1180px", i == 0, "height:auto")}{f'<figcaption class="vcredit" style="left:12px;right:auto">Photo: {e(p["credit"])}</figcaption>' if p["credit"] else ""}</figure>' for i, p in enumerate(own))
         ctl = f'<button class="cbtn cprev" aria-label="Previous photo">‹</button><button class="cbtn cnext" aria-label="Next photo">›</button><span class="vcount"><b>1</b> / {len(own)}</span>' if len(own) > 1 else ""
         frame = f'<div class="vframe" data-carousel><div class="track">{slides}</div>{ctl}</div>'
     elif v.get("event_photos"):
@@ -788,7 +794,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
 <script>{VENUE_JS}</script>"""
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
              **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
-             **({"image": [base + p["src"] for p in own]} if own else {})}   # only the venue's own photos; Google's photo can't be stored or reused
+             **({"image": [PH.markup(p, base) for p in own]} if own else {})}
     venue.update(venue_review_schema(v))
     # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
     r_ = v.get("ratings") or {}
@@ -800,7 +806,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
     desc = desc[:300]
     write(vpath + "index.html", page(f"{name} | {tkind} in {where} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"]))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -928,7 +934,7 @@ def build():
                     lbody = f"""<main><section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block">
 <div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(pg["h1"], lurl)]), base, lroot)}</div>
 <h1>{e(pg['h1'])}</h1><p class="lede">{e(intro)}</p><a class="btn" href="{lstart}">Get matched for your date</a></div></section>
-<section class="band" style="padding-top:18px"><div class="wrap"><div class="lvs">{''.join(seo_card(v, lstart, lroot, vhref(v["id"], lroot)) for v in vs)}</div>
+<section class="band" style="padding-top:18px"><div class="wrap">{LVP_CSS if any(venue_photos(v, c['name']) for v in vs) else ''}<div class="lvs">{''.join(seo_card(v, lstart, lroot, vhref(v["id"], lroot), c["name"]) for v in vs)}</div>
 <p class="sub" style="margin-top:18px">Chosen by the same matching as our planner quiz, for {e(pg['for'])}. Your shortlist changes with your date, guests and budget.</p></div></section>
 {f'<section class="band alt"><div class="wrap"><h2>More in {e(c["name"])}</h2><div class="rel">{rel_html}</div></div></section>' if rel_html else ''}
 <section class="band"><div class="wrap" style="max-width:860px"><h2>Questions</h2>{faq_html(faqs_l)}</div></section></main>
@@ -1054,9 +1060,11 @@ def build():
     def lastmod(u):   # a page keeps its date unless its HTML changed since the published build
         rel = u.replace(base, "") + "index.html"; a, b = os.path.join(OUT, rel), os.path.join(pub, rel)
         return old_mod.get(u, today) if os.path.exists(b) and open(a).read() == open(b).read() else today
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod(u)}</lastmod></url>\n" for u in sorted(set(pages_idx), key=lambda u: (u.count("/"), u))) + "</urlset>\n")
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "".join(f"  <url><loc>{u}</loc><lastmod>{lastmod(u)}</lastmod>{PH.sitemap_entries(PAGE_PHOTOS.get(u) or [], base)}</url>\n" for u in sorted(set(pages_idx), key=lambda u: (u.count("/"), u))) + "</urlset>\n")
     print(f"sitemap: {len(set(pages_idx))} pages")
-    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /confirmed/\nDisallow: /admin/\nDisallow: /venues/\nSitemap: {base}sitemap.xml\n")
+    # search engines and AI answers stay welcome (they send planners); tools that copy whole sites are not
+    copiers = ["Bytespider", "Scrapy", "HTTrack", "WebCopier", "SiteSnagger", "WebZIP", "Offline Explorer", "Teleport", "WebReaper", "img2dataset", "ImagesiftBot", "Diffbot", "omgili", "omgilibot", "magpie-crawler", "DataForSeoBot", "MJ12bot", "BLEXBot", "python-requests", "Wget", "curl"]
+    write("robots.txt", "User-agent: *\nAllow: /\nDisallow: /m/\nDisallow: /confirmed/\nDisallow: /admin/\nDisallow: /venues/\n\n" + "".join(f"User-agent: {x}\n" for x in copiers) + f"Disallow: /\n\nSitemap: {base}sitemap.xml\n")
     print("built", OUT)
 
 build()
