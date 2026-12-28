@@ -383,6 +383,10 @@ const L = n => String.fromCharCode(65+n);
 // going back sends quiz_back_NN_<step> for the step they left.
 const SEEN = new Set();
 const stepKey = n => String(n).padStart(2,"0") + "_" + STEPS[n].id;
+var API = SUBMIT_URL;   // for seen(): counts a heart taken back here (directory.py, SEEN_JS)
+function seen(k,v){try{if(!API||localStorage.getItem('bv_admin')||localStorage.getItem('bv_vauth'))return;var n=Date.now(),s=null;try{s=JSON.parse(localStorage.getItem('bv_visit')||'null')}catch(e){}
+if(!s||!s.id||n-s.at>18e5)s={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():n.toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)};s.at=n;localStorage.setItem('bv_visit',JSON.stringify(s));
+var b=JSON.stringify({a:'seen',s:s.id,e:[[k,v]]});if(!(navigator.sendBeacon&&navigator.sendBeacon(API,b)))fetch(API,{method:'POST',body:b,keepalive:true,mode:'no-cors',headers:{'Content-Type':'text/plain'}}).catch(function(){})}catch(e){}}
 function track(name, params){ try{ if(typeof gtag==="function") gtag("event", name, Object.assign({ quiz_city: CITY.name, step_number: i, step_id: STEPS[i] && STEPS[i].id }, params||{})); }catch(e){} }
 function trackStep(){ if(!STEPS[i] || SEEN.has(i)) return; SEEN.add(i); track("quiz_" + stepKey(i)); }
 // a kind of space picked on the first screen answers "What kind of space?", so that step is left out later
@@ -461,7 +465,7 @@ function drawPicks(){
  el.innerHTML = PICKS.map(v => { const f = pickFit(v); return `<div class="pk ${RESULT?"sent":""} ${f && !f.ok ? "no" : ""}"><i style="${v.img?`background-image:url('${esc(v.img)}')`:""}"></i><span>${esc(v.name)}${f && !f.ok ? `<small>${esc(f.why)}</small>` : ""}</span>${RESULT?"":`<button type="button" data-unpick="${esc(v.id)}" aria-label="Remove ${esc(v.name)}">×</button>`}</div>`; }).join("");
  el.scrollLeft = at;
 }
-document.getElementById("picks").addEventListener("click", e => { const b = e.target.closest("[data-unpick]"); if(!b) return; PICKS = PICKS.filter(v => v.id!==b.dataset.unpick); try{ localStorage.setItem("bv_saved", JSON.stringify(PICKS)); }catch(x){} track("quiz_unpick"); loadLook(); PICKS.length && STEPS[i].type!=="group" && !based(STEPS[i].id) ? drawPicks() : render(); });
+document.getElementById("picks").addEventListener("click", e => { const b = e.target.closest("[data-unpick]"); if(!b) return; PICKS = PICKS.filter(v => v.id!==b.dataset.unpick); seen("unlike", b.dataset.unpick); try{ localStorage.setItem("bv_saved", JSON.stringify(PICKS)); }catch(x){} track("quiz_unpick"); loadLook(); PICKS.length && STEPS[i].type!=="group" && !based(STEPS[i].id) ? drawPicks() : render(); });
 const picksHead = () => `<h1>${PICKS.length ? "Get quotes from " + esc(pickWord()) : "Find venues like " + esc(LIKE)}</h1>`;
 // Answers her venues already give (area, kind of space, style, feel) are preselected. AUTO: preselected and not yet on a
 // screen she has moved past; those aren't sent as her answers (the matcher takes the same ones from the venues itself).
