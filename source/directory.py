@@ -46,7 +46,7 @@ def cap_text(v):
 def top_cap(v): return max(v.get("seated") or 0, v.get("standing") or 0, v.get("guests") or 0)
 
 def similar(d, rows, n=8):
-    """Close in kind, area, size and what they host. A rough guide for browsing: the planner's own matches come from the matcher."""
+    """Close in kind, area, size and what they host. Only for a venue the API's own list (build.py, fetch_similar) doesn't have yet."""
     c, ev = top_cap(d), set(d.get("mentions") or []) | set(d.get("events") or [])
     def score(x):
         s = 3.0 * (x["kind"] == d["kind"]) + 2.0 * (bool(d["area"]) and x["area"] == d["area"]) + 1.0 * (bool(d["neighborhood"]) and x["neighborhood"] == d["neighborhood"])
