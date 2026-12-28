@@ -7,6 +7,7 @@ One config file per city in cities/. Run:
 import datetime, glob, html, json, os, re, shutil, sys, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import photos as PH
+import directory as VD
 
 SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.environ.get("BV_SUBMIT_URL", ""), "submit_secret": os.environ.get("BV_SUBMIT_SECRET", ""),
         "build_token": os.environ.get("BV_BUILD_TOKEN", ""),   # reads the list pages' venues; private, never written to a page
@@ -141,7 +142,7 @@ a{color:var(--accent)}
 header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:22px;min-height:68px}
 .logo{display:inline-flex;align-items:center;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.03em;margin-right:auto}.logo span{color:var(--accent)}footer.site .logo{color:#fff}footer.site .logo span{color:var(--lime2)}.bvm{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;display:inline-block;flex:none}
-.navlinks{display:flex;gap:22px}.navlinks a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.navm{display:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 0}.navlinks{display:flex;gap:22px}.navlinks a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 20px;border-radius:10px;background:var(--lime);color:var(--ink);font-weight:700;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--lime2)}.btn.green{background:var(--green)}.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c6f432;outline-offset:2px}
@@ -245,7 +246,7 @@ footer.site .logo{color:#fff;display:inline-block;margin-bottom:10px}
 @media(max-width:860px){.vlayout{grid-template-columns:minmax(0,1fr)}.book{position:static}.gallery{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr;height:auto}.gallery>*:first-child{grid-column:span 2;grid-row:auto;aspect-ratio:16/10}.gallery>*:nth-child(n+4){display:none}.gallery>*{aspect-ratio:4/3}.facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .mcta{display:none}
 @media(max-width:980px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.hero .wrap{grid-template-columns:minmax(0,1fr)}.collage{max-width:560px}}
-@media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
+@media(max-width:760px){.getwrap{grid-template-columns:minmax(0,1fr)}.navlinks{display:none}.navm{display:block}header.top .wrap{gap:14px}header.top .btn{white-space:nowrap;padding:9px 14px;min-height:42px}.search{grid-template-columns:1fr 1fr}.search label{border-right:0;border-bottom:1px solid var(--line)}.search label:first-child{grid-column:span 2}.search .btn{grid-column:span 2;margin-top:6px}.when{position:static}.search{position:relative}.dp{left:8px;right:8px;width:auto}
  .steps{grid-template-columns:minmax(0,1fr)}.vals{grid-template-columns:minmax(0,1fr)}.citycard{grid-template-columns:minmax(0,1fr)}.bandrow{grid-template-columns:minmax(0,1fr);gap:2px}
  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}.collage .listing:nth-child(3){display:none}.collage{grid-template-columns:1fr 1fr}.listing.big{grid-row:auto}.listing.big svg{aspect-ratio:4/3}
  .mcta{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30}.mcta .btn{width:100%;min-height:54px;box-shadow:var(--shadow)}body.has-mcta footer.site{padding-bottom:96px}}
@@ -398,7 +399,7 @@ document.querySelectorAll('[data-search]').forEach(f=>f.addEventListener('submit
  const base=sel?sel.value:(f.getAttribute('action')||location.pathname);location.href=base+(q.toString()?(base.includes('?')?'&':'?')+q:'');}));}</script>"""
 
 def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", mcta=None, mcta_label="Find my venue", mcta_venue=None, mcta_venue_id=None, image=None):
-    nav = f'<nav class="navlinks"><a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a><a href="{link(rel_root, "track/")}">Track my event</a></nav>'
+    nav = (f'<a class="navm" href="{link(rel_root, BROWSE)}">Venues</a>' if BROWSE else "") + f'<nav class="navlinks">{f"""<a href="{link(rel_root, BROWSE)}">Browse venues</a>""" if BROWSE else ""}<a href="{link(rel_root, "")}#how">How it works</a><a href="{link(rel_root, "")}#cities">Cities</a><a href="{link(rel_root, "partners/")}">For venues</a><a href="{link(rel_root, "track/")}">Track my event</a></nav>'
     sticky = f'<div class="mcta"><a class="btn" href="{mcta}"{f' data-venue="{e(mcta_venue)}" data-venue-id="{e(mcta_venue_id or "")}"' if mcta_venue else ""}>{e(mcta_label)}</a></div>' if mcta else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -411,7 +412,7 @@ def page(title, desc, canonical, body, rel_root, schema, robots="index,follow", 
 {GADS_TAG}</head><body class="{'has-mcta' if mcta else ''}">
 <header class="top"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="hdr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#0F2E22"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#B8E62E" clip-path="url(#hdr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#B8E62E"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#8DBA12"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#B8E62E"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#8DBA12"/></svg>BestVenue<span>.ai</span></a>{nav}<a class="btn" href="{mcta or link(rel_root, 'us/florida/miami/start/')}">Find a venue</a></div></header>
 {body}{sticky}
-<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br><a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a> · <a href="{link(rel_root, 'terms/')}" style="color:inherit">Terms of Use</a> · <a href="{link(rel_root, 'privacy/')}" style="color:inherit">Privacy Policy</a><!--POPULAR:{rel_root}--><br><span class="fdisc">Venue information is compiled from public sources and may be incomplete or out of date. Unless marked as claimed, venues are not affiliated with BestVenue.ai and have not reviewed or endorsed their listings. Matches are our tool's estimates, not venues' statements. Names and trademarks belong to their owners.</span></div></footer>
+<footer class="site"><div class="wrap"><a class="logo" href="{link(rel_root, '')}"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="ftr"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#ftr)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span></a><br>Free for planners. {e(SITE['brand'])} is funded by its venue partners. Each venue is responsible for its own permits, insurance and event operations.<br>{f'<a href="{link(rel_root, BROWSE)}" style="color:inherit">Browse venues</a> · ' if BROWSE else ''}<a href="{link(rel_root, 'track/')}" style="color:inherit">Track my event</a> · <a href="{link(rel_root, 'venues/')}" style="color:inherit">Venue partner login</a> · <a href="{link(rel_root, 'terms/')}" style="color:inherit">Terms of Use</a> · <a href="{link(rel_root, 'privacy/')}" style="color:inherit">Privacy Policy</a><!--POPULAR:{rel_root}--><br><span class="fdisc">Venue information is compiled from public sources and may be incomplete or out of date. Unless marked as claimed, venues are not affiliated with BestVenue.ai and have not reviewed or endorsed their listings. Matches are our tool's estimates, not venues' statements. Names and trademarks belong to their owners.</span></div></footer>
 {SEARCH_JS}{ANIM_JS}</body></html>"""
 
 def faq_html(items):
@@ -618,7 +619,7 @@ LVP_CSS = "<style>.lvp{margin:-16px -16px 0;aspect-ratio:3/2;overflow:hidden;bor
 def seo_card(v, start, root, vhref=None, city=""):
     claim = link(root, "partners/")
     meta = " · ".join(x for x in [v["neighborhood"], v["type"]] if x)
-    cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x)
+    cap = " · ".join(x for x in [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""] if x) or (f'{v["guests"]:,} guests' if v.get("guests") else "")
     chips = "".join(f"<span>{e(x)}</span>" for x in (v["settings"] + v["styles"])[:5])
     pic = venue_photos(v, city)[:1] if city else []
     shot = f'<div class="lvp">{PH.tag(pic[0], root, "(max-width:620px) 100vw, 380px")}</div>' if pic else ""
@@ -646,13 +647,17 @@ fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.pl
  var cap=g.querySelector('figcaption'),a=(ph.authorAttributions||[])[0];cap.innerHTML='';if(a){var l=document.createElement('a');l.href=a.uri;l.target='_blank';l.rel='noopener nofollow';l.textContent=a.displayName;cap.append('Photo: ',l,' · ')}
  var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
 
-DIRECTORY = PH.directory()
+DIRECTORY = VD.load(); DROWS = list(DIRECTORY.values())   # the public venue directory (directory.py); empty without BV_DIRECTORY
+BROWSE = "us/florida/miami/venues/" if DIRECTORY else ""
+def dhref(vid, root): return link(root, BROWSE + DIRECTORY[vid]["slug"] + "/")
 PHOTOS = {}      # venue id -> its photos, written once and reused by its page and its cards
 PAGE_PHOTOS = {} # page url -> photos on it, for the sitemap
 def venue_photos(v, city, photos=None):
     """This venue's photos, ready to show: its own uploads if it claimed the listing, else the ones in the directory file."""
     if v["id"] in PHOTOS: return PHOTOS[v["id"]]
-    d = DIRECTORY.get(v["id"]) or {}; items = [dict(p, credit="") for p in photos or []] or d.get("photos") or []
+    d = DIRECTORY.get(v["id"]) or {}
+    if not photos and d.get("photos") and "files" in d["photos"][0]: PHOTOS[v["id"]] = d["photos"]; return d["photos"]   # ready-made
+    items = [dict(p, credit="") for p in photos or []] or d.get("photos") or []
     if not items: return []
     import hashlib
     cache = os.path.join(HERE, "seo", "cache", "photos"); os.makedirs(cache, exist_ok=True)
@@ -717,6 +722,8 @@ def venue_review_schema(v):
     return out
 
 STRONG_FIT = 80
+VTWO_CSS = """<style>.vtwo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(22px,3.4vw,48px);align-items:center}.vtwo .vframe img{aspect-ratio:3/2}.vtwo h1{margin:0;font-size:clamp(30px,3.6vw,46px);line-height:1.08}.vtwo .lede{margin:10px 0 0}.vtwo .vfacts{margin:18px 0;padding:14px 0}.vtwo .vfacts b{font-size:18px}.vtwo .vcta{max-width:none;margin:0}
+@media(max-width:860px){.vtwo{grid-template-columns:minmax(0,1fr)}.vtwo .vframe img{aspect-ratio:4/3}}</style>"""
 # how a venue's stated event types and amenities read in a sentence (keys = the API's fixed lists)
 EVENT_NOUNS = {"Corporate event": "corporate events", "Company or holiday party": "company parties", "Product launch or brand activation": "product launches",
                "Conference, meeting or offsite": "conferences", "Gallery, pop-up or exhibition": "pop-ups", "Private celebration": "private celebrations",
@@ -733,7 +740,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     start = link(r, path + "start/")
     name, hood, kind = v["name"], v["neighborhood"] or c["name"], (v["type"] or "event space")
     cap = [f'{v["seated"]:,} seated' if v.get("seated") else "", f'{v["standing"]:,} standing' if v.get("standing") else ""]
-    cap = " and ".join(x for x in cap if x)
+    cap = " and ".join(x for x in cap if x) or (f'{v["guests"]:,} guests' if v.get("guests") else ""); inn = v["id"] in DIRECTORY
     on = sorted(on, key=lambda t: -t[1])
     kind_l = kind.lower()
     where = hood if c["name"].lower() in hood.lower() else f"{hood}, {c['name']}"   # "Downtown Miami", not "Downtown Miami, Miami"
@@ -746,6 +753,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     if rooms: lede += " Spaces include " + and_list([(f'{x["name"]}, {room_cap(x)}' if "(" in x["name"] else f'{x["name"]} ({room_cap(x)})') for x in rooms[:3]]) + "."
     elif v["settings"]: lede += " Spaces: " + ", ".join(x.lower() for x in v["settings"]) + "."
     if evs: lede += " The venue lists " + and_list(evs[:4]) + "."
+    elif v.get("mentions"): lede += " Its website mentions " + and_list(v["mentions"][:4]) + "."
     if ams: lede += " It offers " + and_list(ams[:4]) + "."
     if own_food: lede += " Outside catering is allowed."
     fits = "".join(f'<li><a href="{link(r, path + pg["slug"] + "/")}">{e(pg["h1"])}</a><span class="mut"> · {"strong match" if fit >= STRONG_FIT else "match"} in our tool for {e(pg["for"])}</span></li>' for pg, fit in on)
@@ -756,17 +764,19 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     claim = ('<p class="sub vaff" style="margin-top:14px;font-size:14px">This venue manages its listing on BestVenue.ai.</p>') if v.get("claimed") else '<p class="sub vaff" style="margin-top:14px;font-size:14px">BestVenue.ai is not affiliated with this venue.</p>' + f'<p class="sub" style="margin-top:14px;font-size:14px">Own or manage {e(name)}? <a href="{link(r, "partners/")}?claim={urllib.parse.quote(v["id"])}&amp;name={urllib.parse.quote(name)}" rel="nofollow">Claim this venue</a> to add photos, capacity and the events you host.</p>'
     spaces_html = ('<div><h2>Spaces</h2><ul class="fitlist">' + "".join(f'<li><b>{e(x["name"])}</b><span class="mut"> · {e(room_cap(x))}</span></li>' for x in rooms) + '</ul><p class="sub">As the venue lists them. Confirm with the venue.</p></div>') if rooms else ""
     stat = lambda label, val: f'<div><span>{label}</span><b>{val}</b></div>'
-    facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") \
-        + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood else "") + "</div>"
+    facts = '<div class="vfacts">' + (stat("Seated", f'{v["seated"]:,}') if v.get("seated") else "") + (stat("Standing", f'{v["standing"]:,}') if v.get("standing") else "") + (stat("Guests", f'Up to {v["guests"]:,}') if v.get("guests") and not (v.get("seated") or v.get("standing")) else "") \
+        + ("" if cap else stat("Capacity", "On request")) + stat("Neighborhood", e(hood)) + (stat("Area", e(v["area"])) if v["area"] and v["area"] != hood and not inn else "") + "</div>"
     cap_ans = (f"Up to {cap}, as the venue lists it." if cap else "") + ((" " if cap else "") + "By space: " + "; ".join(f'{x["name"]}, {room_cap(x)}' for x in rooms) + "." if rooms else "")
     faqs = [(f"How many guests does {name} hold?", cap_ans or "The venue hasn't published a capacity. Tell us your guest count and we'll confirm with the venue."),
             (f"Where is {name}?", f"In {hood}, {c['name']}. The exact address comes from the venue when it contacts you."),
             *([(f"What events does {name} host?", "The venue lists " + and_list(evs) + ". Confirm your date and format with the venue.")] if evs else []),
-            (f"What events does {name} match in BestVenue.ai?", "In our matching tool: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". This is our estimate, not the venue's statement. Confirm what it hosts with the venue.")]
+            *([(f"What events does {name} host?", "Its website mentions " + and_list(v["mentions"]) + ". Confirm your date and format with the venue.")] if v.get("mentions") and not evs else []),
+            *([(f"What events does {name} match in BestVenue.ai?", "In our matching tool: " + "; ".join(f'{pg["noun"]} ({pg["for"]})' for pg, _ in on[:3]) + ". This is our estimate, not the venue's statement. Confirm what it hosts with the venue.")] if on else [])]
     # hero photo: the venue's own (claimed, rights confirmed), swipeable when there are several;
     # otherwise Google's featured photo, loaded from Google when the page is viewed (never stored), with its credit
     media = media or {}; own = venue_photos(v, c["name"], media.get("photos")); PAGE_PHOTOS[vurl] = own
-    crumbs = f'<div class="crumbs">{crumbs_html(crumb_trail(c, base, path, [(name, vurl)]), base, r)}</div>'
+    vtrail = crumb_trail(c, base, path, ([("Venues", base + BROWSE)] if inn else []) + [(name, vurl)])
+    crumbs = f'<div class="crumbs">{crumbs_html(vtrail, base, r)}</div>'
     notice = ""
     head = f'<div class="vtitle"><div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p></div><div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div>'
     if own:
@@ -783,34 +793,39 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     else: frame = ""
     # every block on a venue page is 25px from the next (vpage rules in the CSS)
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
+    if own and inn:   # photo and facts side by side: most venues' photos are too small to fill the page's width
+        hero = f'<section class="vsec vhero"><div class="wrap vstack">{VTWO_CSS}{crumbs}<div class="vtwo">{frame}<div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p>{facts}<div class="vcta"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{claim}</div></div></div></div></section>'; facts = ""
+        near_html = ""; sim = VD.similar(DIRECTORY[v["id"]], DROWS)
+        similar_html = f'<section class="vsec vband"><div class="wrap vstack"><div>{VD.CSS}<h2>Similar spaces</h2><div class="vcs two">{"".join(VD.card(d, r, dhref(d["id"], r)) for d in sim)}</div></div></div></section>'
+    else: similar_html = ""
     body = f"""<main class="vpage">{hero}
 <section class="vsec"><div class="wrap vstack">{facts}{f'<div class="chips">{chips}</div>' if chips else ''}{venue_event_content(v, name, photos=bool(own))}
 {spaces_html}
-<div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div></div></section>
-{f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
+{f'''<div><h2>How it matches</h2><ul class="fitlist">{fits}</ul><p class="sub">Our matching tool's estimate from public information, not the venue's statement. Confirm capacity, events and availability with the venue.</p></div>''' if fits else ''}</div></section>
+{similar_html}{f'<section class="vsec vband"><div class="wrap vstack"><div><h2>More in {e(v["area"])}</h2><div class="rel">{near_html}</div></div></div></section>' if near_html else ''}
 {venue_ratings_breakdown(v)}
 <section class="vsec vlast"><div class="wrap vstack"><div><h2>Questions</h2>{faq_html(faqs)}</div></div></section></main>
 <script>{{document.querySelectorAll('[data-venue]').forEach(a=>a.addEventListener('click',()=>{{try{{sessionStorage.setItem('bv_prefill',JSON.stringify({{venue:a.dataset.venue,venue_id:a.dataset.venueId||''}}))}}catch(err){{}}}}))}}</script>
 <script>{VENUE_JS}</script>"""
     venue = {"@type": "EventVenue", "name": name, "url": vurl, "address": {"@type": "PostalAddress", "addressLocality": c["name"], "addressRegion": c["state"]["name"], "addressCountry": "US"},
-             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0)} if cap else {}),
+             **({"maximumAttendeeCapacity": max(v.get("seated") or 0, v.get("standing") or 0, v.get("guests") or 0)} if cap else {}),
              **({"image": [PH.markup(p, base) for p in own]} if own else {})}
     venue.update(venue_review_schema(v))
     # a page is worth indexing only with something specific: a stated capacity, an evidenced setting, or two or more list pages
     r_ = v.get("ratings") or {}
     # T-012: a page is indexed only with facts specific to this venue (its numbers, rooms, stated events, amenities or settings,
     # or planner ratings); matching our list pages alone reads like every other venue page and gets folded as a duplicate
-    worth = bool(cap or rooms or evs or ams or own_food or v["settings"] or r_.get("event") or r_.get("working") or v.get("reviews"))
-    top = max([v.get("seated") or 0, v.get("standing") or 0] + [max(x.get("seated") or 0, x.get("standing") or 0) for x in rooms])
+    worth = bool(cap or rooms or evs or v.get("mentions") or ams or own_food or v["settings"] or r_.get("event") or r_.get("working") or v.get("reviews"))
+    top = max([v.get("seated") or 0, v.get("standing") or 0, v.get("guests") or 0] + [max(x.get("seated") or 0, x.get("standing") or 0) for x in rooms])
     tkind = kind[:1].upper() + kind[1:]; tkind = f"{tkind} for up to {top:,}" if top else tkind
     desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
     desc = desc[:300]
     write(vpath + "index.html", page(f"{name} | {tkind} in {where} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(crumb_trail(c, base, path, [(name, vurl)])), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(vtrail), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(os.path.join(HERE, "static"), OUT, dirs_exist_ok=True)
+    shutil.copytree(os.path.join(HERE, "static"), OUT, dirs_exist_ok=True); VD.copy_photos(OUT)
     base = f"https://{SITE['domain']}/"
     cities = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "cities", "*.json")))]
     live = [c for c in cities if c.get("live")]
@@ -828,7 +843,8 @@ def build():
 {search_form("", city_opts)}
 <div class="popular">Popular: {''.join(f'<a href="{link("", cpath(live[0]) + "start/")}" data-type="{e(QUIZ_TYPES[n])}">{e(n)}</a>' for n, _ in CATS[:3])}</div></div>
 {heart_hero('')}</div></section>
-<section class="band" id="what"><div class="wrap"><h2>More than a list of venues</h2>{gets_html()}</div></section>
+{VD.teaser(DROWS, '', dhref, link('', BROWSE), live[0]['name']) if DIRECTORY else ''}
+<section class="band{' alt' if DIRECTORY else ''}" id="what"><div class="wrap"><h2>More than a list of venues</h2>{gets_html()}</div></section>
 {why_ai(link('', 'us/florida/miami/start/'))}
 <section class="band alt"><div class="wrap"><h2>What are you planning?</h2><div class="cats">{cats}</div></div></section>
 <section class="band alt" id="how"><div class="wrap"><h2>How it works</h2>{STEPS_HTML}</div></section>
@@ -891,7 +907,9 @@ def build():
         if os.path.exists(cfg_path):
             cfg = json.load(open(cfg_path)); data = fetch_seo(c, cfg)
             by_slug = {p["slug"]: p for p in cfg["pages"]}
+            if DIRECTORY and not data: sys.exit("The venue directory needs the list pages' data: set BV_BUILD_TOKEN, or build once online first")
             if data:
+                for p in data["pages"].values(): p["venues"] = [VD.as_venue(DIRECTORY[v["id"]], v) if v["id"] in DIRECTORY else v for v in p["venues"]]
                 # indexed only with enough venues, and only if it isn't mostly the same venues as a page listed before it
                 kept = []
                 for pg in cfg["pages"]:
@@ -908,13 +926,18 @@ def build():
                     for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or []:
                         if v["id"] in cfg.get("exclude", []): continue
                         vmap.setdefault(v["id"], {"v": v, "on": []})["on"].append((pg, v.get("fit", 0)))
+                for vid, d in DIRECTORY.items():
+                    if vid not in cfg.get("exclude", []): vmap.setdefault(vid, {"v": VD.as_venue(d), "on": []}); vslug[vid] = d["slug"]; used.add(d["slug"])
                 for vid, x in sorted(vmap.items()):
+                    if vid in vslug: continue
                     sl = x["v"]["slug"] or vid.lower()
                     if sl in used: sl = sl + "-" + vid.lower()
                     used.add(sl); vslug[vid] = sl
-                vhref = lambda vid, r: link(r, path + "venues/" + vslug[vid] + "/") if vid in vslug and has_venue_page(vid) else None
+                vhref = lambda vid, r: link(r, path + "venues/" + vslug[vid] + "/") if vid in vslug and (vid in DIRECTORY or has_venue_page(vid)) else None
                 for pg in cfg["pages"]:
                     vs = [v for v in (data["pages"].get(pg["slug"]) or {}).get("venues") or [] if v["id"] not in cfg.get("exclude", [])]
+                    if DIRECTORY:   # cards with photos; venues without one only fill a short page (what gets indexed is decided above, on all of them)
+                        withph = [v for v in vs if v["id"] in DIRECTORY]; vs = withph + ([] if len(withph) >= cfg.get("min_venues", 8) else [v for v in vs if v["id"] not in DIRECTORY])
                     lpath = path + pg["slug"] + "/"; lurl = base + lpath; lroot = "../../../../"
                     q = "?" + "&".join(x for x in [("type=" + urllib.parse.quote(pg["type"])) if pg.get("type") else "", f'guests={pg["guests"]}'] if x)
                     lstart = link(lroot, path + "start/") + q
@@ -947,8 +970,14 @@ def build():
                           "index,follow" if pg in listed else "noindex,follow", mcta=lstart))
                 # ---------- data venue pages (staged batches) ----------
                 for vid, x in vmap.items():
-                    if not has_venue_page(vid): continue
+                    if not (vid in DIRECTORY or has_venue_page(vid)): continue
                     seo_venue_page(c, path, x["v"], x["on"], vmap, vslug, vhref, base, trail, (data.get("media") or {}).get(vid))
+        if DIRECTORY:
+            rows = [d for d in DROWS if d["id"] in vslug]; dpath = path + "venues/"; durl = base + dpath; droot = "../../../../"; dtrail = crumb_trail(c, base, path, [("Venues", durl)])
+            ds = sum(1 for d in rows if d["kind"] == "Event space")
+            write(dpath + "index.html", page(f"Browse {len(rows)} Event Venues in {c['name']} | {SITE['brand']}", f"See photos, capacity and area for {len(rows)} places to host an event in {c['name']}: event spaces, rooftops, gardens, studios, restaurants and more. Free for planners.", durl,
+                  VD.browse_page(rows, droot, dhref, link(droot, path + "start/"), crumbs_html(dtrail, base, droot), c["name"]), droot,
+                  {"@context": "https://schema.org", "@graph": [crumbs_schema(dtrail), {"@type": "ItemList", "name": f"Event venues in {c['name']}", "numberOfItems": len(rows), "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": d["name"], "url": base + dpath + d["slug"] + "/"} for i, d in enumerate(rows[:60])]}]}, mcta=link(droot, path + "start/"), mcta_label="Find my venue"))
         if released("hood_tiles"):   # each area tile links to that area's list page
             for area, slug in cfg.get("area_pages", {}).items() if listed else []:
                 if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)
@@ -956,7 +985,7 @@ def build():
             pgp = next((x for x in listed if x["slug"] == slug), None)
             if pgp: POPULAR.append((pgp["h1"], path + slug + "/"))
         browse = "".join(f'<a href="{link(root, path + pg["slug"] + "/")}">{e(pg["h1"].replace(" in " + c["name"], ""))}</a>' for pg in listed)
-        if browse: body = body.replace('<section class="band alt" id="how">', f'<section class="band" id="browse"><div class="wrap"><h2>Browse {e(c["name"])} venues</h2><div class="rel">{browse}</div></div></section>\n<section class="band alt" id="how">', 1)
+        if browse: body = body.replace('<section class="band alt" id="how">', (VD.teaser(DROWS, root, dhref, link(root, BROWSE), c["name"]) if DIRECTORY else "") + f'<section class="band" id="browse"><div class="wrap"><h2>{e(c["name"]) + " venue guides" if DIRECTORY else "Browse " + e(c["name"]) + " venues"}</h2><div class="rel">{browse}</div></div></section>\n<section class="band alt" id="how">', 1)
         write(path + "index.html", page(f"Event Venues in {c['name']} | Matched to Your Event | {SITE['brand']}", c["meta_description"], url, body, root,
               {"@context": "https://schema.org", "@graph": [crumbs_schema(trail), service, faq_schema(faqs)]}, mcta=start))
         urls.append(url)

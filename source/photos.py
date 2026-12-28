@@ -32,7 +32,7 @@ def alt(name, kind, hood, city, shows=""):
     k = kind[:1].lower() + kind[1:]
     return f"{shows + ' at ' if shows else ''}{name}, {'an' if k[0] in 'aeiou' else 'a'} {k} in {place(hood, city)}"
 
-def save(src, out_dir, rel_dir, base, i):
+def save(src, out_dir, rel_dir, base, i, widths=WIDTHS):
     """Write one photo in every width it is big enough for. Returns what the page needs to show it."""
     from PIL import Image, ImageCms, ImageOps
     import io
@@ -43,7 +43,7 @@ def save(src, out_dir, rel_dir, base, i):
         try: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"))
         except Exception: pass
     W, H = im.size; files = []
-    for w in WIDTHS:
+    for w in widths:
         w = min(w, W)
         if files and w <= files[-1][1]: continue
         h = round(H * w / W); rel = f"{rel_dir}/{base}-{i}-{w}.webp"; f = os.path.join(out_dir, rel)

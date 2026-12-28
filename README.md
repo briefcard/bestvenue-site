@@ -10,3 +10,4 @@ Static site served by Render from `public/`. No build step on Render; a push to 
 - To refresh the list pages' venues, also set `BV_BUILD_TOKEN` (the same value as `BUILD_TOKEN` in Render). It's private. Without it the build uses the cached copy.
 - Venue photos: `source/photos.py` names, sizes and describes them. `BV_DIRECTORY=<file>` publishes the photos listed in that file with a credit. Keep that file out of this repo, which is public.
 - `SITE_TOKEN` is public by design (it only allows new planner leads and venue sign-ups). Never put `SHARED_SECRET` or any API key in this repo.
+- Venue directory (`source/directory.py`): `BV_DIRECTORY=<path to the API repository>/data/site/directory.json` adds Browse Miami venues, a page per venue and the homepage section. The file is private and stays out of this repo; its photos are already in `public/media/venue/`.
