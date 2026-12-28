@@ -46,7 +46,7 @@ main{padding:20px 28px 60px;max-width:1240px;width:100%;min-width:0}
 .tot{display:flex;gap:0;border-bottom:1px solid var(--line);overflow-x:auto}
 .tot div{flex:1;min-width:110px;padding:10px 16px;border-right:1px solid var(--line)}.tot div:last-child{border-right:0}
 .tot span{display:block;font-size:12px;color:var(--muted)}.tot b{font-size:18px;font-variant-numeric:tabular-nums}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpi{padding:14px 16px}.kpi span{color:var(--muted);font-size:13px}.kpi b{display:block;font-size:26px;margin-top:2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpis.st{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin:0;padding:0 16px 14px}.kpi{padding:14px 16px}.kpi span{color:var(--muted);font-size:13px}.kpi b{display:block;font-size:26px;margin-top:2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{border:0;background:none;padding:8px 12px;color:var(--muted);font-weight:500;white-space:nowrap}.tabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
 /* tables */
@@ -92,7 +92,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
  .tbtn{padding:0 10px}.tbtn.date{max-width:170px;overflow:hidden}.tbtn.date small{display:none}
  .dp{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
  .kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi b{font-size:22px}
- .tot div{min-width:0;padding:10px 12px}.tot b{font-size:16px}
+ .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}.tot div{min-width:0;padding:10px 12px;border-right:0}.tot b{font-size:16px}
  table.dt{display:none}.mlist{display:block}
  .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}
  .mrow .l{min-width:0}.mrow .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -125,55 +125,40 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}dt{color:va
 {
 let SHEET_URL = "#";
 const API = "https://api.bestvenue.ai";
-const SERVER = "Google Sheets", TOOL = "get_values";
-const RANGES = { leads:"Leads!A1:AH2000", props:"Properties!A1:AG1000", pipe:"Pipeline!A1:V1000", matches:"Matches!A1:K2000", book:"'Bookings & Commission'!A1:M2000", log:"Log!A1:D5000", act:"Activity!A1:J20000", integ:"Integrations!A1:H200" };
 const STAGES = ["1 Inquiry received","2 Screen call","3 Floor plan in","4 Room model traced","5 Owner confirms plan","6 Starter layouts","7 Photos & venue page","8 Agreement","9 Live"];
-const D = { leads:[], props:[], pipe:[], matches:[], book:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], statements:[], charges:[], facts:[] }; const stamp = {};
+const D = { leads:[], props:[], pipe:[], matches:[], log:[], act:[], integ:[], accounts:[], members:[], claims:[], prospects:[], opps:[], bookings:[], testLeads:[], refs:new Set(), statements:[], charges:[], facts:[] }; const stamp = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
 
-function findValues(x, depth = 0){
- if(!x || depth > 6) return null;
- if(typeof x === "string"){ try { return findValues(JSON.parse(x), depth + 1); } catch(e){ return null; } }
- if(Array.isArray(x)){ if(x.length && Array.isArray(x[0])) return x; for(const v of x){ const r = findValues(v, depth + 1); if(r) return r; } return null; }
- if(typeof x === "object"){ if(Array.isArray(x.values)) return x.values; for(const k of ["payload","content","text","structuredContent","result","data"]) if(k in x){ const r = findValues(x[k], depth + 1); if(r) return r; } for(const v of Object.values(x)){ const r = findValues(v, depth + 1); if(r) return r; } }
- return null;
-}
 function rows(values){ if(!values || !values.length) return []; const h = values[0].map(String);
  return values.slice(1).filter(r => r.some(c => String(c).trim() !== "")).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i] ?? ""); return o; }); }
 
 /* ---------- fields ---------- */
 const P = { id:"Property ID", name:"Venue name", status:"Status (draft/live/paused)", type:"Space type", role:"Role (operator/owner/manager/group/venue)", hood:"Neighborhood [pulled]", price:"Price band PRIVATE", stand:"Standing cap", seat:"Seated cap", max:"Max occupancy", contact:"Booking contact", email:"Email", phone:"Phone" };
-const M = { lead:"Lead ID", pids:"Property IDs considered", sent:"Availability check sent (venue · date)", ans:"Venue answer (yes / no / alt date)", pdf:"Layouts PDF (confirmed venues only)", planner:"Sent to planner", intro:"Intro sent (venue · date)", rev:"Revisions requested", visit:"Site visit" };
+const M = { lead:"Lead ID", pids:"Property IDs considered" };
 const propById = id => D.props.find(p => p[P.id] === id);
 const pipeById = id => D.pipe.find(p => p["Property ID"] === id) || {};
-const leadById = id => D.leads.find(l => l.lead_id === id);
+const leadById = id => D.leads.find(l => l.lead_id === id) || D.testLeads.find(l => l.lead_id === id);
 const ownerKey = p => String(p[P.email] || p[P.contact] || "unknown").trim().toLowerCase();
 const pidsOf = m => String(m[M.pids] || "").split(/[,\s]+/).filter(s => /^PR?-/i.test(s));
 // a matched venue, claimed (Properties) or not yet (Prospects), in the Properties shape the pages read
 const venueAny = id => propById(id) || (pr => pr ? { [P.id]: id, [P.name]: pr[PR.name], [P.type]: pr[PR.type], [P.hood]: pr[PR.hood], [P.stand]: pr[PR.st] || "", [P.price]: "" } : null)((D.prospects || []).find(p => p[PR.id] === id));
 const shortType = t => String(t || "").replace(/ or .*$/, "").replace(/ space$/, "");
-function answerFor(m, pid){
- const line = String(m[M.ans] || "").split(/\n/).find(s => s.includes(pid)) || "";
- const a = line.split(":").slice(1).join(":").trim();
- if(a) return { text: a, cls: /^yes/i.test(a) ? "g" : /^no/i.test(a) ? "r" : "a" };
- const asked = String(m[M.sent] || "").includes((propById(pid) || {})[P.name] || "§");
- return { text: asked ? "Waiting" : "Not asked", cls: "" };
-}
 const statusCls = s => /book|won|live|confirmed/i.test(s) ? "g" : /lost|declin|dead|paused/i.test(s) ? "r" : /new/i.test(s) || !s ? "b" : "a";
 const venueCls = s => /live/i.test(s) ? "g" : /paused/i.test(s) ? "r" : "a";
 const stageNum = s => { const n = parseInt(s, 10); return isNaN(n) ? (/paus|declin/i.test(s) ? -1 : 1) : n; };
 
 /* ---------- money ---------- */
 const num = v => parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")) || 0;
+/** The middle of a budget range ("$5k or less" = $2,500, "$500k+" = $500,000). Same rule as the venue dashboard and the API. */
 function bandValue(b){
- const s = String(b || "").toLowerCase(); const ns = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(k|m)?/g)].map(x => +x[1] * (x[2] === "m" ? 1e6 : x[2] === "k" ? 1e3 : 1));
- if(!ns.length) return 0; if(/less|under/.test(s)) return ns[0] / 2; if(/\+|over|more/.test(s) && ns.length === 1) return ns[0]; return ns.length > 1 ? (ns[0] + ns[1]) / 2 : ns[0];
+ const s = String(b || "").toLowerCase(), k = /k/.test(s), ns = (s.replace(/,/g, "").match(/\d+(\.\d+)?/g) || []).map(x => +x * (k || +x < 1000 ? 1e3 : 1));
+ return !ns.length ? 0 : /less|under|^lt/.test(s) ? ns[0] / 2 : ns.length > 1 ? (ns[0] + ns[1]) / 2 : ns[0];
 }
-const opp = l => num(l.opportunity_value) || bandValue(l.budget_band);
-const bookedFor = pred => D.book.filter(pred).reduce((s, b) => s + num(b["Booked value ($)"]), 0);
-const leadBooked = l => bookedFor(b => b.Lead === l.lead_id);
+const opp = l => num(l.opportunity_value) || bandValue(l.budget_band);   // middle of the budget range; the venue dashboard uses the same rule
+const bookedSum = bs => bs.reduce((s, b) => s + num(b.contract_total), 0);   // booked = the contract totals venues entered
+const leadBooked = l => bookedSum((D.bookings || []).filter(b => b.lead_id === l.lead_id));
 const money = n => !n ? "$0" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "k" : "$" + Math.round(n);
 
 /* ---------- dates & master filter ---------- */
@@ -200,16 +185,50 @@ const filtered = () => F.preset !== "all" && !(F.preset === "custom" && !F.from 
 function inRange(d){ if(!filtered()) return true; if(!d) return false; const [a, b] = range(); return (!a || d >= a) && (!b || d < b); }
 const leadDate = l => parseD(F.mode === "event" ? l.date : l.submitted_at);
 const leadIn = l => inRange(leadDate(l));
-const bookIn = b => { if(!filtered()) return true; const l = leadById(b.Lead); return inRange(F.mode === "event" ? parseD(b["Event date"]) || (l && parseD(l.date)) : l && parseD(l.submitted_at)); };
 // filtered views of the data
-const confirmed = l => !("email_verified_at" in l) || !!l.email_verified_at;
+/* What every page counts, all from the same rows (FX, the API's api_admin_facts), filtered by the request's date:
+     Lead: a person who sent a request. Opportunity: a request whose planner confirmed her email.
+     Match: a venue in an opportunity's top matches. Offer: a match whose email went out. Claimed: an offer the venue took.
+     Interest: hearts on the site and Interested taps. Favorited: showed interest and matched. Booked: contract totals.
+   Our own test requests and venues are never counted. */
+let FX = { events: [], site: [], open: [], test: { leads: [], venues: [], accounts: [] }, round: 10 };
+const confirmed = l => !!l.email_verified_at;
 const L = () => D.leads.filter(leadIn).filter(confirmed);
-const MT = () => D.matches.filter(m => { const l = leadById(m[M.lead]); return l ? leadIn(l) : !filtered(); });
-const BK = () => D.book.filter(bookIn);
-const matchesForLead = id => D.matches.filter(m => m[M.lead] === id);
-const matchesForProp = id => MT().filter(m => pidsOf(m).includes(id));
-const leadsForProp = id => matchesForProp(id).map(m => leadById(m[M.lead])).filter(Boolean);
-const propBooked = id => BK().filter(b => b["Property ID"] === id).reduce((s, b) => s + num(b["Booked value ($)"]), 0);
+const MT = () => D.matches.filter(m => { const l = leadById(m[M.lead]); return l && confirmed(l) && leadIn(l) && pidsOf(m).length; });
+const BKS = () => (D.bookings || []).filter(b => { const l = leadById(b.lead_id); return l && leadIn(l); });
+const KIND = { m:"match", f:"favorite", i:"interest", q:"quote", o:"offer", c:"claimed", t:"tour" };
+let SX = null, FXL = new Map();   // FXL: request → its rows
+const refOfProp = p => p[P.id];
+/** Counts by venue and in total for the chosen dates. A venue's row counts it alone; a total counts one email to several of an operator's venues once. */
+function stats(){
+ if (SX) return SX;
+ const by = new Map(), leads = new Set(L().map(l => l.lead_id)), of = ref => { let x = by.get(ref); if (!x) by.set(ref, x = { ref, view: 0, hearts: 0, booked: 0, keys: {}, events: new Set() }); return x; };
+ FX.events.forEach(([k, ref, lead, key]) => { if (!leads.has(lead)) return; const x = of(ref), n = KIND[k]; (x.keys[n] = x.keys[n] || new Set()).add(key); if (k === "m") x.events.add(lead); });
+ FX.site.forEach(([ref, d, views, hearts]) => { if (!inRange(parseD(d))) return; const x = of(ref); x.view += views; x.hearts += hearts; });
+ BKS().forEach(b => { of(b.venue_id).booked += num(b.contract_total); });
+ return SX = { by };
+}
+/** Everything about these venues together: { view, interest, match, favorite, quote, offer, claimed, tour, value, booked, events }. No refs = all venues. */
+function tally(refs){
+ const xs = refs ? [...new Set(refs)].map(r => stats().by.get(r)).filter(Boolean) : [...stats().by.values()].filter(x => D.refs.has(x.ref)), o = { view: 0, interest: 0, booked: 0, events: new Set() }, keys = {};
+ xs.forEach(x => { o.view += x.view; o.interest += x.hearts; o.booked += x.booked; x.events.forEach(l => o.events.add(l)); Object.entries(x.keys).forEach(([k, s]) => { const t = keys[k] = keys[k] || new Set(); s.forEach(v => t.add(v)); }); });
+ Object.values(KIND).forEach(k => o[k] = (o[k] || 0) + (keys[k] ? keys[k].size : 0));
+ o.value = [...o.events].reduce((t, id) => t + opp(leadById(id) || {}), 0);
+ return o;
+}
+const eventsOf = (k, lead) => (FXL.get(lead) || []).filter(e => e[0] === k);
+const countOf = (k, lead) => new Set(eventsOf(k, lead).map(e => e[3])).size;
+/** How one venue answered one request, from the offer itself. */
+function offerState(lead, ref){
+ const o = (RAW.opps || []).find(x => x.lead_id === lead && x.venue_id === ref), has = k => eventsOf(k, lead).some(e => e[1] === ref);
+ if (o && /won/i.test(o.status)) return { text: "Booked", cls: "g" };
+ if (has("t")) return { text: "Tour booked", cls: "g" };
+ if (o && o.claimed_at) return { text: /lost/i.test(o.status) ? "Claimed, lost" : "Claimed", cls: /lost/i.test(o.status) ? "r" : "g" };
+ if (o && /lost/i.test(o.status)) return { text: /planner/i.test(o.lost_reason || "") ? "Planner passed" : "Not interested", cls: "r" };
+ if (o && /expired/i.test(o.status)) return { text: "Expired", cls: "r" };
+ return has("o") ? { text: "Sent", cls: "a" } : { text: "Not sent", cls: "" };
+}
+const matchesForLead = id => (RAW.matches || []).filter(m => m[M.lead] === id);
 
 /* ---------- activity ---------- */
 const byAt = (a, b) => String(b.at).localeCompare(String(a.at));
@@ -229,12 +248,12 @@ function actTable(key, list){
   empty: "No activity yet. Emails, replies, venue answers and tool updates appear here." });
 }
 /* ---------- lead journey ---------- */
-const JSTEPS = ["Lead received","Venues shortlisted","Availability checks sent","Venue answers in","Layouts sent","Intro to venue","Site visit","Booked","Commission paid"];
+const JSTEPS = ["Request received","Email confirmed","Matched","Offers sent","Claimed by a venue","Tour booked","Booked"];
 function journey(l){
- const m = matchesForLead(l.lead_id)[0] || {}, bk = D.book.filter(b => b.Lead === l.lead_id), pids = pidsOf(m);
- const done = [true, pids.length > 0, !!m[M.sent], pids.some(pid => answerFor(m, pid).cls), !!m[M.planner], !!m[M.intro], !!m[M.visit], bk.some(b => num(b["Booked value ($)"])), bk.some(b => b["Paid (date)"])];
+ const m = matchesForLead(l.lead_id)[0] || {}, any = k => eventsOf(k, l.lead_id).length > 0, pids = pidsOf(m);
+ const done = [true, confirmed(l), pids.length > 0, any("o"), any("c"), any("t"), (D.bookings || []).some(b => b.lead_id === l.lead_id)];
  let last = 0; done.forEach((d, i) => { if(d) last = i; });
- return { m, pids, bk, last, latest: JSTEPS[last], next: JSTEPS[last + 1] };
+ return { m, pids, last, latest: JSTEPS[last], next: JSTEPS[last + 1] };
 }
 
 /* ---------- generic table: totals strip, sorting, paging, phone list ---------- */
@@ -255,14 +274,16 @@ function table(key, o){
  const pg = rs.length > per ? `<div class="pg">${st.page * per + 1}–${Math.min(rs.length, (st.page + 1) * per)} of ${rs.length}<button data-pg="${key}:-1" ${st.page ? "" : "disabled"} aria-label="Previous">‹</button><button data-pg="${key}:1" ${st.page < pages - 1 ? "" : "disabled"} aria-label="Next">›</button></div>` : "";
  return tot + `<table class="dt"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table><div class="mlist">${ms ? `<div class="msort">${ms}</div>` : ""}${ml}</div>` + pg;
 }
-const leadsTotals = ls => [["Opportunities", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(ls.reduce((s, l) => s + leadBooked(l), 0))]];
+const leadsTotals = ls => [["Opportunities", ls.length], ["Opportunity value", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(ls.reduce((s, l) => s + leadBooked(l), 0))]];
 
 /* ---------- pages ---------- */
 let route = { page:"home" }, leadTab = "All", venueTab = "Claimed", opTab = "All";
 function parseHash(){ const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/"); route = { page: h[0] || "home", id: h.slice(1).join("/") }; }
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : /ch$/.test(w) ? "es" : "s");
 const ICON = { home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', leads:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', venues:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>', matches:'<path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' };
+ICON.opportunities = ICON.leads;
 function nav(){
- const items = [["home","Home"],["leads","Leads",new Set(D.leads.map(plannerKey).filter(Boolean)).size],["opportunities","Opportunities",L().length],["venues","Venues",D.props.length + unclaimed().length],["interest","Interest"],["operators","Operators"],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["review","Review",ED.review ? ED.review.needs.length : undefined],["matches","Matches",MT().length],["onboarding","Onboarding"],["bookings","Bookings",BK().length],["connections","Connections"]];
+ const items = [["home","Home"],["leads","Leads",people().length],["opportunities","Opportunities",L().length],["venues","Venues",D.refs.size],["interest","Interest"],["operators","Operators"],["claims","Claims",D.claims.filter(c => /pending|code_sent/.test(c.status)).length],["review","Review",ED.review ? ED.review.needs.length : undefined],["matches","Matches",tally().match],["onboarding","Onboarding"],["bookings","Bookings",BKS().length],["connections","Connections"]];
  $("nav").innerHTML = items.map(([k, l, c]) => `<a href="#/${k}" class="${route.page === k ? "on" : ""}">${l}${c !== undefined ? `<span class="ct">${c}</span>` : ""}</a>`).join("");
  const onMore = ["interest","review","reviews","more","templates","settings","import","owners","operators","onboarding","bookings","connections","accounts","claims"].includes(route.page);
  $("bnav").innerHTML = [["home","Home"],["opportunities","Opportunities"],["venues","Venues"],["matches","Matches"],["more","More"]].map(([k, l]) => `<a href="#/${k}" class="${route.page === k || (k === "more" && onMore) ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</a>`).join("");
@@ -276,7 +297,7 @@ function leadCols(){ return [
  { h:"Lead", s: l => String(l.name).toLowerCase(), v: l => `<b>${leadName(l)}</b>` },
  { h:"Event date", s: l => String(l.date || "9999"), v: l => fmtD(l.date), ms:"Event date" },
  { h:"Guests", n:1, s: l => num(l.guests), v: l => esc(l.guests || "—") },
- { h:"Opportunity", n:1, s: opp, v: l => money(opp(l)), ms:"Opportunity" },
+ { h:"Value", n:1, s: opp, v: l => money(opp(l)), ms:"Value" },
  { h:"Tier", s: l => -num(l.tier), v: l => `<span class="tier t${esc(l.tier)}">T${esc(l.tier || "?")}</span>` },
  { h:"Stage", s: l => journey(l).last, v: l => esc(journey(l).latest) },
  { h:"Last touch", s: l => String((lastTouch(l) || {}).at || ""), v: l => awaitingReply(l) ? `<span class="badge b">Replied ${ago(awaitingReply(l).at)}</span>` : touchTxt(lastTouch(l)), ms:"Last touch" },
@@ -285,40 +306,43 @@ function leadCols(){ return [
 const leadM = l => ({ t: leadName(l) + (awaitingReply(l) ? ' <span class="badge b">Replied</span>' : ""), s: `${fmtD(l.date)} · ${esc(l.guests || "?")} guests · ${lastTouch(l) ? touchTxt(lastTouch(l)) : esc(journey(l).latest)}`, r: `<b>${money(opp(l))}</b><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>` });
 
 function vHome(){
- const ls = L(), ms = MT(), bk = BK();
- const yesNotSent = ms.filter(m => pidsOf(m).some(pid => answerFor(m, pid).cls === "g") && !m[M.planner]);
+ const ls = L(), T = tally(), bk = BKS();
  const noMatch = ls.filter(l => { const m = matchesForLead(l.lead_id)[0]; return (!m || /needs venues/i.test(m.Status) || !pidsOf(m).length) && !/lost|book|closed|duplicate/i.test(l.status); });
- const waiting = ms.filter(m => m[M.sent] && pidsOf(m).some(pid => answerFor(m, pid).text === "Waiting"));
  const onboard = D.pipe.filter(p => stageNum(p.Stage) > 0 && stageNum(p.Stage) < 9 && p["Next step"] && p["Next step"] !== "—");
  const nm = id => (leadById(id) || {}).name || id;
  const replies = ls.filter(awaitingReply);
- const toApprove = ms.filter(m => /suggest/i.test(m.Status));
+ const ms = D.matches.filter(m => { const l = leadById(m[M.lead]); return l && confirmed(l) && leadIn(l); }), toApprove = ms.filter(m => /suggest/i.test(m.Status));
  const held = ms.filter(m => /held/i.test(m.Status));
- const toInvoice = bk.filter(b => !b["Invoiced (date)"] && num(b["Amount due ($)"]));
  const venueReplies = D.props.filter(p => { const a = actProp(p[P.id]).filter(x => x.channel === "email")[0]; return a && a.direction === "in" && !a.lead_id; });
  const att = [...replies.map(l => [`#/opportunities/${enc(l.lead_id)}`, `${l.name || l.lead_id} replied`, "b", "Reply"]),
   ...venueReplies.map(p => [`#/venues/${enc(p[P.id])}`, `${p[P.name]} emailed you`, "b", "Reply"]),
   ...toApprove.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Approve venues for ${nm(m[M.lead])}`, "a", "Approve"]),
   ...held.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Budget too low: ${nm(m[M.lead])}`, "a", "Held"]),
   ...BCHK().map(o => [`#/bookings`, `Check booking: ${o.venue_name || ""} · ${nm(o.lead_id)}`, "r", "Booking check"]),
-  ...toInvoice.map(b => [`#/bookings`, `Invoice ${money(num(b["Amount due ($)"]))} commission · ${(propById(b["Property ID"]) || {})[P.name] || b["Property ID"]}`, "g", "Invoice"]),
-  ...yesNotSent.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Send layouts to ${nm(m[M.lead])}`, "g", "Venue said yes"]),
   ...noMatch.map(l => [`#/opportunities/${enc(l.lead_id)}`, `Shortlist venues for ${l.name || l.lead_id}`, "b", "New opportunity"]),
-  ...waiting.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Chase venues for ${nm(m[M.lead])}`, "a", "Waiting"]),
   ...onboard.map(p => [`#/venues/${enc(p["Property ID"])}`, `${p["Next step"]} · ${p["Space name"]}`, "", "Onboarding"])];
- const k = [["Opportunities", ls.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(bk.reduce((s, b) => s + num(b["Booked value ($)"]), 0))], ["Commission due", money(bk.filter(b => !b["Paid (date)"]).reduce((s, b) => s + num(b["Amount due ($)"]), 0))]];
+ const paid = STRIPE && STRIPE.ok ? net((STRIPE.pays || []).filter(payIn)) : 0;
+ const k = [["Opportunities", ls.length], ["Opportunity value", money(ls.reduce((s, l) => s + opp(l), 0))], ["Booked", money(bookedSum(bk))], ["Paid to us (Stripe)", paidCell(paid)]];
  return ph("Home") + `<div class="kpis">${k.map(([l, v]) => `<div class="card kpi"><span>${l}</span><b>${v}</b></div>`).join("")}</div>
+ ${requestsCard()}
  ${funnelCard()}
  ${emailsCard()}
  <div class="card"><div class="ch">Needs attention <span class="mut">${att.length}</span></div>${att.length ? att.slice(0, 8).map(a => `<div class="att" data-href="${a[0]}"><b style="font-weight:500">${esc(a[1])}</b><span class="badge ${a[2]}">${a[3]}</span></div>`).join("") : `<div class="empty">Nothing waiting on you.</div>`}</div>
  <div class="card"><div class="ch">Opportunities</div>${table("home", { cols: leadCols(), rows: ls, per: 8, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls), empty: "No leads in this date range." })}</div>
- <div class="foot">Opportunity = middle of the planner's budget band, unless you fill in opportunity_value on the lead in the sheet. Booked comes from Bookings &amp; Commission.</div>`;
+ <div class="foot">Opportunity value is the middle of the planner's budget range. Booked is the contract total the venue entered.</div>`;
+}
+/** Requests at each step, for the chosen dates. Each request counts once per step, so every step is part of the one before it. */
+function requestsCard(){
+ const all = D.leads.filter(leadIn), ls = L(), n = k => ls.filter(l => eventsOf(k, l.lead_id).length).length, bookedN = ls.filter(l => leadBooked(l) > 0).length;
+ const steps = [["Requests", all.length], ["Email confirmed", ls.length], ["Matched", n("m")], ["Sent to venues", n("o")], ["Claimed by a venue", n("c")], ["Booked", bookedN]];
+ return `<div class="card"><div class="ch">Requests</div><div class="kpis st">${steps.map(([l, v], i) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${v}</b><span>${i ? pct(v, steps[0][1]) : ""}</span></div>`).join("")}</div></div>`;
 }
 function vLeads(){
- const f = { "All":() => true, "New": l => /new/i.test(l.status) || !l.status, "Tier 1": l => String(l.tier) === "1", "Needs venues": l => !journey(l).pids.length, "Waiting": l => { const j = journey(l); return !!j.m[M.sent] && j.pids.some(pid => answerFor(j.m, pid).text === "Waiting"); }, "Booked": l => /book/i.test(l.status), "Lost": l => /lost|dead/i.test(l.status) };
- f["Not confirmed"] = () => true;
- const ls = leadTab === "Not confirmed" ? D.leads.filter(leadIn).filter(l => !confirmed(l)) : L().filter(f[leadTab] || f.All);
- return ph("Opportunities") + `<div class="card">${tabs(Object.keys(f), leadTab, "lt")}${leadTab === "Not confirmed" ? `<p class="mut" style="margin:0 0 10px">Requests whose planner hasn't confirmed their email. They become opportunities once confirmed.</p>` : ""}${table("leads", { cols: leadCols(), rows: ls, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls) })}</div>`;
+ const has = k => l => eventsOf(k, l.lead_id).length > 0, lost = l => /lost|dead/i.test(l.status);
+ const f = { "All":() => true, "Tier 1": l => String(l.tier) === "1", "No matches": l => !has("m")(l), "Not claimed": l => has("o")(l) && !has("c")(l) && !lost(l), "Claimed": has("c"), "Booked": l => leadBooked(l) > 0, "Lost": lost };
+ f["Not confirmed"] = f.Test = () => true;
+ const ls = leadTab === "Test" ? D.testLeads.filter(leadIn) : leadTab === "Not confirmed" ? D.leads.filter(leadIn).filter(l => !confirmed(l)) : L().filter(f[leadTab] || f.All);
+ return ph("Opportunities") + `<div class="card">${tabs(Object.keys(f), leadTab, "lt")}${leadTab === "Not confirmed" ? `<p class="mut" style="margin:0 0 10px">Requests whose planner hasn't confirmed their email. They become opportunities once confirmed.</p>` : leadTab === "Test" ? `<p class="mut" style="margin:0 0 10px">Our own test requests. They aren't counted anywhere.</p>` : ""}${table("leads", { cols: leadCols(), rows: ls, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls) })}</div>`;
 }
 function qProg(l){ try { return JSON.parse(l.questions || "null"); } catch (e) { return null; } }
 function qCount(l){ const q = qProg(l); if (!q) return ""; const n = a => a.filter(x => x.done).length; return `${n(q.sharpen)}/6 · ${n(q.details)}/6`; }
@@ -330,10 +354,10 @@ function qCard(l, title){
 }
 function vLead(id){
  const l = leadById(id); if(!l) return ph("Opportunity not found", "", "opportunities") + `<div class="card empty">No opportunity ${esc(id)}.</div>`;
- const j = journey(l), yes = j.pids.filter(pid => answerFor(j.m, pid).cls === "g").length;
- const vrows = j.pids.map(pid => ({ pid, p: venueAny(pid) || {}, a: answerFor(j.m, pid) }));
+ const j = journey(l), pids = [...new Set(eventsOf("m", id).length ? eventsOf("m", id).map(e => e[1]) : j.pids)];
+ const vrows = pids.map(pid => ({ pid, p: venueAny(pid) || {}, a: offerState(id, pid), fav: eventsOf("f", id).some(e => e[1] === pid) }));
  return ph(esc([l.event_type || "Opportunity", l.guests ? l.guests + " guests" : ""].filter(Boolean).join(" · ")), `${plannerKey(l) ? `<a class="badge b" href="#/leads/${enc(plannerKey(l))}">${esc(l.name || "Lead")}</a>` : ""}<span class="tier t${esc(l.tier)}">Tier ${esc(l.tier || "?")}</span><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>${confirmed(l) ? "" : `<span class="badge a">Not confirmed</span>`}`, "opportunities")
- + `<div class="card"><div class="tot">${[["Opportunity", money(opp(l))], ["Booked", money(leadBooked(l))], ["Venues", j.pids.length], ["Said yes", yes]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+ + `<div class="card"><div class="tot">${[["Opportunity value", money(opp(l))], ["Matches", countOf("m", id)], ["Offers sent", countOf("o", id)], ["Claimed", countOf("c", id)], ["Favorited", countOf("f", id)], ["Booked", money(leadBooked(l))]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
  <div class="prog" style="margin-top:14px">${JSTEPS.map((s, i) => `<i class="${i < j.last ? "d" : i === j.last ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>${esc(j.latest)}</span><span>${j.last + 1} of ${JSTEPS.length}</span></div>
  ${j.next ? `<div class="next"><span>Next: <b>${esc(j.next)}</b></span>${awaitingReply(l) ? `<span class="badge b">They replied ${ago(awaitingReply(l).at)}</span>` : lastTouch(l) ? `<span class="mut">Last touch ${ago(lastTouch(l).at)}</span>` : ""}</div>` : ""}</div>
  <div class="two"><div>
@@ -342,8 +366,8 @@ function vLead(id){
  <div class="card"><div class="ch">Venues for this lead<a class="badge" href="#/credits/${enc(l.lead_id)}">Claims &amp; credits</a></div>${table("lv" + id, { cols: [
    { h:"Venue", s: r => String(r.p[P.name] || r.pid), v: r => `<b>${esc(r.p[P.name] || r.pid)}</b>` },
    { h:"Type", v: r => esc(shortType(r.p[P.type])) }, { h:"Capacity", n:1, v: r => esc(r.p[P.stand] || "—") },
-   { h:"Price band", v: r => esc(r.p[P.price] || "—") }, { h:"Answer", s: r => r.a.cls, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }],
-  sort: 0, dir: 1, rows: vrows, href: r => `#/venues/${enc(r.pid)}`, m: r => ({ t: esc(r.p[P.name] || r.pid), s: esc(r.p[P.price] || ""), r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }), empty: `No venues yet. Add a Matches row for ${esc(l.lead_id)}.` })}</div>
+   { h:"Favorited", s: r => r.fav ? 1 : 0, v: r => r.fav ? `<span class="badge g">Yes</span>` : "—" }, { h:"Offer", s: r => r.a.text, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }],
+  sort: 0, dir: 1, rows: vrows, href: r => `#/venues/${enc(r.pid)}`, m: r => ({ t: esc(r.p[P.name] || r.pid), s: esc(r.p[P.price] || ""), r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }), empty: "No venues yet." })}</div>
  <div class="card"><div class="ch">Event</div><div class="cb"><div class="facts">${[["Event date", fmtD(l.date) + (l.flex ? " · " + l.flex : "")], ["Guests", l.guests], ["Seating", l.seating], ["Type", l.event_type], ["Budget", l.budget_band], ["Area", l.area], ["Style", l.style], ["Must-haves", [l.must, l.must_other].filter(Boolean).join(", ")], ["Decides", l.decide]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>${l.vision ? `<div class="vision">${esc(l.vision)}</div>` : ""}${l.venue_interest ? `<p class="mut" style="margin:10px 0 0">Asked about ${esc(l.venue_interest)} on the site.</p>` : ""}</div></div>
  </div><div>
  <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(l.name)}</b><div class="mut">${esc(l.company || "")}</div>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}${plannerKey(l) ? `<a class="ebtn sec" style="display:block;text-align:center;margin-top:12px" href="#/leads/${enc(plannerKey(l))}">Lead profile · ${plannerLeads(plannerKey(l)).length} request${plannerLeads(plannerKey(l)).length === 1 ? "" : "s"}</a>` : ""}</div></div>
@@ -351,43 +375,45 @@ function vLead(id){
  <div class="card"><div class="ch">Details</div><div class="cb"><dl><dt>Received</dt><dd>${fmtD(l.submitted_at)}</dd><dt>Opportunity ID</dt><dd>${esc(l.lead_id)}</dd><dt>Owner</dt><dd>${esc(l.owner || "Unassigned")}</dd>${l.utm_source ? `<dt>Source</dt><dd>${esc([l.utm_source, l.utm_campaign].filter(Boolean).join(" · "))}</dd>` : ""}${l.notes ? `<dt>Notes</dt><dd>${esc(l.notes)}</dd>` : ""}</dl></div></div>
  </div></div>`;
 }
-function venueStats(p){ const ls = leadsForProp(p[P.id]); return { leads: ls.length, opp: ls.reduce((s, l) => s + opp(l), 0), booked: propBooked(p[P.id]) }; }
+const venueT = p => tally([refOfProp(p)]);
 function vVenues(){
  if(venueTab === "Unclaimed") return vUnclaimed();
  const f = { "Claimed":() => true, "Live": p => /live/i.test(p[P.status]), "Draft": p => /draft/i.test(p[P.status]) || !p[P.status], "Onboarding": p => { const n = stageNum(pipeById(p[P.id]).Stage); return n > 0 && n < 9; }, "Paused": p => /paused/i.test(p[P.status]) };
- const ps = D.props.filter(f[venueTab] || f.Claimed).map(p => ({ p, ...venueStats(p), matches: oppsFor(venueIds(p)).length }));
+ const ps = D.props.filter(f[venueTab] || f.Claimed).map(p => ({ p, ...venueT(p) })), T = tally(ps.map(r => refOfProp(r.p)));
  return ph("Venues") + `<div class="card">${tabs(Object.keys(f).concat(["Unclaimed"]), venueTab, "vt")}${table("venues", { cols: [
   { h:"Venue", s: r => String(r.p[P.name]).toLowerCase(), v: r => `<b>${esc(r.p[P.name])}</b>`, ms:"Name" },
   { h:"Neighborhood", s: r => String(r.p[P.hood]), v: r => esc(r.p[P.hood] || "—") },
   { h:"Capacity", n:1, s: r => num(r.p[P.stand]), v: r => esc(r.p[P.stand] || "—") },
   { h:"Status", s: r => String(r.p[P.status]), v: r => `<span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` },
-  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" },
-  { h:"Opportunities", n:1, s: r => r.leads, v: r => r.leads, ms:"Opportunities" },
-  { h:"Opportunity", n:1, s: r => r.opp, v: r => money(r.opp), ms:"Opportunity" },
+  { h:"Interest", n:1, s: r => r.interest, v: r => r.interest, ms:"Interest" },
+  { h:"Matches", n:1, s: r => r.match, v: r => r.match, ms:"Matches" },
+  { h:"Offers sent", n:1, s: r => r.offer, v: r => r.offer },
+  { h:"Claimed", n:1, s: r => r.claimed, v: r => r.claimed, ms:"Claimed" },
   { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked), ms:"Booked" }],
-  sort: 4, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${r.leads} leads · ${money(r.opp)} opp.`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
-  totals: [["Venues", ps.length], ["Opportunities matched", new Set(ps.flatMap(r => leadsForProp(r.p[P.id]).map(l => l.lead_id))).size], ["Opportunity", money(ps.reduce((s, r) => s + r.opp, 0))], ["Booked", money(ps.reduce((s, r) => s + r.booked, 0))]], empty: "No venues here yet." })}</div>`;
+  sort: 5, rows: ps, href: r => `#/venues/${enc(r.p[P.id])}`, m: r => ({ t: esc(r.p[P.name]), s: `${plural(r.match, "match")} · ${plural(r.offer, "offer")} · ${r.claimed} claimed`, r: `<b>${money(r.booked)}</b><span class="badge ${venueCls(r.p[P.status])}">${esc(r.p[P.status] || "draft")}</span>` }),
+  totals: [["Venues", ps.length], ["Interest", T.interest], ["Matches", T.match], ["Offers sent", T.offer], ["Claimed", T.claimed], ["Booked", money(T.booked)]], empty: "No venues here yet." })}</div>`;
 }
 function vVenue(id){
  const p0 = propById(id), pl = pipeById(id);
  if(!p0 && !pl["Property ID"]) return ph("Venue not found", "", "venues") + `<div class="card empty">No property ${esc(id)}.</div>`;
  const p = p0 || { [P.id]: id, [P.name]: pl["Space name"], [P.contact]: pl["Contact name"], [P.email]: pl.Email, [P.hood]: pl.Neighborhood };
  const n = stageNum(pl.Stage);
- const rowsM = matchesForProp(id).map(m => { const l = leadById(m[M.lead]) || { lead_id: m[M.lead] }; return { l, a: answerFor(m, id), booked: BK().filter(b => b.Lead === l.lead_id && b["Property ID"] === id).reduce((s, b) => s + num(b["Booked value ($)"]), 0) }; });
+ const ref = refOfProp(p), T = tally([ref]), rowsM = [...T.events].map(leadById).filter(Boolean).map(l => ({ l, a: offerState(l.lead_id, ref), fav: eventsOf("f", l.lead_id).some(e => e[1] === ref), booked: bookedSum(BKS().filter(b => b.lead_id === l.lead_id && b.venue_id === ref)) }));
  const siblings = D.props.filter(x => ownerKey(x) === ownerKey(p) && x[P.id] !== id);
  return ph(esc(p[P.name] || id), `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>${editLink(id)}`, "venues")
- + reachCard(id) + `<div class="card"><div class="ch">Opportunities for this venue</div>${table("vl" + id, { cols: [
+ + reachCard(id) + `<div class="card"><div class="ch">Matches</div>${table("vl" + id, { cols: [
    { h:"Event date", s: r => String(r.l.date || "0000"), v: r => fmtD(r.l.date), ms:"Event date" },
    { h:"Lead", s: r => String(r.l.name).toLowerCase(), v: r => `<b>${esc(r.l.name || r.l.lead_id)}</b>` },
    { h:"Event", v: r => esc(r.l.event_type || "—") },
    { h:"Guests", n:1, s: r => num(r.l.guests), v: r => esc(r.l.guests || "—") },
-   { h:"Opportunity", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Opportunity" },
-   { h:"Venue answer", s: r => r.a.cls, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` },
+   { h:"Value", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Value" },
+   { h:"Favorited", s: r => r.fav ? 1 : 0, v: r => r.fav ? `<span class="badge g">Yes</span>` : "—" },
+   { h:"Offer", s: r => r.a.text, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` },
    { h:"Booked", n:1, s: r => r.booked, v: r => money(r.booked) }],
   sort: 0, dir: -1, per: 10, rows: rowsM, href: r => `#/opportunities/${enc(r.l.lead_id)}`,
   m: r => ({ t: esc(r.l.name || r.l.lead_id), s: `${fmtD(r.l.date)} · ${esc(r.l.guests || "?")} guests · ${money(opp(r.l))}`, r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }),
-  totals: [["Opportunities", rowsM.length], ["Said yes", rowsM.filter(r => r.a.cls === "g").length], ["Opportunity", money(rowsM.reduce((s, r) => s + opp(r.l), 0))], ["Booked", money(rowsM.reduce((s, r) => s + r.booked, 0))]],
-  empty: "No leads matched in this date range." })}</div>
+  totals: [["Page views", T.view], ["Interest", T.interest], ["Matches", T.match], ["Favorited", T.favorite], ["Offers sent", T.offer], ["Claimed", T.claimed], ["Tours booked", T.tour], ["Booked", money(T.booked)]],
+  empty: "No matches in this date range." })}</div>
  <div class="card"><div class="ch">Activity</div>${actTable("pa" + id, actProp(id))}</div>
  <div class="two"><div>
  <div class="card"><div class="ch">Onboarding <span class="mut">${esc(pl.Stage ? pl.Stage.replace(/^\d+ /, "") : "—")}</span></div><div class="prog">${STAGES.map((s, i) => `<i class="${i + 1 < n || n === 9 ? "d" : i + 1 === n ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>Step ${Math.max(n, 0)} of 9</span><span>${pl["Stage date"] ? "since " + fmtD(pl["Stage date"]) : ""}</span></div>${pl["Next step"] && pl["Next step"] !== "—" ? `<div class="next"><span>Next: <b>${esc(pl["Next step"])}</b></span><span class="mut">${esc(pl["Who's on it"] || "")}</span></div>` : ""}</div>
@@ -398,7 +424,7 @@ function vVenue(id){
  </div></div>`;
 }
 function ownersList(){ const g = {}; D.props.forEach(p => { const k = ownerKey(p); (g[k] = g[k] || { key: k, name: p[P.contact], email: p[P.email], phone: p[P.phone], items: [] }).items.push(p); });
- return Object.values(g).map(o => { const ls = new Map(); o.items.forEach(p => leadsForProp(p[P.id]).forEach(l => ls.set(l.lead_id, l))); return { ...o, leads: [...ls.values()], opp: [...ls.values()].reduce((s, l) => s + opp(l), 0), booked: o.items.reduce((s, p) => s + propBooked(p[P.id]), 0) }; }); }
+ return Object.values(g).map(o => { const T = tally(o.items.map(refOfProp)); return { ...o, T, leads: [...T.events].map(leadById).filter(Boolean) }; }); }
 function vAccounts(){
  const venuesOf = a => D.props.filter(p => String(p["Account ID"]) === a.account_id), mem = a => D.members.filter(m => m.account_id === a.account_id && m.status !== "removed");
  const rows = D.accounts.map(a => `<tr><td><b>${esc(a.name)}</b><div class="mut">${esc(a.account_id)}</div></td><td>${venuesOf(a).map(p => esc(p[P.name])).join("<br>") || "–"}</td>
@@ -436,34 +462,35 @@ function vOwners(){
   { h:"Owner", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name || o.email)}</b>` },
   { h:"Spaces", n:1, s: o => o.items.length, v: o => o.items.length },
   { h:"Live", n:1, v: o => o.items.filter(p => /live/i.test(p[P.status])).length },
-  { h:"Opportunities", n:1, s: o => o.leads.length, v: o => o.leads.length, ms:"Opportunities" },
-  { h:"Opportunity", n:1, s: o => o.opp, v: o => money(o.opp), ms:"Opportunity" },
-  { h:"Booked", n:1, s: o => o.booked, v: o => money(o.booked), ms:"Booked" }],
-  sort: 4, rows: os, href: o => `#/owners/${enc(o.key)}`, m: o => ({ t: esc(o.name || o.email), s: `${o.items.length} spaces · ${o.leads.length} leads`, r: `<b>${money(o.opp)}</b><span class="mut" style="font-size:12px">${money(o.booked)} booked</span>` }),
-  totals: [["Owners", os.length], ["Spaces", D.props.length], ["Opportunity", money(os.reduce((s, o) => s + o.opp, 0))], ["Booked", money(os.reduce((s, o) => s + o.booked, 0))]] })}</div>`;
+  { h:"Matches", n:1, s: o => o.T.match, v: o => o.T.match, ms:"Matches" },
+  { h:"Offers sent", n:1, s: o => o.T.offer, v: o => o.T.offer },
+  { h:"Claimed", n:1, s: o => o.T.claimed, v: o => o.T.claimed, ms:"Claimed" },
+  { h:"Booked", n:1, s: o => o.T.booked, v: o => money(o.T.booked), ms:"Booked" }],
+  sort: 3, rows: os, href: o => `#/owners/${enc(o.key)}`, m: o => ({ t: esc(o.name || o.email), s: `${plural(o.items.length, "space")} · ${plural(o.T.match, "match")}`, r: `<b>${o.T.claimed}</b><span class="mut" style="font-size:12px">claimed</span>` }),
+  totals: (T => [["Owners", os.length], ["Spaces", D.props.length], ["Matches", T.match], ["Offers sent", T.offer], ["Claimed", T.claimed], ["Booked", money(T.booked)]])(tally(D.props.map(refOfProp))) })}</div>`;
 }
 function vOwner(key){
  const o = ownersList().find(x => x.key === key); if(!o) return ph("Owner not found", "", "owners");
- return ph(esc(o.name || o.email), "", "owners") + `<div class="card"><div class="tot">${[["Spaces", o.items.length], ["Opportunities", o.leads.length], ["Opportunity", money(o.opp)], ["Booked", money(o.booked)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div><div class="cb" style="padding-top:12px">${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ""}${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ""}</div></div>
+ return ph(esc(o.name || o.email), "", "owners") + `<div class="card"><div class="tot">${[["Spaces", o.items.length], ["Matches", o.T.match], ["Offers sent", o.T.offer], ["Claimed", o.T.claimed], ["Booked", money(o.T.booked)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div><div class="cb" style="padding-top:12px">${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ""}${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ""}</div></div>
  <div class="card"><div class="ch">Spaces</div>${table("os" + key, { cols: [
   { h:"Venue", v: p => `<b>${esc(p[P.name])}</b>` }, { h:"Status", v: p => `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>` },
-  { h:"Opportunities", n:1, s: p => venueStats(p).leads, v: p => venueStats(p).leads }, { h:"Opportunity", n:1, s: p => venueStats(p).opp, v: p => money(venueStats(p).opp) }, { h:"Booked", n:1, v: p => money(venueStats(p).booked) }],
-  sort: 3, rows: o.items, href: p => `#/venues/${enc(p[P.id])}`, m: p => ({ t: esc(p[P.name]), s: `${venueStats(p).leads} leads · ${money(venueStats(p).opp)}`, r: `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>` }) })}</div>
- <div class="card"><div class="ch">Opportunities across their spaces</div>${table("ol" + key, { cols: leadCols(), sort: 2, rows: o.leads, per: 10, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(o.leads), empty: "No leads in this date range." })}</div>`;
+  { h:"Matches", n:1, s: p => venueT(p).match, v: p => venueT(p).match }, { h:"Offers sent", n:1, s: p => venueT(p).offer, v: p => venueT(p).offer }, { h:"Claimed", n:1, s: p => venueT(p).claimed, v: p => venueT(p).claimed }, { h:"Booked", n:1, v: p => money(venueT(p).booked) }],
+  sort: 2, rows: o.items, href: p => `#/venues/${enc(p[P.id])}`, m: p => ({ t: esc(p[P.name]), s: `${venueT(p).match} matches · ${venueT(p).claimed} claimed`, r: `<span class="badge ${venueCls(p[P.status])}">${esc(p[P.status] || "draft")}</span>` }) })}</div>
+ <div class="card"><div class="ch">Opportunities matched to their spaces</div>${table("ol" + key, { cols: leadCols(), sort: 2, rows: o.leads, per: 10, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(o.leads), empty: "No leads in this date range." })}</div>`;
 }
 function vMatches(){
- const ms = MT().map(m => { const l = leadById(m[M.lead]) || { lead_id: m[M.lead] }, pids = pidsOf(m); return { m, l, pids, yes: pids.filter(pid => answerFor(m, pid).cls === "g").length, waiting: pids.filter(pid => answerFor(m, pid).text === "Waiting").length }; });
- const ls = ms.map(r => r.l).filter(l => l.lead_id && leadById(l.lead_id));
+ const ms = MT().map(m => { const l = leadById(m[M.lead]), id = l.lead_id; return { m, l, match: countOf("m", id), offer: countOf("o", id), claimed: countOf("c", id), fav: countOf("f", id) }; }), T = tally();
  return ph("Matches") + `<div class="card">${table("matches", { cols: [
   { h:"Event date", s: r => String(r.l.date || "0000"), v: r => fmtD(r.l.date), ms:"Event date" },
   { h:"Lead", s: r => String(r.l.name).toLowerCase(), v: r => `<b>${esc(r.l.name || r.l.lead_id)}</b>` },
-  { h:"Venues", n:1, s: r => r.pids.length, v: r => r.pids.length },
-  { h:"Yes", n:1, s: r => r.yes, v: r => r.yes || "—" },
-  { h:"Waiting", n:1, s: r => r.waiting, v: r => r.waiting || "—" },
-  { h:"Opportunity", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Opportunity" },
+  { h:"Matches", n:1, s: r => r.match, v: r => r.match, ms:"Matches" },
+  { h:"Offers sent", n:1, s: r => r.offer, v: r => r.offer },
+  { h:"Claimed", n:1, s: r => r.claimed, v: r => r.claimed, ms:"Claimed" },
+  { h:"Favorited", n:1, s: r => r.fav, v: r => r.fav },
+  { h:"Value", n:1, s: r => opp(r.l), v: r => money(opp(r.l)), ms:"Value" },
   { h:"Status", v: r => `<span class="badge ${statusCls(r.m.Status)}">${esc(r.m.Status || "—")}</span>` }],
-  sort: 0, rows: ms, href: r => `#/opportunities/${enc(r.l.lead_id)}`, m: r => ({ t: esc(r.l.name || r.l.lead_id), s: `${fmtD(r.l.date)} · ${r.pids.length} venues · ${r.yes} yes`, r: `<b>${money(opp(r.l))}</b><span class="badge ${statusCls(r.m.Status)}">${esc(r.m.Status || "—")}</span>` }),
-  totals: [...leadsTotals(ls).map(x => x[0] === "Opportunities" ? ["Opportunities matched", x[1]] : x), ["Venues said yes", ms.reduce((s, r) => s + r.yes, 0)]] })}</div>`;
+  sort: 0, rows: ms, href: r => `#/opportunities/${enc(r.l.lead_id)}`, m: r => ({ t: esc(r.l.name || r.l.lead_id), s: `${fmtD(r.l.date)} · ${plural(r.match, "match")} · ${plural(r.offer, "offer")}`, r: `<b>${money(opp(r.l))}</b><span class="badge ${statusCls(r.m.Status)}">${esc(r.m.Status || "—")}</span>` }),
+  totals: [["Opportunities matched", ms.length], ["Matches", T.match], ["Offers sent", T.offer], ["Claimed", T.claimed], ["Favorited", T.favorite]] })}</div>`;
 }
 function vOnboarding(){
  const cols = STAGES.concat(["Paused / Declined"]);
@@ -479,8 +506,6 @@ function vOnboarding(){
 }
 // a booking counts when both sides agree; the API flags each offer where the planner and the venue don't
 const BCHK = () => (D.opps || []).filter(o => o.booking_flag);
-const BKS = () => (RAW.bookings || []).filter(b => { const l = leadById(b.lead_id); if (!l) return false; if (!filtered()) return true;
- return inRange(F.mode === "event" ? parseD(b.event_date) || parseD(l.date) : parseD(l.submitted_at)); });
 function vBookings(){
  const bk = BKS(), ck = BCHK(), oppOf = b => (D.opps || []).find(o => o.opp_id === b.opp_id) || {};
  const vn = ref => (propById(ref) || {})[P.name] || ref;
@@ -515,7 +540,7 @@ function vConnections(){
   empty: "Run setup() in the sheet's script to create the built-in connections." })}</div>
  <div class="foot">Add or switch connections in the Integrations tab of the sheet: paste a tool's webhook URL, list the events it should get (or *), set enabled to TRUE.</div>`;
 }
-const vMore = () => ph("More") + `<div class="card more"><a href="#/interest">Interest on the site</a><a href="#/claims">Claims to review <span class="mut">${D.claims.filter(c => /pending|code_sent/.test(c.status)).length}</span></a><a href="#/review">Venue review <span class="mut">${ED.review ? ED.review.needs.length : ""}</span></a><a href="#/reviews">Planner reviews <span class="mut">${ED.content ? ED.content.pending : ""}</span></a><a href="#/accounts">Accounts <span class="mut">${D.accounts.length}</span></a><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BK().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="#/templates">Email templates</a><a href="#/settings">Settings and jobs</a><a href="#/import">Research import</a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the read-only sheet <span class="mut">↗</span></a></div>`;
+const vMore = () => ph("More") + `<div class="card more"><a href="#/interest">Interest on the site</a><a href="#/claims">Claims to review <span class="mut">${D.claims.filter(c => /pending|code_sent/.test(c.status)).length}</span></a><a href="#/review">Venue review <span class="mut">${ED.review ? ED.review.needs.length : ""}</span></a><a href="#/reviews">Planner reviews <span class="mut">${ED.content ? ED.content.pending : ""}</span></a><a href="#/accounts">Accounts <span class="mut">${D.accounts.length}</span></a><a href="#/owners">Owners <span class="mut">${ownersList().length}</span></a><a href="#/onboarding">Onboarding <span class="mut">${D.pipe.length}</span></a><a href="#/bookings">Bookings <span class="mut">${BKS().length}</span></a><a href="#/connections">Connections <span class="mut">${D.integ.filter(x => /error/i.test(x.last_status)).length ? "error" : D.integ.length}</span></a><a href="#/templates">Email templates</a><a href="#/settings">Settings and jobs</a><a href="#/import">Research import</a><a href="${SHEET_URL}" target="_blank" rel="noopener">Open the read-only sheet <span class="mut">↗</span></a></div>`;
 
 let note = "";
 
@@ -526,10 +551,6 @@ const venueIds = p => [p[P.id], p["Prospect ID"]].filter(Boolean);
 const claimedPRs = () => new Set(D.props.map(p => p["Prospect ID"]).filter(Boolean));
 function unclaimed(){ const c = claimedPRs(); return (D.prospects || []).filter(p => p[PR.id] && !c.has(p[PR.id]) && !/^claimed/i.test(p.Status || "")); }
 const prById = id => (D.prospects || []).find(p => p[PR.id] === id);
-// a match = an offer sent to a venue for a lead; filtered like leads (date received or event date)
-const oppIn = o => { const l = leadById(o.lead_id); return l ? leadIn(l) : inRange(parseD(o.created_at)); };
-const OPS = () => (D.opps || []).filter(oppIn);
-const oppsFor = ids => OPS().filter(o => ids.includes(String(o.venue_id)));
 // money in = what Stripe actually received (net of refunds), matched to the operator by Stripe customer
 const paidIn = s => s.paid_at && inRange(parseD(s.paid_at));
 const custOf = (a, props) => new Set([a.stripe_customer].concat(props.map(p => p["Stripe customer"])).filter(Boolean));
@@ -541,29 +562,23 @@ const contactable = p => !!(p["Events email"] || p["Other email"]);
 // an operator = the account that manages claimed venues (account managers); unclaimed venues have none
 function operators(){
  return (D.accounts || []).map(a => {
-  const props = D.props.filter(p => String(p["Account ID"]) === a.account_id), ids = props.flatMap(venueIds), os = oppsFor(ids);
+  const props = D.props.filter(p => String(p["Account ID"]) === a.account_id), ids = props.flatMap(venueIds), T = tally(props.map(refOfProp));
   const sts = (D.statements || []).filter(s => s.account_id === a.account_id || ids.includes(s.venue_id));
   const plan = (PLAN_NAMES[a.plan] || "Pay per lead") + (a.plan_next && a.plan_next !== a.plan ? " → " + (PLAN_NAMES[a.plan_next] || a.plan_next) : "");
   const pays = stripePays(custOf(a, props));
-  return { key: a.account_id, name: a.name || a.account_id, a, props, ids, opps: os, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length, sts, pays, paid: net(pays), plan };
+  return { key: a.account_id, name: a.name || a.account_id, a, props, ids, T, sts, pays, paid: net(pays), plan };
  });
 }
 // venues an unclaimed venue shares an owner group with (same Operator name in the venue list)
 const groupOf = p => String(p.Operator || "").trim() ? (D.prospects || []).filter(x => x[PR.id] !== p[PR.id] && String(x.Operator || "").trim().toLowerCase() === String(p.Operator).trim().toLowerCase()) : [];
 const stripeNote = () => STRIPE && !STRIPE.ok ? `<div class="notice"><b>Stripe isn't loading.</b> ${esc(STRIPE.error || "")} Paid amounts show "—" until it does.</div>` : "";
-/* ---------- how planners respond to each venue. Interest: hearts (once per visit), and Interested taps after a match. Favorited: interest and matched ---------- */
+/* ---------- how planners respond to each venue ---------- */
 let intTab = "All";
-function interestLoad(){
- const [a, b] = range(), key = [a && a.toISOString(), b && b.toISOString()].join("|"); ED.interest = ED.interest || {};
- if(ED.interest[key] === undefined){ ED.interest[key] = null; api("api_admin_interest", { from: a ? a.toISOString() : "", to: b ? b.toISOString() : "" }).then(r => { ED.interest[key] = r && r.ok ? r : { rows: [], error: 1 }; render(); }).catch(() => { ED.interest[key] = { rows: [], error: 1 }; render(); }); }
- return ED.interest[key];
-}
 function vInterest(){
- const r = interestLoad(), head = `<div class="ph"><h1>Interest</h1><span class="rng">${esc(rangeLabel())}${r && r.since ? " · counting since " + fmtD(r.since) : ""}</span></div>`;
- if(!r) return head + `<div class="card"><div class="empty">Loading…</div></div>`;
- if(r.error) return head + `<div class="card"><div class="empty">Couldn't load this. Refresh to try again.</div></div>`;
- const rows = r.rows.filter(x => intTab === "All" || x.claimed === (intTab === "Claimed")), sum = k => rows.reduce((t, x) => t + x[k], 0);
- return head + tabs(["All", "Claimed", "Not claimed"], intTab, "inttab") + `<div class="card">${table("interest", { cols: [
+ const claimedRefs = new Map(D.props.map(p => [refOfProp(p), p]));
+ const rows = [...stats().by.keys()].filter(ref => D.refs.has(ref)).map(ref => { const p = venueAny(ref) || {}; return { ref, name: p[P.name] || ref, area: p[P.hood], claimed: claimedRefs.has(ref), ...tally([ref]) }; })
+  .filter(x => x.view + x.interest + x.match + x.quote + x.tour > 0 && (intTab === "All" || x.claimed === (intTab === "Claimed"))), T = tally(rows.map(x => x.ref));
+ return ph("Interest", FX.since ? `<span class="mut">Views and hearts counted since ${fmtD(FX.since)}</span>` : "") + tabs(["All", "Claimed", "Not claimed"], intTab, "inttab") + `<div class="card">${table("interest", { cols: [
   { h:"Venue", s: x => x.name.toLowerCase(), v: x => `<b>${esc(x.name)}</b>${x.claimed ? ' <span class="badge g">Claimed</span>' : ""}`, w:1 },
   { h:"Area", s: x => x.area || "", v: x => esc(x.area || "—") },
   { h:"Page views", n:1, s: x => x.view, v: x => x.view, ms:"Views" },
@@ -572,8 +587,8 @@ function vInterest(){
   { h:"Favorited", n:1, s: x => x.favorite, v: x => x.favorite, ms:"Favorited" },
   { h:"Quote requests", n:1, s: x => x.quote, v: x => x.quote },
   { h:"Tours booked", n:1, s: x => x.tour, v: x => x.tour, ms:"Tours" }],
-  sort: 3, per: 25, rows, href: x => "#/venues/" + x.ref, m: x => ({ t: esc(x.name) + (x.claimed ? ' <span class="badge g">Claimed</span>' : ""), s: `${x.view} views · ${x.match} matches · ${x.favorite} favorited`, r: `<b>${x.interest}</b> interested` }),
-  totals: [["Page views", sum("view")], ["Interest", sum("interest")], ["Matches", sum("match")], ["Favorited", sum("favorite")], ["Tours booked", sum("tour")]],
+  sort: 3, per: 25, rows, href: x => "#/venues/" + x.ref, m: x => ({ t: esc(x.name) + (x.claimed ? ' <span class="badge g">Claimed</span>' : ""), s: `${plural(x.view, "view")} · ${plural(x.match, "match")} · ${x.favorite} favorited`, r: `<b>${x.interest}</b> interested` }),
+  totals: [["Page views", T.view], ["Interest", T.interest], ["Matches", T.match], ["Favorited", T.favorite], ["Quote requests", T.quote], ["Tours booked", T.tour]],
   empty: "Nothing in this date range yet." })}</div>`;
 }
 function vOperators(){
@@ -582,11 +597,12 @@ function vOperators(){
   { h:"Operator", s: o => String(o.name).toLowerCase(), v: o => `<b>${esc(o.name)}</b>`, ms:"Name" },
   { h:"Plan type", s: o => o.plan, v: o => `<span class="badge g">${esc(o.plan)}</span>` },
   { h:"Claimed venues", n:1, s: o => o.props.length, v: o => o.props.length, ms:"Venues" },
-  { h:"Total matches", n:1, s: o => o.matches, v: o => o.matches, ms:"Matches" },
-  { h:"Opportunities claimed", n:1, s: o => o.claimedLeads, v: o => o.claimedLeads },
+  { h:"Matches", n:1, s: o => o.T.match, v: o => o.T.match, ms:"Matches" },
+  { h:"Offers sent", n:1, s: o => o.T.offer, v: o => o.T.offer },
+  { h:"Claimed", n:1, s: o => o.T.claimed, v: o => o.T.claimed, ms:"Claimed" },
   { h:"Total paid", n:1, s: o => o.paid, v: o => paidCell(o.paid), ms:"Paid" }],
-  sort: 3, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} claimed · ${o.matches} matches`, r: `<b>${paidCell(o.paid)}</b>` }),
-  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ["Total matches", os.reduce((t, o) => t + o.matches, 0)], ["Total paid (Stripe)", paidCell(os.reduce((t, o) => t + o.paid, 0))]],
+  sort: 3, rows: os, href: o => `#/operators/${enc(o.key)}`, m: o => ({ t: esc(o.name), s: `${esc(o.plan)} · ${o.props.length} venue${o.props.length === 1 ? "" : "s"} · ${o.T.claimed} claimed`, r: `<b>${paidCell(o.paid)}</b>` }),
+  totals: [["Operators", os.length], ["Claimed venues", os.reduce((t, o) => t + o.props.length, 0)], ...(T => [["Matches", T.match], ["Offers sent", T.offer], ["Claimed", T.claimed]])(tally(os.flatMap(o => o.props.map(refOfProp)))), ["Paid to us (Stripe)", paidCell(os.reduce((t, o) => t + o.paid, 0))]],
   empty: "No operators yet. An operator appears once a venue's claim is verified." })}</div>`;
 }
 function vOperator(key){
@@ -594,19 +610,19 @@ function vOperator(key){
  const mem = (D.members || []).filter(m => m.account_id === o.a.account_id && m.status !== "removed");
  const contacts = mem.map(m => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m.name || m.email)}</b>${m.title ? ` · ${esc(m.title)}` : ""} <span class="badge">${esc(m.role || "")}</span><div><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` · <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ""}</div></div>`).join("");
  const vrows = o.props.map(p => ({ id: p[P.id], name: p[P.name], status: p[P.status], type: p[P.type], area: p[P.hood], ids: venueIds(p) }))
-  .map(r => { const os = oppsFor(r.ids); return { ...r, matches: os.length, claimedLeads: os.filter(x => x.claimed_at).length }; });
+  .map(r => ({ ...r, T: tally([r.id]) }));
  const ch = (D.charges || []).filter(c => c.account_id === o.a.account_id && c.status !== "void" && inRange(parseD(c.created_at)));
  const st = o.sts.filter(s => inRange(parseD(s.paid_at || s.issued_at)));
  const billed = st.reduce((t, s) => t + num(s.total), 0), out = st.filter(s => !s.paid_at).reduce((t, s) => t + num(s.total), 0);
  const vname = id => (propById(id) || {})[P.name] || (prById(id) || {})[PR.name] || id || "";
  return ph(esc(o.name), `<span class="badge g">${esc(o.plan)}</span>`, "operators")
- + `<div class="card"><div class="tot">${[["Claimed venues", o.props.length], ["Total matches", o.matches], ["Opportunities claimed", o.claimedLeads], ["Total paid (Stripe)", paidCell(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+ + `<div class="card"><div class="tot">${[["Claimed venues", o.props.length], ["Matches", o.T.match], ["Offers sent", o.T.offer], ["Claimed", o.T.claimed], ["Booked", money(o.T.booked)], ["Paid to us (Stripe)", paidCell(o.paid)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
  <div class="card"><div class="ch">Venues</div>${table("opv" + key, { cols: [
   { h:"Venue", s: r => String(r.name).toLowerCase(), v: r => `<b>${esc(r.name)}</b>` },
   { h:"Status", s: r => String(r.status), v: r => `<span class="badge ${venueCls(r.status)}">${esc(r.status || "draft")}</span>` },
   { h:"Type", v: r => esc(shortType(r.type) || "—") }, { h:"Area", v: r => esc(r.area || "—") },
-  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches }, { h:"Opportunities claimed", n:1, s: r => r.claimedLeads, v: r => r.claimedLeads }],
-  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: esc(r.status || "draft"), r: `<b>${r.matches}</b>` }), empty: "No claimed venues." })}</div>
+  { h:"Matches", n:1, s: r => r.T.match, v: r => r.T.match }, { h:"Offers sent", n:1, s: r => r.T.offer, v: r => r.T.offer }, { h:"Claimed", n:1, s: r => r.T.claimed, v: r => r.T.claimed }],
+  sort: 4, rows: vrows, href: r => `#/venues/${enc(r.id)}`, m: r => ({ t: esc(r.name), s: `${plural(r.T.match, "match")} · ${r.T.claimed} claimed`, r: `<span class="badge ${venueCls(r.status)}">${esc(r.status || "draft")}</span>` }), empty: "No claimed venues." })}</div>
  <div class="card"><div class="ch">Contact info on file</div><div class="cb">${contacts || `<span class="mut">Nothing on file.</span>`}</div></div>
  <div class="card"><div class="ch">Payments received (Stripe)</div>${!STRIPE ? `<div class="cb mut" style="padding-top:12px">Loading from Stripe…</div>` : !STRIPE.ok ? `<div class="cb mut" style="padding-top:12px">Stripe isn't loading: ${esc(STRIPE.error || "")}</div>` : table("opp" + key, { cols: [
   { h:"Date", s: x => x.created, v: x => fmtD(x.created) }, { h:"Description", w:1, v: x => esc(x.description || "Payment") + (x.live ? "" : ' <span class="badge a">test</span>') },
@@ -643,7 +659,7 @@ function capOf(p){ const all = factsOf([String(p[PR.id]).toUpperCase()]), cap = 
 const capCell = (c, k) => !c[k] ? "—" : c.sourced ? (c.ok ? esc(c[k]) : `${esc(c[k])} <span class="badge a">1 source</span>`) : `<span class="mut" title="Old scrape, not checked">${esc(c[k])}?</span>`;
 const SRC = { venue_confirmed: "Venue", team_verified: "Our team", venue_website: "Venue site", government: "Government", directory: "Directory", marketplace: "Marketplace", google: "Google", reviews: "Reviews", scrape_unverified: "Old scrape", estimate: "Estimate" };
 function vUnclaimed(){
- const ps = unclaimed().map(p => ({ p, matches: oppsFor([p[PR.id]]).length, cap: capOf(p) }));
+ const can = new Set(FX.open), ps = unclaimed().map(p => ({ p, ...tally([p[PR.id]]), cap: capOf(p), can: can.has(p[PR.id]) })), T = tally(ps.map(r => r.p[PR.id]));
  const f = ["Claimed", "Live", "Draft", "Onboarding", "Paused", "Unclaimed"];
  return ph("Venues") + `<div class="card">${tabs(f, "Unclaimed", "vt")}${table("unclaimed", { cols: [
   { h:"Venue", s: r => String(r.p[PR.name]).toLowerCase(), v: r => `<b>${esc(r.p[PR.name])}</b>`, ms:"Name" },
@@ -653,10 +669,12 @@ function vUnclaimed(){
   { h:"Seated", n:1, s: r => r.cap.se, v: r => capCell(r.cap, "se") },
   { h:"Feel", v: r => esc(r.p.Feel || "—") },
   { h:"Same group", s: r => groupOf(r.p).length, v: r => { const g = groupOf(r.p); return g.length ? `${esc(r.p.Operator)} <span class="mut">+${g.length}</span>` : "—"; } },
-  { h:"Email", s: r => contactable(r.p) ? 1 : 0, v: r => contactable(r.p) ? `<span class="badge g">On file</span>` : `<span class="badge">None</span>` },
-  { h:"Matches", n:1, s: r => r.matches, v: r => r.matches, ms:"Matches" }],
-  sort: 8, rows: ps, href: r => `#/venues/${enc(r.p[PR.id])}`, m: r => ({ t: esc(r.p[PR.name]), s: `${esc(shortType(r.p[PR.type]) || "")} · ${esc(r.p[PR.hood] || "")}`, r: `<b>${r.matches}</b>` }),
-  totals: [["Unclaimed venues", ps.length], ["Email on file", ps.filter(r => contactable(r.p)).length], ["Capacity sourced", ps.filter(r => r.cap.sourced).length], ["Checked", ps.filter(r => r.cap.sourced && r.cap.ok).length], ["Matches", ps.reduce((t, r) => t + r.matches, 0)]],
+  { h:"Can be sent leads", s: r => r.can ? 2 : contactable(r.p) ? 1 : 0, v: r => r.can ? `<span class="badge g">Yes</span>` : `<span class="badge">${contactable(r.p) ? "No" : "No email"}</span>` },
+  { h:"Interest", n:1, s: r => r.interest, v: r => r.interest },
+  { h:"Matches", n:1, s: r => r.match, v: r => r.match, ms:"Matches" },
+  { h:"Offers sent", n:1, s: r => r.offer, v: r => r.offer, ms:"Offers" }],
+  sort: 9, rows: ps, href: r => `#/venues/${enc(r.p[PR.id])}`, m: r => ({ t: esc(r.p[PR.name]), s: `${esc(shortType(r.p[PR.type]) || "")} · ${esc(r.p[PR.hood] || "")}`, r: `<b>${r.match}</b><span class="mut" style="font-size:12px">matches</span>` }),
+  totals: [["Unclaimed venues", ps.length], ["Can be sent leads", ps.filter(r => r.can).length], ["Capacity sourced", ps.filter(r => r.cap.sourced).length], ["Checked", ps.filter(r => r.cap.sourced && r.cap.ok).length], ["Matches", T.match], ["Offers sent", T.offer]],
   empty: "No unclaimed venues." })}</div>`;
 }
 function factsCard(ids){
@@ -667,18 +685,19 @@ function factsCard(ids){
 }
 function vProspect(id){
  const p = prById(id); if(!p) return ph("Venue not found", "", "venues") + `<div class="card empty">No venue ${esc(id)}.</div>`;
- const os = oppsFor([id]), sib = groupOf(p);
+ const T = tally([id]), os = [...T.events].map(leadById).filter(Boolean).map(l => ({ l, o: (D.opps || []).find(x => x.lead_id === l.lead_id && x.venue_id === id) || {}, a: offerState(l.lead_id, id) })), sib = groupOf(p);
  const link = (u, t) => u ? `<a href="${esc(/^http/.test(u) ? u : "https://" + u)}" target="_blank" rel="noopener">${esc(t || u)}</a>` : "";
  const facts = [["Type", shortType(p[PR.type])], ["Area", p[PR.hood]], ["Standing (old scrape)", p[PR.st]], ["Seated (old scrape)", p[PR.se]], ["Sq ft", p["Sq ft [pulled]"]], ["Spaces", p["Spaces [pulled]"]], ["Food & drink", p["Food & drink [pulled]"]], ["Hosts private events", p["Hosts private events?"]], ["Feel", p.Feel], ["Google", [p["Google rating"] ? p["Google rating"] + "★" : "", p["Google reviews"] ? "(" + p["Google reviews"] + ")" : ""].join(" ").trim()], ["Google facts", p["Google facts"]], ["Status", p.Status]].filter(([, x]) => x);
  return ph(esc(p[PR.name]), `<span class="badge">Unclaimed</span>${editLink(id)}`, "venues")
- + reachCard(id) + `<div class="card"><div class="ch">Matches sent to this venue</div>${table("pm" + id, { cols: [
-   { h:"Sent", s: o => String(o.created_at), v: o => fmtD(o.created_at) },
-   { h:"Lead", v: o => { const l = leadById(o.lead_id); return `<b>${esc(l ? l.name || l.lead_id : o.lead_id)}</b>`; } },
-   { h:"Event", v: o => esc((leadById(o.lead_id) || {}).event_type || "—") },
-   { h:"Guests", n:1, v: o => esc((leadById(o.lead_id) || {}).guests || "—") },
-   { h:"Score", n:1, s: o => num(o.match_score), v: o => o.match_score ? esc(o.match_score) + "%" : "—" },
-   { h:"Status", v: o => `<span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${o.claimed_at ? "Claimed" : esc(o.status || "")}</span>` }],
-   sort: 0, per: 10, rows: os, href: o => `#/opportunities/${enc(o.lead_id)}`, m: o => ({ t: esc((leadById(o.lead_id) || {}).name || o.lead_id), s: fmtD(o.created_at), r: esc(o.status || "") }), empty: "No matches in this date range." })}</div>
+ + reachCard(id) + `<div class="card"><div class="ch">Matches</div>${table("pm" + id, { cols: [
+   { h:"Received", s: r => String(r.l.submitted_at), v: r => fmtD(r.l.submitted_at) },
+   { h:"Lead", v: r => `<b>${leadName(r.l)}</b>` },
+   { h:"Event", v: r => esc(r.l.event_type || "—") },
+   { h:"Guests", n:1, v: r => esc(r.l.guests || "—") },
+   { h:"Score", n:1, s: r => num(r.o.match_score), v: r => r.o.match_score ? esc(r.o.match_score) + "%" : "—" },
+   { h:"Offer", s: r => r.a.text, v: r => `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }],
+   sort: 0, per: 10, rows: os, href: r => `#/opportunities/${enc(r.l.lead_id)}`, m: r => ({ t: leadName(r.l), s: fmtD(r.l.submitted_at), r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }), empty: "No matches in this date range.",
+   totals: [["Page views", T.view], ["Interest", T.interest], ["Matches", T.match], ["Favorited", T.favorite], ["Offers sent", T.offer]] })}</div>
  <div class="two"><div>
  <div class="card"><div class="ch">What we have on file</div><div class="cb"><div class="facts">${facts.map(([k, x]) => `<div><span>${k}</span><b>${esc(x)}</b></div>`).join("")}</div>
  ${p["Why it fits"] ? `<p class="mut" style="margin:12px 0 0">${esc(p["Why it fits"])}</p>` : ""}${p["Feel evidence"] ? `<p class="mut" style="margin:8px 0 0;white-space:pre-line">${esc(p["Feel evidence"])}</p>` : ""}${p.Evidence ? `<p class="mut" style="margin:8px 0 0">Evidence: ${esc(p.Evidence)}${p["Evidence source"] ? " · " + link(p["Evidence source"], "source") : ""}</p>` : ""}</div></div>
@@ -688,23 +707,28 @@ function vProspect(id){
  </div></div>`;
 }
 /* ---------- editing (replaces editing the sheet): venues, matches, research import, email templates, settings, jobs ---------- */
-const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "", reach: {} };
+const ED = { venue: {}, tpl: null, set: null, jobs: null, msg: "", reach: {}, pulse: {} };
 /* ---------- reach: contact status, offer progress, the 7-day funnel ---------- */
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 const CSTAT = { OK: "g", "Not interested": "a", Unsubscribed: "r", Bounced: "r" };
-function pulseLoad(){ if (ED.pulse === undefined) { ED.pulse = null; api("api_admin_pulse").then(r => { ED.pulse = r && r.ok ? r : { funnel: null, claims: [] }; render(); }).catch(() => { ED.pulse = { funnel: null, claims: [] }; render(); }); } return ED.pulse; }
+/** Offers, answers and emails for the chosen dates, by the day they went out. */
+function pulseLoad(){
+ const [a, b] = range(), q = { from: a ? a.toISOString() : "", to: b ? b.toISOString() : "" }, key = q.from + "|" + q.to, none = { funnel: null, claims: [] };
+ if (ED.pulse[key] === undefined) { ED.pulse[key] = null; const set = v => { ED.pulse[key] = v; render(); }; api("api_admin_pulse", q).then(r => set(r && r.ok ? r : none)).catch(() => set(none)); }
+ return ED.pulse[key];
+}
 function funnelCard(){
- const P0 = pulseLoad(); if (!P0) return `<div class="card"><div class="ch">Offers to unclaimed venues, last 7 days</div><div class="empty">Loading…</div></div>`;
+ const P0 = pulseLoad(); if (!P0) return `<div class="card"><div class="ch">Offers to unclaimed venues <span class="mut">by date sent</span></div><div class="empty">Loading…</div></div>`;
  const f = P0.funnel; if (!f) return "";
  const steps = [["Offers sent", f.sent, ""], ...(f.email_opened == null ? [] : [["Email opened", f.email_opened, pct(f.email_opened, f.sent)]]), ["Claim page opened", f.opened, pct(f.opened, f.sent)], ["Claim started", f.started, pct(f.started, f.opened)], ["Claimed", f.claimed, pct(f.claimed, f.started) + " · " + pct(f.claimed, f.sent) + " of sent"]];
  const tm = P0.team, tn = tm ? tm.yes + tm.no : 0;
- return `<div class="card"><div class="ch">Offers to unclaimed venues, last 7 days</div><div class="kpis" style="margin:0;padding:0 16px 14px">${steps.map(([l, n, c]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${c}</span></div>`).join("")}</div></div>` + (tm ? `<div class="card"><div class="ch">Do you have the team to close this lead?</div><div class="kpis" style="margin:0;padding:0 16px 14px">${[["Yes", tm.yes], ["No", tm.no]].map(([l, n]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${pct(n, tn)}</span></div>`).join("")}</div></div>` : "");
+ return `<div class="card"><div class="ch">Offers to unclaimed venues <span class="mut">by date sent</span></div><div class="kpis st">${steps.map(([l, n, c]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${c}</span></div>`).join("")}</div></div>` + (tm ? `<div class="card"><div class="ch">Do you have the team to close this lead? <span class="mut">latest answer per venue</span></div><div class="kpis st">${[["Yes", tm.yes], ["No", tm.no]].map(([l, n]) => `<div class="kpi" style="padding:6px 0"><span>${l}</span><b>${n}</b><span>${pct(n, tn)}</span></div>`).join("")}</div></div>` : "");
 }
 /* every venue and planner email since open tracking began: each one counts once */
 function emailsCard(){
  const P0 = pulseLoad(), e = P0 && P0.emails; if (!e) return "";
  const row = (l, x) => `<tr><td><b>${l}</b></td><td>${x.sent}</td><td>${x.opened} <span class="mut">${pct(x.opened, x.sent)}</span></td><td>${x.none}</td><td>${x.auto}</td><td>${x.bounced}</td></tr>`;
- return `<div class="card"><div class="ch">Emails, last 30 days</div><div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">To</th><th align="left">Sent</th><th align="left">Opened</th><th align="left">Not opened</th><th align="left" title="Loaded by a mail filter or Apple Mail, not necessarily read">Automatic only</th><th align="left">Bounced</th></tr>${row("Venues", e.venues)}${row("Planners", e.planners)}</table></div></div>`;
+ return `<div class="card"><div class="ch">Emails <span class="mut">by date sent${e.since ? " · opens tracked since " + fmtD(e.since) : ""}</span></div><div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">To</th><th align="left">Sent</th><th align="left">Opened</th><th align="left">Not opened</th><th align="left" title="Loaded by a mail filter or Apple Mail, not necessarily read">Automatic only</th><th align="left">Bounced</th></tr>${row("Venues", e.venues)}${row("Planners", e.planners)}</table></div></div>`;
 }
 function reachLoad(ref){ if (!(ref in ED.reach)) { ED.reach[ref] = null; api("api_admin_reach", { ref }).then(r => { ED.reach[ref] = r && r.ok ? r : { error: (r && r.error) || "Couldn't load." }; render(); }).catch(() => { ED.reach[ref] = { error: "Couldn't reach the server." }; render(); }); } return ED.reach[ref]; }
 function reachCard(ref){
@@ -715,8 +739,8 @@ function reachCard(ref){
  const line = `<div class="cb" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px"><span class="badge ${CSTAT[c.status] || ""}">${esc(c.status)}</span>
   <span class="mut">${c.emails.map(e => esc(e.email) + (e.status === "suppressed" ? " (blocked: " + esc(e.reason || "suppressed") + ")" : "")).join(" · ") || "No email on file"}${c.prospect_status ? " · Status: " + esc(c.prospect_status) : ""}</span>
   ${c.status !== "OK" ? `<button class="tbtn" data-restore="${esc(ref)}">Restore</button>` : ""}</div>`;
- const rows = r.offers.map(o => `<tr><td><a href="#/opportunities/${enc(o.lead_id)}"><b>${esc(o.lead_name || o.lead_id)}</b></a><div class="mut">${esc(o.event_type || "")}${o.event_date ? " · " + fmtD(o.event_date) : ""}</div></td><td>${when(o.sent_at)}</td><td>${when(o.email_opened_at)}</td><td>${when(o.opened_at)}</td><td>${when(o.started_at)}</td><td>${when(o.claimed_at)}</td><td>${o.sales_team ? (o.sales_team === "yes" ? "Yes" : "No") : when("")}</td><td><span class="badge ${o.claimed_at ? "g" : /expired|lost/i.test(o.status) ? "r" : "a"}">${esc(o.status || "")}</span></td></tr>`).join("");
- return `<div class="card"><div class="ch">Contact and offers</div>${line}${r.offers.length ? `<div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">Offer</th><th align="left">Sent</th><th align="left">Email opened</th><th align="left">Page opened</th><th align="left">Claim started</th><th align="left">Claimed</th><th align="left">Has a team</th><th align="left">Status</th></tr>${rows}</table></div>` : `<div class="cb mut">No offers yet.</div>`}</div>`;
+ const offers = r.offers.filter(o => !FX.test.leads.includes(o.lead_id)), rows = offers.map(o => `<tr><td><a href="#/opportunities/${enc(o.lead_id)}"><b>${esc(o.lead_name || o.lead_id)}</b></a><div class="mut">${esc(o.event_type || "")}${o.event_date ? " · " + fmtD(o.event_date) : ""}</div></td><td>${when(o.sent_at)}</td><td>${when(o.email_opened_at)}</td><td>${when(o.opened_at)}</td><td>${when(o.started_at)}</td><td>${when(o.claimed_at)}</td><td>${o.sales_team ? (o.sales_team === "yes" ? "Yes" : "No") : when("")}</td><td>${(a => `<span class="badge ${a.cls}">${esc(a.text)}</span>`)(offerState(o.lead_id, ref))}</td></tr>`).join("");
+ return `<div class="card"><div class="ch">Contact and offers</div>${line}${offers.length ? `<div class="cb" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px" class="acct"><tr><th align="left">Offer</th><th align="left">Sent</th><th align="left">Email opened</th><th align="left">Page opened</th><th align="left">Claim started</th><th align="left">Claimed</th><th align="left">Has a team</th><th align="left">Status</th></tr>${rows}</table></div>` : `<div class="cb mut">No offers yet.</div>`}</div>`;
 }
 document.addEventListener("click", async e => {
  const b = e.target.closest("[data-restore]"); if (!b) return;
@@ -824,20 +848,25 @@ function vEdit(id){
   <div class="card"><div class="ch">Floor plans <span class="mut">By space, as the venue uploaded them. Private: only signed-in admins can open them.</span></div><div class="cb"><table class="et">${(e.files || []).filter(f => f.kind === "floor_plan").map(f => `<tr><td><b>${esc(f.room || "No space given")}</b></td><td><a href="#" data-file="${esc(f.id)}">${esc(f.name || "Open")}</a></td><td class="mut">${fmtD(f.at)}</td><td class="mut">${esc(f.uploaded_by || "")}</td></tr>`).join("") || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>
   <div class="card"><div class="ch">Changes</div><div class="cb"><table class="et">${changes || "<tr><td class='mut'>None yet</td></tr>"}</table></div></div>`;
 }
-function vPeople(){
+/** One row per person: requests sharing an email (or a phone, when there's no email), in the chosen dates. */
+function people(){
  const g = new Map();
- D.leads.forEach(l => { const k = plannerKey(l); if (!k) return; const x = g.get(k) || { key: k, ls: [] }; x.ls.push(l);
+ D.leads.filter(leadIn).forEach(l => { const k = plannerKey(l); if (!k) return; const x = g.get(k) || { key: k, ls: [] }; x.ls.push(l);
   if (String(l.submitted_at || "") >= String(x.last || "")) Object.assign(x, { last: l.submitted_at, name: l.name || x.name, company: l.company || x.company, email: l.email || x.email, phone: l.phone || x.phone }); g.set(k, x); });
- const ps = [...g.values()].map(x => { const ids = new Set(x.ls.map(l => l.lead_id)); return { ...x, opps: x.ls.filter(confirmed).length, offers: (RAW.opps || []).filter(o => ids.has(o.lead_id)).length }; });
+ return [...g.values()].map(x => { const ok = x.ls.filter(confirmed), n = k => ok.reduce((t, l) => t + countOf(k, l.lead_id), 0); return { ...x, opps: ok.length, offers: n("o"), claimed: n("c") }; });
+}
+function vPeople(){
+ const ps = people(), sum = k => ps.reduce((t, r) => t + r[k], 0);
  return ph("Leads") + `<div class="card">${table("people", { cols: [
    { h:"Name", s: r => String(r.name || "").toLowerCase(), v: r => `<b>${esc(r.name || r.key)}</b>${r.company ? `<div class="mut">${esc(r.company)}</div>` : ""}` },
    { h:"Email", s: r => String(r.email || ""), v: r => esc(r.email || "—") },
    { h:"Phone", v: r => esc(r.phone || "—") },
    { h:"Opportunities", n:1, s: r => r.opps, v: r => r.opps, ms:"Opportunities" },
-   { h:"Venue offers", n:1, s: r => r.offers, v: r => r.offers },
+   { h:"Offers sent", n:1, s: r => r.offers, v: r => r.offers },
+   { h:"Claimed", n:1, s: r => r.claimed, v: r => r.claimed },
    { h:"Last request", s: r => String(r.last || ""), v: r => fmtD(r.last), ms:"Last request" }],
-  sort: 5, rows: ps, href: r => `#/leads/${enc(r.key)}`, m: r => ({ t: esc(r.name || r.key), s: esc(r.email || r.phone || ""), r: `<b>${r.opps}</b>` }),
-  totals: [["Leads", ps.length], ["Opportunities", ps.reduce((t, r) => t + r.opps, 0)], ["Venue offers", ps.reduce((t, r) => t + r.offers, 0)]], empty: "No leads yet." })}</div>`;
+  sort: 6, rows: ps, href: r => `#/leads/${enc(r.key)}`, m: r => ({ t: esc(r.name || r.key), s: esc(r.email || r.phone || ""), r: `<b>${r.opps}</b>` }),
+  totals: [["Leads", ps.length], ["Confirmed their email", ps.filter(r => r.opps).length], ["Opportunities", sum("opps")], ["Offers sent", sum("offers")], ["Claimed", sum("claimed")]], empty: "No leads in this date range." })}</div>`;
 }
 /* ---------- planner profile: one person's events and venue offers, by email or phone ---------- */
 const digits = s => String(s || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
@@ -851,28 +880,28 @@ function vPlanner(key){
  ls = (RAW.leads || []).filter(l => emails.has(String(l.email || "").trim().toLowerCase()) || phones.has(digits(l.phone)));
  if (!ls.length) return ph("Lead not found", "", "leads") + `<div class="card empty">No requests for ${esc(key)}.</div>`;
  ls.sort((a, b) => String(b.submitted_at || "").localeCompare(String(a.submitted_at || "")));
- const ids = new Set(ls.map(l => l.lead_id)), os = (RAW.opps || []).filter(o => ids.has(o.lead_id)), top = ls[0];
- const claimed = os.filter(o => o.claimed_at), won = os.filter(o => /won|book/i.test(o.status || ""));
+ const ids = new Set(ls.map(l => l.lead_id)), os = (RAW.opps || []).filter(o => ids.has(o.lead_id) && eventsOf("o", o.lead_id).some(e => e[1] === o.venue_id)), top = ls[0];
+ const ok = ls.filter(confirmed), n = k => ok.reduce((t, l) => t + countOf(k, l.lead_id), 0);
  return ph(esc(top.name || key), `<span class="badge">${ls.filter(confirmed).length} opportunit${ls.filter(confirmed).length === 1 ? "y" : "ies"}</span>`, "leads")
  + `<div class="two"><div>
- <div class="card"><div class="tot">${[["Opportunities", ls.filter(confirmed).length], ["Venues contacted", new Set(os.map(o => o.venue_id)).size], ["Claimed by venues", claimed.length], ["Booked", won.length], ["Opportunity", money(ls.reduce((s, l) => s + opp(l), 0))]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+ <div class="card"><div class="tot">${[["Opportunities", ok.length], ["Opportunity value", money(ok.reduce((s, l) => s + opp(l), 0))], ["Matches", n("m")], ["Offers sent", n("o")], ["Claimed", n("c")], ["Booked", money(bookedSum((RAW.bookings || []).filter(b => ids.has(b.lead_id))))]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
  <div class="card"><div class="ch">Opportunities</div>${table("pl" + key, { cols: [
    { h:"Event", s: r => String(r.event_type || ""), v: r => `<b>${esc(r.event_type || r.lead_id)}</b><div class="mut">${esc(r.lead_id)}${confirmed(r) ? "" : " · not confirmed"}</div>` },
    { h:"Event date", s: r => String(r.date || "0000"), v: r => fmtD(r.date) },
    { h:"Guests", n:1, s: r => +r.guests || 0, v: r => esc(r.guests || "—") },
-   { h:"Venues", n:1, s: r => os.filter(o => o.lead_id === r.lead_id).length, v: r => os.filter(o => o.lead_id === r.lead_id).length },
+   { h:"Offers sent", n:1, s: r => countOf("o", r.lead_id), v: r => countOf("o", r.lead_id) },
    { h:"Answers", v: r => esc(qCount(r) || "—") },
    { h:"Received", s: r => String(r.submitted_at || ""), v: r => fmtD(r.submitted_at) },
    { h:"Status", v: r => `<span class="badge ${statusCls(r.status)}">${esc(r.status || "New")}</span>` }],
   sort: 4, rows: ls, href: r => `#/opportunities/${enc(r.lead_id)}`, m: r => ({ t: esc(r.event_type || r.lead_id), s: `${fmtD(r.date)} · ${esc(r.guests || "?")} guests`, r: `<span class="badge ${statusCls(r.status)}">${esc(r.status || "New")}</span>` }) })}</div>
- <div class="card"><div class="ch">Venue offers</div>${table("po" + key, { cols: [
+ <div class="card"><div class="ch">Offers sent</div>${table("po" + key, { cols: [
    { h:"Venue", s: r => String(r.venue_name || r.venue_id), v: r => `<b>${esc(r.venue_name || r.venue_id)}</b>` },
    { h:"Event", s: r => String(r.lead_id), v: r => esc(r.lead_id) },
    { h:"Round", n:1, s: r => +r.wave || 0, v: r => esc(r.wave || "—") },
    { h:"Offered", s: r => String(r.created_at || ""), v: r => fmtD(r.created_at) },
    { h:"Claimed", s: r => String(r.claimed_at || ""), v: r => r.claimed_at ? fmtD(r.claimed_at) : "—" },
-   { h:"Status", v: r => `<span class="badge ${statusCls(r.status)}">${esc(r.status || "Open")}</span>` }],
-  sort: 3, rows: os, href: r => `#/opportunities/${enc(r.lead_id)}`, m: r => ({ t: esc(r.venue_name || r.venue_id), s: `${esc(r.lead_id)} · ${r.claimed_at ? "claimed " + fmtD(r.claimed_at) : "not claimed"}`, r: `<span class="badge ${statusCls(r.status)}">${esc(r.status || "Open")}</span>` }), empty: "No venue offers yet." })}</div>
+   { h:"Offer", v: r => { const a = offerState(r.lead_id, r.venue_id); return `<span class="badge ${a.cls}">${esc(a.text)}</span>`; } }],
+  sort: 3, rows: os, href: r => `#/opportunities/${enc(r.lead_id)}`, m: r => ({ t: esc(r.venue_name || r.venue_id), s: `${esc(r.lead_id)} · ${r.claimed_at ? "claimed " + fmtD(r.claimed_at) : "not claimed"}`, r: (a => `<span class="badge ${a.cls}">${esc(a.text)}</span>`)(offerState(r.lead_id, r.venue_id)) }), empty: "No offers sent yet." })}</div>
  </div><div>
  <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(top.name || "")}</b><div class="mut">${esc(top.company || "")}</div>${[...emails].map(e => `<div><a href="mailto:${esc(e)}">${esc(e)}</a></div>`).join("")}${[...new Set(ls.map(l => l.phone).filter(Boolean))].map(p => `<div><a href="tel:${esc(p)}">${esc(p)}</a></div>`).join("")}</div></div>
  ${qCard(top, ls.length > 1 ? "Quiz answers · latest request" : "Quiz answers")}
@@ -886,7 +915,7 @@ function pickList(id){
  const s = PICK[id];
  if (!s.refs.length) return `<div class="vpempty">No venues yet. Search below to add some.</div>`;
  return s.refs.map((r, i) => { const v = s.info[r] || { name: r };
-  return `<li class="vpi">${vThumb(v)}<div class="vpt"><b>${i + 1}. ${esc(v.name)}</b><span>${vLine(v) || esc(r)}</span></div><span class="badge">${i < 5 ? "Round 1" : i < 10 ? "Round 2" : "Round 3"}</span>
+  return `<li class="vpi">${vThumb(v)}<div class="vpt"><b>${i + 1}. ${esc(v.name)}</b><span>${vLine(v) || esc(r)}</span></div><span class="badge">Round ${Math.min(3, Math.ceil((i + 1) / FX.round))}</span>
   <span class="vpb"><button type="button" data-vp="up" data-lead="${esc(id)}" data-i="${i}" ${i ? "" : "disabled"} aria-label="Move up">↑</button><button type="button" data-vp="down" data-lead="${esc(id)}" data-i="${i}" ${i < s.refs.length - 1 ? "" : "disabled"} aria-label="Move down">↓</button><button type="button" data-vp="rm" data-lead="${esc(id)}" data-i="${i}" aria-label="Remove">✕</button></span></li>`; }).join("");
 }
 function pickResults(id){
@@ -1070,7 +1099,7 @@ document.addEventListener("click", async e => {
 addEventListener("hashchange", () => { ED.msg = ""; CR.msg = ""; CR.open = null; if (/^#\/credits\//.test(location.hash)) CR.data = {}; });
 
 function render(){
- parseHash(); nav();
+ SX = null; parseHash(); nav();
  $("dlabel").textContent = rangeLabel(); $("dmode").textContent = F.preset === "all" ? "" : (F.mode === "event" ? "· event" : "· received");
  const pages = { interest: vInterest, planners: () => vPlanner(route.id), opportunities: () => route.id ? vLead(route.id) : vLeads(), credits: () => vCredits(route.id), edit: () => vEdit(route.id), import: vImport, templates: vTemplates, settings: vSettings, home: vHome, leads: () => route.id ? (/^L-\d+$/i.test(route.id) ? vLead(route.id) : vPlanner(route.id)) : vPeople(), venues: () => route.id ? (/^PR-/i.test(route.id) ? vProspect(route.id) : vVenue(route.id)) : vVenues(), operators: () => route.id ? vOperator(route.id) : vOperators(), owners: () => route.id ? vOwner(route.id) : vOwners(), accounts: vAccounts, claims: vClaims, review: vReview, reviews: vContent, matches: vMatches, onboarding: vOnboarding, bookings: vBookings, connections: vConnections, more: vMore };
  $("main").innerHTML = note + (pages[route.page] || vHome)();
@@ -1127,16 +1156,20 @@ function applyCity(){
  const sel = $("cityf"); sel.style.display = cities.length > 1 ? "" : "none";
  if (CITY && !cities.includes(CITY)) CITY = "";
  sel.innerHTML = `<option value="">All cities</option>` + cities.map(c => `<option ${c === CITY ? "selected" : ""}>${esc(c)}</option>`).join("");
- const inCity = o => !CITY || cityOf(o) === CITY;
+ const inCity = o => !CITY || cityOf(o) === CITY, tl = new Set(FX.test.leads), tv = new Set(FX.test.venues), ta = new Set(FX.test.accounts);
  Object.keys(RAW).forEach(k => { D[k] = RAW[k]; });
- D.leads = (RAW.leads || []).filter(inCity); D.props = (RAW.props || []).filter(inCity); if (RAW.prospects) D.prospects = RAW.prospects.filter(inCity);
+ // our own test requests, venues and accounts are left out of every page and count (test requests have their own tab)
+ D.testLeads = (RAW.leads || []).filter(l => tl.has(l.lead_id));
+ D.leads = (RAW.leads || []).filter(inCity).filter(l => !tl.has(l.lead_id)); D.props = (RAW.props || []).filter(inCity).filter(p => !tv.has(p["Property ID"]));
+ if (RAW.prospects) D.prospects = RAW.prospects.filter(inCity).filter(p => !tv.has(p["Prospect ID"]));
  const ids = new Set(D.leads.map(l => l.lead_id)), pids = new Set(D.props.map(p => p["Property ID"]));
  D.matches = (RAW.matches || []).filter(m => ids.has(m["Lead ID"])); if (RAW.opps) D.opps = RAW.opps.filter(o => ids.has(o.lead_id));
- D.book = (RAW.book || []).filter(b => !b["Lead ID"] || ids.has(b["Lead ID"]));
- if (RAW.claims) D.claims = RAW.claims; if (RAW.accounts) D.accounts = CITY ? RAW.accounts.filter(a => D.props.some(p => String(p["Account ID"]) === a.account_id)) : RAW.accounts;
+ if (RAW.bookings) D.bookings = RAW.bookings.filter(b => ids.has(b.lead_id));
+ if (RAW.claims) D.claims = RAW.claims; if (RAW.accounts) D.accounts = RAW.accounts.filter(a => !ta.has(a.account_id) && (!CITY || D.props.some(p => String(p["Account ID"]) === a.account_id)));
  const aids = new Set((D.accounts || []).map(a => a.account_id));
- D.statements = (RAW.statements || []).filter(x => !CITY || aids.has(x.account_id) || pids.has(x.venue_id));
- D.charges = (RAW.charges || []).filter(x => !CITY || aids.has(x.account_id));
+ D.statements = (RAW.statements || []).filter(x => aids.has(x.account_id) || pids.has(x.venue_id));
+ D.charges = (RAW.charges || []).filter(x => aids.has(x.account_id));
+ D.refs = new Set(D.props.map(refOfProp).concat(unclaimed().map(p => p[PR.id])));
  render();
 }
 $("cityf") && $("cityf").addEventListener("change", e => { CITY = e.target.value; try { localStorage.setItem("bv_admin_city", CITY); } catch (err) {} applyCity(); });
@@ -1163,8 +1196,10 @@ async function load(){
  if (!TOKEN) { signin(); return; }
  $("fresh").textContent = "Loading…";
  try {
-  const r = await (await fetch(API + "?a=api_admin_data&t=" + enc(TOKEN))).json();
+  const [r, fx] = await Promise.all(["data", "facts"].map(async a => (await fetch(API + "?a=api_admin_" + a + "&t=" + enc(TOKEN))).json()));
   if (!r.ok) { if (r.auth === false) { try { localStorage.removeItem("bv_admin"); } catch (e) {} TOKEN = null; signin("Your sign-in expired. Request a new link."); return; } throw new Error(r.error || "error"); }
+  if (!fx.ok) throw new Error(fx.error || "The counts didn't load.");
+  FX = fx; FXL = new Map(); FX.events.forEach(e => { FXL.has(e[2]) ? FXL.get(e[2]).push(e) : FXL.set(e[2], [e]); }); ED.pulse = {};
   SHEET_URL = r.sheet || "#"; $("sheetLink").href = SHEET_URL;
   Object.keys(r.data).forEach(k => { RAW[k] = rows(r.data[k]); stamp[k] = Date.now(); });
   applyCity();

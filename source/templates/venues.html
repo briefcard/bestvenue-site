@@ -344,7 +344,7 @@ function filterBar(extra){
   return `<div class="fbar"><select data-f="range">${RANGES.map(([k, l]) => `<option value="${k}" ${FILT.range === k ? "selected" : ""}>${l}</option>`).join("")}</select>${ven}${extra || ""}</div>`;
 }
 /** A planner's budget range → a single estimate: the middle of the range ("$20k – $100k" → $60,000). */
-function budgetValue(b){ const n = (String(b || "").match(/[\d.]+/g) || []).map(x => +x * 1000); if (!n.length) return 0; return /less/i.test(b) || n.length === 1 ? n[0] : (n[0] + n[1]) / 2; }
+function budgetValue(b){ const s = String(b || "").toLowerCase(), k = /k/.test(s), n = (s.replace(/,/g, "").match(/\d+(\.\d+)?/g) || []).map(x => +x * (k || +x < 1000 ? 1e3 : 1)); return !n.length ? 0 : /less|under|^lt/.test(s) ? n[0] / 2 : n.length > 1 ? (n[0] + n[1]) / 2 : n[0]; }
 const RLEADS = () => LEADS().filter(l => inRange(l.created));
 const PICK = new Set();
 /** What claiming the picked leads costs: free leads first (per venue), then credits, then the card. */
