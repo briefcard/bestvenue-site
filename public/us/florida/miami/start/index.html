@@ -537,7 +537,8 @@ function countFor(b){const g=+A.guests||0;return PROPERTIES.filter(p=>p.band===b
 
 function render(){
  const s = STEPS[i];
- document.getElementById("prog").style.width = (i/(STEPS.length-1)*100)+"%";
+ // the bar follows the count on screen ("8 of 9"): full at the code, then again for each group of optional questions
+ document.getElementById("prog").style.width = (s.type==="intro" ? 0 : ["verify","matching","done"].includes(s.type) ? 100 : qNum()/qTotal()*100)+"%";
  document.getElementById("up").disabled = i===0||s.type==="done"||s.type==="matching"||(!!RESULT && i<=FIRST_OPT());
  document.getElementById("down").disabled = s.type==="done"||s.type==="matching";
  document.querySelector(".nav").style.display = (s.type==="group"||s.type==="done"||s.type==="matching"||s.type==="verify") ? "none" : "";
