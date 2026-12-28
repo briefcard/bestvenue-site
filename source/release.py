@@ -23,7 +23,7 @@ if not DRY: run(["git", "checkout", "-q", "main"]); run(["git", "pull", "-q", "o
 env = dict(os.environ, BV_SUBMIT_URL=os.environ.get("BV_SUBMIT_URL", "https://api.bestvenue.ai"))
 if not env.get("BV_SUBMIT_SECRET"): stop("BV_SUBMIT_SECRET is not set")
 if not env.get("BV_BUILD_TOKEN"): stop("BV_BUILD_TOKEN is not set")
-if os.path.exists(os.path.join(PUB, "us", "florida", "miami", "venues", "index.html")) and not os.path.exists(env.get("BV_DIRECTORY", "")): stop("BV_DIRECTORY is not set: the venue directory is live, and a build without it would drop its pages (the file is data/site/directory.json in the API repository)")
+if os.path.exists(os.path.join(PUB, "us", "florida", "miami", "venues", "index.html")) and not os.path.exists(env.get("BV_DIRECTORY", "")): stop("BV_DIRECTORY is not set: the venue directory is live, and a build without it would drop its pages (the file is src/data/site_directory.json in the API repository)")
 b = subprocess.run([sys.executable, "build.py"], cwd=SRC, env=env, text=True, capture_output=True)
 print(b.stdout[-1500:])
 if b.returncode != 0 or "seo: API" in b.stderr: stop("build failed or the API was unreachable:\n" + b.stderr[-1500:])
