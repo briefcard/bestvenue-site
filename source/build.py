@@ -821,7 +821,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     desc = (lede + " Free for planners.") if len(lede) > 90 else (f"{name}: {kind_l} in {where}" + (f", up to {cap}" if cap else "") + ". See where it fits and check it for your event. Free for planners.")
     desc = desc[:300]
     write(vpath + "index.html", page(f"{name} | {tkind} in {where} | {SITE['brand']}", desc, vurl, body, r,
-          {"@context": "https://schema.org", "@graph": [crumbs_schema(vtrail), venue, faq_schema(faqs)]}, "index,follow" if worth else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
+          {"@context": "https://schema.org", "@graph": [crumbs_schema(vtrail), venue, faq_schema(faqs)]}, "index,follow" if worth and has_venue_page(v["id"]) else "noindex,follow", mcta=start, mcta_label="Check fit for my event", mcta_venue=name, mcta_venue_id=v["id"], image=base + own[0]["src"] if own else None))
 
 def build():
     shutil.rmtree(OUT, ignore_errors=True)
@@ -977,7 +977,7 @@ def build():
             ds = sum(1 for d in rows if d["kind"] == "Event space")
             write(dpath + "index.html", page(f"Browse {len(rows)} Event Venues in {c['name']} | {SITE['brand']}", f"See photos, capacity and area for {len(rows)} places to host an event in {c['name']}: event spaces, rooftops, gardens, studios, restaurants and more. Free for planners.", durl,
                   VD.browse_page(rows, droot, dhref, link(droot, path + "start/"), crumbs_html(dtrail, base, droot), c["name"]), droot,
-                  {"@context": "https://schema.org", "@graph": [crumbs_schema(dtrail), {"@type": "ItemList", "name": f"Event venues in {c['name']}", "numberOfItems": len(rows), "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": d["name"], "url": base + dpath + d["slug"] + "/"} for i, d in enumerate(rows[:60])]}]}, mcta=link(droot, path + "start/"), mcta_label="Find my venue"))
+                  {"@context": "https://schema.org", "@graph": [crumbs_schema(dtrail), {"@type": "ItemList", "name": f"Event venues in {c['name']}", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": d["name"], "url": base + dpath + d["slug"] + "/"} for i, d in enumerate([d for d in rows if has_venue_page(d["id"])])]}]}, mcta=link(droot, path + "start/"), mcta_label="Find my venue"))
         if released("hood_tiles"):   # each area tile links to that area's list page
             for area, slug in cfg.get("area_pages", {}).items() if listed else []:
                 if slug in [pg["slug"] for pg in listed]: body = body.replace(f"<h3>{e(area)}</h3>", f'<h3><a href="{link(root, path + slug + "/")}" style="color:inherit">{e(area)}</a></h3>', 1)

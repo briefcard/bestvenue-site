@@ -139,7 +139,8 @@
    "related_more": [
     "coral-gables-wedding-venues",
     "miami-beach-wedding-venues"
-   ]
+   ],
+   "hold": true
   },
   {
    "slug": "miami-beach-wedding-venues",
@@ -377,7 +378,8 @@
     "party-venues",
     "rooftop-event-spaces",
     "wynwood-event-spaces"
-   ]
+   ],
+   "hold": true
   },
   {
    "slug": "conference-venues",
