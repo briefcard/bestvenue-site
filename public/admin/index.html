@@ -191,7 +191,7 @@ const leadIn = l => inRange(leadDate(l));
      Match: a venue in an opportunity's top matches. Offer: a match whose email went out. Claimed: an offer the venue took.
      Interest: hearts on the site and Interested taps. Favorited: showed interest and matched. Booked: contract totals.
    Our own test requests and venues are never counted. */
-let FX = { events: [], site: [], open: [], test: { leads: [], venues: [], accounts: [] }, round: 10 };
+let FX = { events: [], site: [], open: [], bounced: [], test: { leads: [], venues: [], accounts: [] }, round: 10 };
 const confirmed = l => !!l.email_verified_at;
 const L = () => D.leads.filter(leadIn).filter(confirmed);
 const MT = () => D.matches.filter(m => { const l = leadById(m[M.lead]); return l && confirmed(l) && leadIn(l) && pidsOf(m).length; });
@@ -316,6 +316,7 @@ function vHome(){
  const venueReplies = D.props.filter(p => { const a = actProp(p[P.id]).filter(x => x.channel === "email")[0]; return a && a.direction === "in" && !a.lead_id; });
  const att = [...replies.map(l => [`#/opportunities/${enc(l.lead_id)}`, `${l.name || l.lead_id} replied`, "b", "Reply"]),
   ...venueReplies.map(p => [`#/venues/${enc(p[P.id])}`, `${p[P.name]} emailed you`, "b", "Reply"]),
+  ...D.leads.filter(l => !confirmed(l) && leadIn(l) && FX.bounced.includes(l.lead_id)).map(l => [`#/opportunities/${enc(l.lead_id)}`, `Email bounced: ${l.name || l.lead_id}`, "r", "Fix email"]),
   ...toApprove.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Approve venues for ${nm(m[M.lead])}`, "a", "Approve"]),
   ...held.map(m => [`#/opportunities/${enc(m[M.lead])}`, `Budget too low: ${nm(m[M.lead])}`, "a", "Held"]),
   ...BCHK().map(o => [`#/bookings`, `Check booking: ${o.venue_name || ""} · ${nm(o.lead_id)}`, "r", "Booking check"]),
@@ -356,7 +357,7 @@ function vLead(id){
  const l = leadById(id); if(!l) return ph("Opportunity not found", "", "opportunities") + `<div class="card empty">No opportunity ${esc(id)}.</div>`;
  const j = journey(l), pids = [...new Set(eventsOf("m", id).length ? eventsOf("m", id).map(e => e[1]) : j.pids)];
  const vrows = pids.map(pid => ({ pid, p: venueAny(pid) || {}, a: offerState(id, pid), fav: eventsOf("f", id).some(e => e[1] === pid) }));
- return ph(esc([l.event_type || "Opportunity", l.guests ? l.guests + " guests" : ""].filter(Boolean).join(" · ")), `${plannerKey(l) ? `<a class="badge b" href="#/leads/${enc(plannerKey(l))}">${esc(l.name || "Lead")}</a>` : ""}<span class="tier t${esc(l.tier)}">Tier ${esc(l.tier || "?")}</span><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>${confirmed(l) ? "" : `<span class="badge a">Not confirmed</span>`}`, "opportunities")
+ return ph(esc([l.event_type || "Opportunity", l.guests ? l.guests + " guests" : ""].filter(Boolean).join(" · ")), `${plannerKey(l) ? `<a class="badge b" href="#/leads/${enc(plannerKey(l))}">${esc(l.name || "Lead")}</a>` : ""}<span class="tier t${esc(l.tier)}">Tier ${esc(l.tier || "?")}</span><span class="badge ${statusCls(l.status)}">${esc(l.status || "New")}</span>${confirmed(l) ? "" : `<span class="badge a">Not confirmed</span>`}`, "opportunities") + edMsg()
  + `<div class="card"><div class="tot">${[["Opportunity value", money(opp(l))], ["Matches", countOf("m", id)], ["Offers sent", countOf("o", id)], ["Claimed", countOf("c", id)], ["Favorited", countOf("f", id)], ["Booked", money(leadBooked(l))]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
  <div class="prog" style="margin-top:14px">${JSTEPS.map((s, i) => `<i class="${i < j.last ? "d" : i === j.last ? "c" : ""}"></i>`).join("")}</div><div class="progl"><span>${esc(j.latest)}</span><span>${j.last + 1} of ${JSTEPS.length}</span></div>
  ${j.next ? `<div class="next"><span>Next: <b>${esc(j.next)}</b></span>${awaitingReply(l) ? `<span class="badge b">They replied ${ago(awaitingReply(l).at)}</span>` : lastTouch(l) ? `<span class="mut">Last touch ${ago(lastTouch(l).at)}</span>` : ""}</div>` : ""}</div>
@@ -370,7 +371,7 @@ function vLead(id){
   sort: 0, dir: 1, rows: vrows, href: r => `#/venues/${enc(r.pid)}`, m: r => ({ t: esc(r.p[P.name] || r.pid), s: esc(r.p[P.price] || ""), r: `<span class="badge ${r.a.cls}">${esc(r.a.text)}</span>` }), empty: "No venues yet." })}</div>
  <div class="card"><div class="ch">Event</div><div class="cb"><div class="facts">${[["Event date", fmtD(l.date) + (l.flex ? " · " + l.flex : "")], ["Guests", l.guests], ["Seating", l.seating], ["Type", l.event_type], ["Budget", l.budget_band], ["Area", l.area], ["Style", l.style], ["Must-haves", [l.must, l.must_other].filter(Boolean).join(", ")], ["Decides", l.decide]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>${l.vision ? `<div class="vision">${esc(l.vision)}</div>` : ""}${l.venue_interest ? `<p class="mut" style="margin:10px 0 0">Asked about ${esc(l.venue_interest)} on the site.</p>` : ""}</div></div>
  </div><div>
- <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(l.name)}</b><div class="mut">${esc(l.company || "")}</div>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}${plannerKey(l) ? `<a class="ebtn sec" style="display:block;text-align:center;margin-top:12px" href="#/leads/${enc(plannerKey(l))}">Lead profile · ${plannerLeads(plannerKey(l)).length} request${plannerLeads(plannerKey(l)).length === 1 ? "" : "s"}</a>` : ""}</div></div>
+ <div class="card"><div class="ch">Contact</div><div class="cb"><b>${esc(l.name)}</b><div class="mut">${esc(l.company || "")}</div>${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}${!confirmed(l) && FX.bounced.includes(l.lead_id) ? ` <span class="badge r">Bounced</span>` : ""}${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}${confirmed(l) ? "" : `<form class="lmail" data-lead="${esc(l.lead_id)}" style="margin-top:12px">${field("Correct the email", inp("email", l.email))}<button class="ebtn" style="margin-top:8px">Send new code</button></form>`}${plannerKey(l) ? `<a class="ebtn sec" style="display:block;text-align:center;margin-top:12px" href="#/leads/${enc(plannerKey(l))}">Lead profile · ${plannerLeads(plannerKey(l)).length} request${plannerLeads(plannerKey(l)).length === 1 ? "" : "s"}</a>` : ""}</div></div>
  ${qCard(l)}
  <div class="card"><div class="ch">Details</div><div class="cb"><dl><dt>Received</dt><dd>${fmtD(l.submitted_at)}</dd><dt>Opportunity ID</dt><dd>${esc(l.lead_id)}</dd><dt>Owner</dt><dd>${esc(l.owner || "Unassigned")}</dd>${l.utm_source ? `<dt>Source</dt><dd>${esc([l.utm_source, l.utm_campaign].filter(Boolean).join(" · "))}</dd>` : ""}${l.notes ? `<dt>Notes</dt><dd>${esc(l.notes)}</dd>` : ""}</dl></div></div>
  </div></div>`;
@@ -957,7 +958,7 @@ document.addEventListener("click", e => {
  pickDraw(id);
 });
 function matchEditCard(l){
- const m = MT().find(x => x[M.lead] === l.lead_id) || {}, sent = /matches sent|sending/i.test(m.Status || "");
+ const m = matchesForLead(l.lead_id)[0] || {}, sent = /matches sent|sending/i.test(m.Status || "");
  return `<div class="card"><div class="ch">Match list <span class="badge ${sent ? "g" : "a"}">${esc(m.Status || "No list yet")}</span></div><div class="cb">
   ${!m.Status ? "" : sent ? `<p class="mut" style="margin:0">Offers are out. ${esc(m["Wave 2 sent"] ? "Wave 2: " + m["Wave 2 sent"] : "")}</p>` : `<form id="medit" data-lead="${esc(l.lead_id)}">${pickCard(l, (m["Property IDs considered"] || "").split(/[,\s]+/).filter(Boolean))}
   <div style="display:flex;gap:8px;margin-top:8px"><button class="ebtn" name="do" value="save">Save list</button><button class="ebtn g" name="do" value="approve">${/held/i.test(m.Status || "") ? "Send anyway" : "Approve and send"}</button></div></form>`}
@@ -1076,13 +1077,14 @@ function vSettings(){
 const formObj = f => { const o = {}; new FormData(f).forEach((v, k) => o[k] = v); return o; };
 const edDone = (r, again) => { ED.msg = r.ok ? (r.msg || "Saved.") : (r.error || "Didn't save."); if (again) again(); render(); scrollTo(0, 0); };
 document.addEventListener("submit", async e => {
- const f = e.target; if (!f.matches("#vedit,#factadd,#medit,#ledit,#imp,.tedit,.sedit")) return;
+ const f = e.target; if (!f.matches("#vedit,#factadd,#medit,#ledit,#imp,.tedit,.sedit,.lmail")) return;
  e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
  try {
   if (f.id === "vedit") { const ref = f.dataset.ref, cur = ED.venue[ref].venue, o = formObj(f), changed = {}; Object.keys(o).forEach(k => { if (String(cur[k] ?? "") !== o[k]) changed[k] = o[k]; });
    edDone(await api("api_admin_venue_set", { ref }, { fields: changed }), () => { delete ED.venue[ref]; }); load(); }
   else if (f.id === "factadd") { const ref = f.dataset.ref; edDone(await api("api_admin_fact_add", { ref }, { fields: formObj(f) }), () => { delete ED.venue[ref]; }); }
   else if (f.id === "medit") { delete PICK[f.dataset.lead]; const o = formObj(f), fields = { refs: o.refs }; if (b && b.value === "approve") fields.status = "Approved"; edDone(await api("api_admin_match_set", { id: f.dataset.lead }, { fields })); load(); }
+  else if (f.matches(".lmail")) { const r = await api("api_admin_lead_email", { id: f.dataset.lead, email: formObj(f).email }); edDone(r); if (r.ok) load(); }
   else if (f.id === "ledit") { edDone(await api("api_admin_lead_set", { id: f.dataset.lead }, { fields: formObj(f) })); load(); }
   else if (f.id === "imp") { const t = formObj(f).rows.trim(); let rows; try { rows = /^[\[{]/.test(t) ? [].concat(JSON.parse(t)) : parseCsv(t); } catch (err) { edDone({ ok: false, error: "Couldn't read those rows." }); return; }
    const r = await api("api_admin_import", {}, { rows }); edDone(r.ok ? { ok: true, msg: `Added ${r.added}, updated ${r.updated}, unchanged ${r.unchanged}.` + (r.errors.length ? " " + r.errors.join("; ") : "") } : r); load(); }
@@ -1199,7 +1201,7 @@ async function load(){
   const [r, fx] = await Promise.all(["data", "facts"].map(async a => (await fetch(API + "?a=api_admin_" + a + "&t=" + enc(TOKEN))).json()));
   if (!r.ok) { if (r.auth === false) { try { localStorage.removeItem("bv_admin"); } catch (e) {} TOKEN = null; signin("Your sign-in expired. Request a new link."); return; } throw new Error(r.error || "error"); }
   if (!fx.ok) throw new Error(fx.error || "The counts didn't load.");
-  FX = fx; FXL = new Map(); FX.events.forEach(e => { FXL.has(e[2]) ? FXL.get(e[2]).push(e) : FXL.set(e[2], [e]); }); ED.pulse = {};
+  FX = { bounced: [], ...fx }; FXL = new Map(); FX.events.forEach(e => { FXL.has(e[2]) ? FXL.get(e[2]).push(e) : FXL.set(e[2], [e]); }); ED.pulse = {};
   SHEET_URL = r.sheet || "#"; $("sheetLink").href = SHEET_URL;
   Object.keys(r.data).forEach(k => { RAW[k] = rows(r.data[k]); stamp[k] = Date.now(); });
   applyCity();

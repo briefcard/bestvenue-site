@@ -14,7 +14,8 @@ SITE = {"domain": "bestvenue.ai", "brand": "BestVenue.ai", "submit_url": os.envi
         "turnstile_sitekey": os.environ.get("BV_TURNSTILE_SITEKEY", "0x4AAAAAAGgiAChAnvHiVD97"),
         "places_key": ""}   # no Google photos on our pages (Gomeh's rule); the venue's own or planners' photos only   # public browser key for Google's place photo, restricted to bestvenue.ai and Places API (New) only; empty = no Google photo   # public key; the secret goes in the API settings (TURNSTILE_SECRET)
 # Google Ads (account 325-873-7990). The tag goes on every public page so the ad click is remembered;
-# the lead conversion fires only on /confirmed/ (see event.html), once per event (transaction_id = the event key).
+# the lead conversion fires when a planner confirms her email: on the quiz's code screen, and again on /confirmed/ (Google Ads drops the
+# repeat by transaction_id = the event key). See countLead in quiz.html and adsLead in event.html.
 GADS_ID = "AW-17713342687"
 GADS_TAG = f"""<script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{GADS_ID}');</script>
@@ -886,6 +887,7 @@ def build():
             hub(f"{cs}/{ss}/", "../../", f"Event venues in {sn} | {SITE['brand']}", f"Event venues in {sn}", f'<a href="{link("../../","")}">Home</a> / <a href="{link("../../", cs + "/")}">{e(cn)}</a> / {e(sn)}', cards, len(cl) >= 2, [("Home", base), (cn, f"{base}{cs}/"), (sn, f"{base}{cs}/{ss}/")])
 
     # ---------- city pages + quiz ----------
+    quiz_urls = {}   # city → its quiz page
     quiz_tpl = open(os.path.join(HERE, "templates", "quiz.html")).read().replace("/*{{SEEN}}*/", VD.SEEN_JS)
     for c in live:
         cs, ss, path = c["country"]["slug"], c["state"]["slug"], cpath(c); url = base + path; root = "../../../"
@@ -1041,7 +1043,8 @@ def build():
                   "index,follow" if live_v else "noindex,nofollow", mcta=vstart))
             if live_v: urls.append(vurl)
         cfg = {"name": c["name"], "label": city_label(c), "slug": c["slug"], "areas": c["areas"], "sample": c["sample"], "home": link("../../../../", "")}
-        write(path + "start/index.html", quiz_tpl.replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";").replace("</head>", GADS_TAG + "</head>", 1))
+        quiz_urls[city_label(c)] = "/" + path + "start/"
+        write(path + "start/index.html", quiz_tpl.replace("{{GADS_LEAD}}", GADS_LEAD).replace("{{TS_SITEKEY}}", SITE["turnstile_sitekey"]).replace("{{CITY_NAME}}", e(c["name"])).replace("{{CANONICAL}}", url + "start/").replace("{{CITY_JSON}}", json.dumps(cfg, ensure_ascii=False)).replace('const SUBMIT_URL = "";', "const SUBMIT_URL = " + json.dumps(SITE["submit_url"]) + "; const SUBMIT_SECRET = " + json.dumps(SITE["submit_secret"]) + ";").replace("</head>", GADS_TAG + "</head>", 1))
 
 
     # ---------- venue partner onboarding ----------
@@ -1066,7 +1069,7 @@ def build():
     write("admin/index.html", open(os.path.join(HERE, "templates", "admin.html")).read().replace("{{API}}", SITE["submit_url"]))
 
     # ---------- planner event page (private, signed link from email; never indexed) ----------
-    ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{GADS_LEAD}}", GADS_LEAD)
+    ev = open(os.path.join(HERE, "templates", "event.html")).read().replace("{{API}}", SITE["submit_url"]).replace("{{GADS_LEAD}}", GADS_LEAD).replace("{{QUIZ_URLS}}", json.dumps(quiz_urls))
     write("m/index.html", page(f"Your event | {SITE['brand']}", "Your event, your matches and the venues that want to host it.", base + "m/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
     # where every planner lands right after confirming their email, whatever the city (the ads conversion page)
     write("confirmed/index.html", page(f"You're confirmed | {SITE['brand']}", "Your event is confirmed.", base + "confirmed/", ev, "../", {"@context": "https://schema.org", "@graph": [org]}, "noindex,nofollow"))
