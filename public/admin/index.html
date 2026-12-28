@@ -251,7 +251,7 @@ function actTable(key, list){
 const JSTEPS = ["Request received","Email confirmed","Matched","Offers sent","Claimed by a venue","Tour booked","Booked"];
 function journey(l){
  const m = matchesForLead(l.lead_id)[0] || {}, any = k => eventsOf(k, l.lead_id).length > 0, pids = pidsOf(m);
- const done = [true, confirmed(l), pids.length > 0, any("o"), any("c"), any("t"), (D.bookings || []).some(b => b.lead_id === l.lead_id)];
+ const done = [true, confirmed(l), confirmed(l) && pids.length > 0, any("o"), any("c"), any("t"), (D.bookings || []).some(b => b.lead_id === l.lead_id)];
  let last = 0; done.forEach((d, i) => { if(d) last = i; });
  return { m, pids, last, latest: JSTEPS[last], next: JSTEPS[last + 1] };
 }
