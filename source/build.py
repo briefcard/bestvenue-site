@@ -647,7 +647,16 @@ fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(g.dataset.pl
  var cap=g.querySelector('figcaption'),a=(ph.authorAttributions||[])[0];cap.innerHTML='';if(a){var l=document.createElement('a');l.href=a.uri;l.target='_blank';l.rel='noopener nofollow';l.textContent=a.displayName;cap.append('Photo: ',l,' · ')}
  var gm=document.createElement('span');gm.className='gm';gm.textContent='Google Maps';cap.append(gm);img.onload=function(){g.hidden=false}}).catch(function(){})})();"""
 
-DIRECTORY = VD.load(); DROWS = list(DIRECTORY.values())   # the public venue directory (directory.py); empty without BV_DIRECTORY
+def fetch_similar():
+    """{venue id: the ids most like it}, from the matcher's own fields (the API's similar_spaces). No token: it returns only ids of listed venues."""
+    cache = os.path.join(HERE, "seo", "cache", "similar.json")
+    if SITE["submit_url"] and not os.environ.get("BV_SEO_OFFLINE"):
+        try:
+            r = json.loads(urllib.request.urlopen(SITE["submit_url"].rstrip("/") + "/?a=similar_spaces", timeout=120).read())
+            if r.get("ok") and r.get("similar"): json.dump(r["similar"], open(cache, "w"), indent=0, sort_keys=True); return r["similar"]
+        except Exception as ex: print("similar spaces: API unreachable:", ex, file=sys.stderr)
+    return json.load(open(cache)) if os.path.exists(cache) else {}
+DIRECTORY = VD.load(); SIMILAR = fetch_similar() if DIRECTORY else {}; DROWS = list(DIRECTORY.values())   # the public venue directory (directory.py); empty without BV_DIRECTORY
 BROWSE = "us/florida/miami/venues/" if DIRECTORY else ""
 def dhref(vid, root): return link(root, BROWSE + DIRECTORY[vid]["slug"] + "/")
 PHOTOS = {}      # venue id -> its photos, written once and reused by its page and its cards
@@ -795,7 +804,7 @@ def seo_venue_page(c, path, v, on, vmap, vslug, vhref, base, trail, media=None):
     hero = f'<section class="vsec{" vhero" if frame else " vtop"}"><div class="wrap vstack">{crumbs}{frame}{head}{notice}</div></section>'
     if own and inn:   # photo and facts side by side: most venues' photos are too small to fill the page's width
         hero = f'<section class="vsec vhero"><div class="wrap vstack">{VTWO_CSS}{crumbs}<div class="vtwo">{frame}<div><h1>{e(name)}</h1>{venue_rating_totals(v)}<p class="lede">{e(lede)}</p>{facts}<div class="vcta"><div class="cta2"><a class="btn" href="{start}" data-venue="{e(name)}" data-venue-id="{e(v["id"])}">Check fit for my event</a>{VD.heart(v["id"], name, "btn ghost hs", "Save")}</div>{claim}</div></div></div></div></section>'; facts = ""
-        near_html = ""; sim = VD.similar(DIRECTORY[v["id"]], DROWS)
+        near_html = ""; sim = [DIRECTORY[i] for i in SIMILAR[v["id"]] if i in DIRECTORY] if SIMILAR.get(v["id"]) else VD.similar(DIRECTORY[v["id"]], DROWS)
         similar_html = f'<section class="vsec vband"><div class="wrap vstack"><div>{VD.CSS}<h2>Similar spaces</h2><div class="vcs two">{"".join(VD.card(d, r, dhref(d["id"], r)) for d in sim)}</div></div></div></section>'
     else: similar_html = ""
     body = f"""<main class="vpage">{hero}
