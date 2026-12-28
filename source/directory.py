@@ -60,7 +60,7 @@ CSS = """<style>
 .vcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:28px 20px}
 .vc{display:block;color:inherit;text-decoration:none}.vc .pic{position:relative;border-radius:16px;overflow:hidden;background:var(--soft);aspect-ratio:4/3}
 .vc img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}.vc:hover img{transform:scale(1.03)}
-.vc h3{margin:11px 0 0;font-size:18px;line-height:1.25;letter-spacing:-.01em}.vc:hover h3{text-decoration:underline}.vc p{margin:2px 0 0;font-size:15px;color:var(--muted)}.vc p.cap{color:var(--ink);font-weight:600}
+.vi{position:relative}.vc h3{margin:11px 0 0;font-size:18px;line-height:1.25;letter-spacing:-.01em}.vc:hover h3{text-decoration:underline}.vc p{margin:2px 0 0;font-size:15px;color:var(--muted)}.vc p.cap{color:var(--ink);font-weight:600}
 .vc .cr{position:absolute;left:10px;bottom:10px;background:rgba(15,46,34,.76);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.vc img{transition:none}}@media(max-width:560px){.vcs{grid-template-columns:1fr;gap:24px}}
 @media(max-width:560px){.vcs.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.vcs.two h3{font-size:16px}.vcs.two p{font-size:14px}}
@@ -75,33 +75,72 @@ FIND_CSS = """<style>
 @media(min-width:900px){.vkinds{flex-wrap:wrap}}@media(max-width:700px){.vfind{grid-template-columns:1fr 1fr}.vfind label:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.vfind label:nth-child(2){border-left:0}}
 </style>"""
 
+HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6 4.3 13a5 5 0 0 1 7-7.1l.7.7.7-.7a5 5 0 0 1 7 7.1z"/></svg>'
+def heart(vid, name, cls="hb", label=""):
+    """Saves the venue in this browser (SAVE_JS). label: a button with words, for the venue's own page."""
+    return f'<button type="button" class="{cls}" data-save="{e(vid)}" data-name="{e(name)}" aria-pressed="false" aria-label="Save {e(name)}">{HEART}{f"<span>{label}</span>" if label else ""}</button>'
+
+SAVE_CSS = """<style>
+.hb{position:absolute;right:8px;top:8px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.hb svg,.hs svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.hb:hover svg{fill:#dfeebf}
+[data-save][aria-pressed=true] svg{fill:#e0344b;stroke:#e0344b}.hb:focus-visible,.hs:focus-visible{outline:3px solid var(--lime2);outline-offset:2px}
+.cta2{display:flex;flex-wrap:wrap;gap:10px}.cta2 .btn{margin:0;min-height:50px}.hs{gap:8px}.lv{position:relative}
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:31;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(15,46,34,.12);padding-bottom:env(safe-area-inset-bottom,0px)}.sbar[hidden]{display:none}
+.sbar .wrap{display:flex;align-items:center;gap:14px;min-height:72px}.sbar .l{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none;font-weight:700;font-size:16px}
+.sbar .th{display:flex}.sbar .th i{width:44px;height:44px;border-radius:10px;border:2px solid #fff;margin-left:-16px;background:var(--soft) center/cover}.sbar .th i:first-child{margin-left:0}
+body.has-sbar .mcta{display:none}body.has-sbar footer.site{padding-bottom:110px}
+</style>"""
+
+SAVE_JS = r"""<script>(function(){var K='bv_saved',MAX=10,me=document.currentScript,B=me.dataset.b,S=me.dataset.s,mem=[];
+function get(){try{var a=JSON.parse(localStorage.getItem(K)||'[]');return (Array.isArray(a)?a:[]).filter(function(x){return x&&/^PR?-\d{1,6}$/.test(x.id)}).slice(0,MAX)}catch(e){return mem}}
+function put(a){mem=a;try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}draw();document.dispatchEvent(new Event('bv:saved'))}
+function ev(n,p){try{if(typeof gtag==='function')gtag('event',n,p||{})}catch(e){}}
+function shot(b){var i=(b.closest('.vi,.lv')||document).querySelector('.pic img,.lvp img,.vframe img');if(!i)return'';var u=(i.getAttribute('srcset')||i.getAttribute('src')||'').split(' ')[0];try{return u?new URL(u,location.href).pathname:''}catch(e){return''}}
+var bar=document.createElement('div');bar.className='sbar';bar.hidden=true;bar.setAttribute('role','region');bar.setAttribute('aria-label','Saved venues');
+bar.innerHTML='<div class="wrap"><a class="l"><span class="th"></span><span class="n" aria-live="polite"></span></a><a class="btn q">Get quotes</a></div>';document.body.appendChild(bar);
+bar.querySelector('.l').href=B+'?saved=1';bar.querySelector('.q').href=S;bar.querySelector('.q').addEventListener('click',function(){ev('quotes_start',{saved:get().length})});
+function draw(){var a=get(),on={};a.forEach(function(x){on[x.id]=1});
+ document.querySelectorAll('[data-save]').forEach(function(b){var y=!!on[b.dataset.save];b.setAttribute('aria-pressed',String(y));b.setAttribute('aria-label',(y?'Remove ':'Save ')+b.dataset.name);var t=b.querySelector('span');if(t)t.textContent=y?'Saved':'Save'});
+ bar.hidden=!a.length;document.body.classList.toggle('has-sbar',!!a.length);bar.querySelector('.n').textContent=a.length+' saved';
+ var h=bar.querySelector('.th');h.textContent='';a.filter(function(x){return x.img}).slice(-3).forEach(function(x){var i=document.createElement('i');i.style.backgroundImage='url("'+String(x.img).replace(/["\\]/g,'')+'")';h.appendChild(i)})}
+function add(b){var a=get();if(a.length>=MAX){bar.querySelector('.n').textContent='You can save up to '+MAX;setTimeout(draw,2200);return}a.push({id:b.dataset.save,name:b.dataset.name,img:shot(b)});put(a);ev('venue_save',{venue:b.dataset.name})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-save]');
+ if(b){e.preventDefault();var a=get();if(a.some(function(x){return x.id===b.dataset.save}))put(a.filter(function(x){return x.id!==b.dataset.save}));else add(b);return}
+ // "Check fit" saves the venue too, so the form shows it with the others
+ var c=e.target.closest('a[data-venue-id]');if(c){var s=get(),h=document.querySelector('[data-save="'+c.dataset.venueId+'"]');if(h&&!s.some(function(x){return x.id===c.dataset.venueId}))add(h)}},true);
+addEventListener('storage',function(e){if(e.key===K)draw()});addEventListener('pageshow',draw);draw()})();</script>"""
+
+def save_js(browse, start): return SAVE_CSS + SAVE_JS.replace("<script>", f'<script data-b="{browse}" data-s="{start}">', 1)
+
 def card(d, root, href, eager=False):
     """Photo first. The name under it is the credit, unless someone else took or published the photo."""
     p = d["photos"][0]; cap = cap_text(d)
     other = f'<span class="cr">Photo: {e(p["credit"])}</span>' if p["credit"] != d["name"] else ""
-    return (f'<a class="vc" href="{href}" data-n="{e(d["name"].lower())}" data-k="{e(LABEL[d["kind"]])}" data-a="{d["area"]}" data-c="{top_cap(d)}"><div class="pic">{PH.tag(p, root, "(max-width:560px) 100vw, 290px", eager)}{other}</div>'
-            f'<h3>{e(d["name"])}</h3><p>{e(" · ".join(x for x in (d["neighborhood"] or "Miami", d["noun"][:1].upper() + d["noun"][1:]) if x))}</p>' + (f'<p class="cap">{e(cap)}</p>' if cap else "") + "</a>")
+    return (f'<div class="vi" data-n="{e(d["name"].lower())}" data-k="{e(LABEL[d["kind"]])}" data-a="{d["area"]}" data-c="{top_cap(d)}" data-v="{e(d["id"])}"><a class="vc" href="{href}"><div class="pic">{PH.tag(p, root, "(max-width:560px) 100vw, 290px", eager)}{other}</div>'
+            f'<h3>{e(d["name"])}</h3><p>{e(" · ".join(x for x in (d["neighborhood"] or "Miami", d["noun"][:1].upper() + d["noun"][1:]) if x))}</p>' + (f'<p class="cap">{e(cap)}</p>' if cap else "") + "</a>" + heart(d["id"], d["name"]) + "</div>")
 
 def kinds_present(rows):
     have = [LABEL[d["kind"]] for d in rows]
     return [x for x in dict.fromkeys(l for _, l in KINDS) if x in have]
 
 FIND_JS = r"""<script>(function(){
-var g=document.getElementById('vlist'),A=[].slice.call(g.children),B=24,n=B,kind='',q=document.getElementById('vq'),s=document.getElementById('vs'),a=document.getElementById('va'),K=document.getElementById('vk'),M=document.getElementById('vm'),C=document.getElementById('vn'),N=document.getElementById('v0');
+var g=document.getElementById('vlist'),A=[].slice.call(g.children),B=24,n=B,kind='',only=false,V=document.getElementById('vsv'),q=document.getElementById('vq'),s=document.getElementById('vs'),a=document.getElementById('va'),K=document.getElementById('vk'),M=document.getElementById('vm'),C=document.getElementById('vn'),N=document.getElementById('v0');
 function flat(x){return x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2019']/g,'')}
 A.forEach(function(c,i){c._i=i;c._t=flat(c.dataset.n)});
-var u=new URLSearchParams(location.search);if(u.get('q'))q.value=u.get('q');if(u.get('kind'))kind=u.get('kind');if(u.get('guests'))s.value=[].slice.call(s.options).map(function(o){return o.value}).filter(function(v){return +v>=+u.get('guests')})[0]||'';if(u.get('area'))a.value=u.get('area');
-function draw(){var t=flat(q.value.trim()),w=+s.value||0,L=A.filter(function(c){var k=+c.dataset.c;return(!t||c._t.indexOf(t)>-1)&&(!kind||c.dataset.k===kind)&&(!a.value||c.dataset.a===a.value)&&(!w||!k||k>=w)});
+var u=new URLSearchParams(location.search);if(u.get('q'))q.value=u.get('q');if(u.get('kind'))kind=u.get('kind');if(u.get('guests'))s.value=[].slice.call(s.options).map(function(o){return o.value}).filter(function(v){return +v>=+u.get('guests')})[0]||'';if(u.get('area'))a.value=u.get('area');only=u.get('saved')==='1';
+function kept(){try{return JSON.parse(localStorage.getItem('bv_saved')||'[]').map(function(x){return x.id})}catch(e){return[]}}
+function draw(){var I=kept();if(!I.length)only=false;V.hidden=!I.length;V.querySelector('b').textContent=I.length;V.setAttribute('aria-pressed',String(only));
+ var t=flat(q.value.trim()),w=+s.value||0,L=A.filter(function(c){var k=+c.dataset.c;return(!only||I.indexOf(c.dataset.v)>-1)&&(!t||c._t.indexOf(t)>-1)&&(!kind||c.dataset.k===kind)&&(!a.value||c.dataset.a===a.value)&&(!w||!k||k>=w)});
  // with a guest count, venues that publish enough capacity come first; the rest need checking
  L.sort(function(x,y){return w?(!!+y.dataset.c-!!+x.dataset.c)||x._i-y._i:x._i-y._i});
  A.forEach(function(c){c.hidden=true});L.forEach(function(c,i){c.hidden=i>=n;g.appendChild(c)});
  C.textContent=L.length+(L.length===1?' venue':' venues');M.hidden=L.length<=n;N.hidden=!!L.length;
- K.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind))});}
-function go(){n=B;draw();var p=new URLSearchParams();[['q',q.value.trim()],['kind',kind],['guests',s.value],['area',a.value]].forEach(function(x){if(x[1])p.set(x[0],x[1])});try{history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''))}catch(e){}}
+ K.querySelectorAll('[data-k]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind))});}
+function go(){n=B;draw();var p=new URLSearchParams();[['q',q.value.trim()],['kind',kind],['guests',s.value],['area',a.value],['saved',only?'1':'']].forEach(function(x){if(x[1])p.set(x[0],x[1])});try{history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''))}catch(e){}}
 q.addEventListener('input',go);s.addEventListener('change',go);a.addEventListener('change',go);
-K.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;kind=b.dataset.k===kind?'':b.dataset.k;go()});
-M.querySelector('button').addEventListener('click',function(){var f=n;n+=B;draw();var c=g.children[f];if(c)c.focus({preventScroll:true})});
-N.querySelector('button').addEventListener('click',function(){q.value='';s.value='';a.value='';kind='';go()});draw()})();</script>"""
+K.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;if(b===V){only=!only;return go()}kind=b.dataset.k===kind?'':b.dataset.k;go()});
+M.querySelector('button').addEventListener('click',function(){var f=n;n+=B;draw();var c=g.children[f];if(c)c.querySelector('a').focus({preventScroll:true})});
+N.querySelector('button').addEventListener('click',function(){q.value='';s.value='';a.value='';kind='';only=false;go()});document.addEventListener('bv:saved',draw);draw()})();</script>"""
 
 def browse_page(rows, root, href, start, crumbs, city):
     """Every venue is a plain link in the page, so search engines and people without scripts get all of them."""
@@ -112,12 +151,12 @@ def browse_page(rows, root, href, start, crumbs, city):
     return f"""<main>{CSS}{FIND_CSS}<section class="hero" style="padding-bottom:18px"><div class="wrap" style="display:block"><div class="crumbs">{crumbs}</div>
 <h1>Browse {e(city)} event venues</h1>
 <div class="vfind"><label for="vq">Venue name<input id="vq" type="search" placeholder="Any venue" autocomplete="off"></label><label for="vs">Guests<select id="vs"><option value="">Any size</option>{sizes}</select></label><label for="va">Area<select id="va"><option value="">Any area</option>{areas}</select></label></div>
-<div class="vkinds" id="vk" role="group" aria-label="Kind of space">{kinds}</div></div></section>
+<div class="vkinds" id="vk" role="group" aria-label="Kind of space"><button type="button" id="vsv" aria-pressed="false" hidden>Saved&nbsp;<b></b></button>{kinds}</div></div></section>
 <section class="band" style="padding-top:20px"><div class="wrap"><p id="vn" aria-live="polite" style="font-weight:700;font-size:17px;margin:0 0 14px">{len(rows)} venues</p>
 <div class="vcs" id="vlist">{cards}</div>
 <div id="v0" hidden style="padding:30px 0"><b style="font-size:20px">No venues match.</b> <button type="button" class="btn ghost" style="margin-left:12px">Clear filters</button></div>
 <div id="vm" hidden style="display:flex;justify-content:center;margin-top:34px"><button type="button" class="btn ghost" style="border-color:var(--ink)">Show more</button></div>
-<style>#vm[hidden],#v0[hidden],.vc[hidden]{{display:none!important}}</style></div></section></main>{FIND_JS}"""
+<style>#vm[hidden],#v0[hidden],.vi[hidden],#vsv[hidden]{{display:none!important}}</style></div></section></main>{FIND_JS}"""
 
 def teaser(rows, root, href, browse, city, n=8, sub=""):
     """The homepage and city page section: search, kinds, the first venues and a way to all of them."""
