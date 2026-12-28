@@ -22,7 +22,7 @@ h1{font-size:20px;margin:2px 0 14px;letter-spacing:-.01em}
 .vp{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.vp .side>.card{margin-bottom:16px}.vhead{display:flex;align-items:center;gap:12px;margin:0 0 16px}.vhead h1{margin:0}.vthumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#eef1ea;flex:none;display:block}.vname{display:flex;align-items:center;gap:12px}.bk{background:none;border:0;padding:0;color:var(--muted,#667);font-size:14px;cursor:pointer;margin:0 0 8px}.model{margin:0;padding-left:18px}.model li{margin:0 0 8px}.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.kv span{color:var(--muted,#667)}
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);padding:16px 18px;margin:0 0 16px}
 .card h2{font-size:14px;margin:0 0 10px}.card.pad{padding:24px}
-.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 16px}.tiles.four{grid-template-columns:repeat(4,1fr)}
 .tile{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.07),0 0 0 1px rgba(0,0,0,.04);padding:14px 16px}
 .tile span{display:block;color:var(--mut);font-size:13px}.tile b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
 .ban{border-radius:12px;padding:13px 16px;margin:0 0 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -71,7 +71,7 @@ nav.tabs{display:none}
 .vload{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--mut);min-height:50vh}
 .vload i{width:16px;height:16px;border:2px solid #d9ef9a;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:760px){
- .vp{grid-template-columns:1fr} .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles{grid-template-columns:1fr 1fr}
+ .vp{grid-template-columns:1fr} .shell{grid-template-columns:1fr}nav.side{display:none}main{padding:16px 14px 90px}.tiles,.tiles.four{grid-template-columns:1fr 1fr}
  .plans{grid-template-columns:1fr} .cbar{bottom:78px} .tbl .hm{display:none} .tbl td,.tbl th{padding-left:4px;padding-right:4px} .kv{grid-template-columns:1fr}.kv span{margin-top:6px}.brand small{display:none}
  nav.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  nav.tabs button{flex:1;border:0;background:none;font-size:12px;color:var(--mut);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
@@ -397,6 +397,12 @@ function banners(){
   (D.claims || []).forEach(c => b.push(`<div class="ban info" style="background:#eef5dc"><div><b>We're verifying ${esc(c.venue)}.</b><div class="mut">You'll get an email once it's added to your account.</div></div></div>`));
   return b.join("");
 }
+/* ----- how planners respond to the venue on the site: visits that opened its page or checked its fit, events matched, hearts, tours ----- */
+const REACH = [["i", "Interest"], ["m", "Matches"], ["f", "Favorited"], ["t", "Tours booked"]];
+/** A count over the chosen dates. Interest and hearts need a page on the site: a dash without one. */
+function reachOf(vs, k){ const on = /[if]/.test(k) ? vs.filter(v => (v.reach || {}).listed) : vs; if (!on.length) return "–";
+  return on.reduce((s, v) => s + ((v.reach || {}).days || []).filter(x => inRange(x.d + "T12:00:00")).reduce((t, x) => t + x[k], 0), 0); }
+const reachTiles = vs => `<div class="tiles four">${REACH.map(([k, l]) => `<div class="tile"><span>${l}</span><b>${reachOf(vs, k)}</b></div>`).join("")}</div>`;
 function vHome(){
   const xs = RLEADS(), todo = LEADS().filter(l => l.offer || (!l.locked && (l.status === "Open" || l.needs_booking || l.needs_final)));
   const vs = D.venues.filter(v => VEN === "all" || v.id === VEN);
@@ -406,6 +412,7 @@ function vHome(){
   return `<h1>Home</h1>${banners()}${gsCard()}${filterBar()}
   <div class="tiles"><div class="tile"><span>New requests</span><b>${xs.filter(l => l.offer).length}</b></div><div class="tile"><span>Waiting on you</span><b>${todo.filter(l => !l.offer).length}</b></div>
   <div class="tile"><span>Leads</span><b>${xs.length}</b></div><div class="tile"><span>Claimed</span><b>${xs.filter(l => !l.locked).length}</b></div><div class="tile" data-tab="leads" data-missed style="cursor:pointer"><span>Missed</span><b>${xs.filter(MISS).length}</b></div></div>
+  ${reachTiles(vs)}
   <div class="card"><h2>Venues</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th class="hm">Status</th><th class="num">Leads</th><th class="num">Claimed</th><th class="num">Rating</th><th class="num hm">Free leads</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div>
 </div>
   ${todo.length ? `<div class="card"><h2>Waiting on you</h2>${todo.slice(0, 8).map(leadRow).join("")}</div>` : ""}`;
@@ -442,6 +449,7 @@ function vLead(l){
    <label class="f">Deposit ($)</label><input id="deposit" type="number" inputmode="decimal" step="0.01"><label class="f">Deposit date</label><input id="deposit_date" type="date">
    <label class="f">Other payments, one per line (date, amount)</label><textarea id="schedule" rows="3" placeholder="2027-03-01, 8000"></textarea></div>
    <p style="margin:14px 0 0"><button class="btn" data-save="${esc(l.opp_id)}">Save</button></p></div>`;
+  const tourCard = l.status === "Lost" && !l.tour_date ? "" : `<div class="card"><h2>Tour</h2><label class="f">Tour date</label><input id="tour" type="date" value="${esc(l.tour_date || "")}"><p style="margin:14px 0 0"><button class="btn sec" data-tour="${esc(l.opp_id)}">Save tour</button></p></div>`;
   const booking = l.needs_booking ? `<div class="card"><h2>Booking amounts</h2><p class="mut" style="margin:0 0 4px">Add everything on the contract, including food and drink.</p>
    <label class="f">Contract total ($)</label><input id="total" type="number" inputmode="decimal" step="0.01">
    <label class="f">Deposit ($)</label><input id="deposit" type="number" inputmode="decimal" step="0.01"><label class="f">Deposit date</label><input id="deposit_date" type="date">
@@ -457,7 +465,7 @@ function vLead(l){
    <span>Contact</span><div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? `<br><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ""}</div>
    <span>Date</span><div>${esc(l.date || l.month)}</div><span>Budget</span><div>${esc(l.budget || "Not shared")}</div>${l.seating ? `<span>Setup</span><div>${esc(l.seating)}</div>` : ""}
    <span>${(l.also || []).length ? "Your venues" : "Match"}</span><div>${(l.also || []).length ? matchList(l) : `<b>${esc(l.score)}%</b>${l.reason ? " · " + esc(l.reason) : ""}`}</div>${l.paid_with ? `<span>Paid</span><div>${l.paid_with === "free" ? "Free lead" : l.paid_with === "credit" ? "1 credit" : money(l.paid)}</div>` : ""}${l.vision ? `<span>Their vision</span><div>${esc(l.vision)}</div>` : ""}
-   ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${gsTeaser()}${booking}${finalCard}${statusCard}`;
+   ${l.lost_reason ? `<span>Lost reason</span><div>${esc(l.lost_reason)}</div>` : ""}</div></div>${gsTeaser()}${booking}${finalCard}${statusCard}${tourCard}`;
 }
 
 /* ----- Get started: one small question at a time after claiming, with the share of recent requests the venue ranks 80%+ on ----- */
@@ -628,13 +636,13 @@ function listingFields(){
 function vAnalytics(){
   const xs = RLEADS(), claimed = xs.filter(l => !l.locked), value = claimed.reduce((s, l) => s + budgetValue(l.budget), 0);
   const won = xs.filter(l => l.status === "Won").length, lost = xs.filter(l => l.status === "Lost").length;
-  const tiles = `<div class="tiles"><div class="tile"><span>Total leads</span><b>${xs.length}</b></div><div class="tile"><span>Leads claimed</span><b>${claimed.length}</b></div>
+  const tiles = `<div class="tiles four"><div class="tile"><span>Total leads</span><b>${xs.length}</b></div><div class="tile"><span>Leads claimed</span><b>${claimed.length}</b></div>
     <div class="tile"><span>Claimed opportunity value</span><b>${money(value)}</b></div><div class="tile"><span>Close rate</span><b>${won + lost ? Math.round(100 * won / (won + lost)) + "%" : "–"}</b></div></div>`;
   const vs = D.venues.filter(v => VEN === "all" || v.id === VEN);
   const row = v => { const ls = D.leads.filter(l => forVen(l, v.id) && inRange(l.created)), w = ls.filter(l => l.status === "Won").length, lo = ls.filter(l => l.status === "Lost").length;
-    return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b></td><td class="num">${ls.length}</td><td class="num">${ls.filter(l => !l.locked).length}</td><td class="num">${w}</td><td class="num hm">${w + lo ? Math.round(100 * w / (w + lo)) + "%" : "–"}</td></tr>`; };
-  return `<h1>Analytics</h1>${filterBar()}${tiles}
-   ${vs.length > 1 ? `<div class="card"><h2>By venue</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th><th class="num">Leads</th><th class="num">Claimed</th><th class="num">Won</th><th class="num hm">Close rate</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div></div>` : ""}`;
+    return `<tr data-lvenue="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b></td>${REACH.map(([k]) => `<td class="num">${reachOf([v], k)}</td>`).join("")}<td class="num">${ls.length}</td><td class="num">${ls.filter(l => !l.locked).length}</td><td class="num">${w}</td><td class="num hm">${w + lo ? Math.round(100 * w / (w + lo)) + "%" : "–"}</td></tr>`; };
+  return `<h1>Analytics</h1>${filterBar()}${reachTiles(vs)}${tiles}
+   ${vs.length > 1 ? `<div class="card"><h2>By venue</h2><div class="tw"><table class="tbl"><thead><tr><th>Venue</th>${REACH.map(([, l]) => `<th class="num">${l}</th>`).join("")}<th class="num">Leads</th><th class="num">Claimed</th><th class="num">Won</th><th class="num hm">Close rate</th></tr></thead><tbody>${vs.map(row).join("")}</tbody></table></div></div>` : ""}`;
 }
 function vBilling(){
   const t = D.terms, a = D.account;
@@ -753,7 +761,7 @@ app.addEventListener("input", e => { if (!(e.target.dataset && e.target.dataset.
   FILT.h = setTimeout(() => { const pos = e.target.selectionStart; draw(); const q = document.querySelector('[data-f="q"]'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); });
 app.addEventListener("click", e => {
   if (!D || e.target.closest(".simple,.login")) return;
-  const t = e.target.closest("[data-gsave],[data-gskip],[data-gsall],[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-vback],[data-opsave],[data-notify],[data-managed],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
+  const t = e.target.closest("[data-tour],[data-gsave],[data-gskip],[data-gsall],[data-newv],[data-addv],[data-nvcancel],[data-lvenue],[data-vback],[data-opsave],[data-notify],[data-managed],[data-lsave],[data-spadd],[data-sprm],[data-pick],[data-pickall],[data-bulk],[data-ven],[data-tab],[data-lead],[data-back],[data-claim],[data-plan],[data-save],[data-won],[data-final],[data-agree],[data-pay],[data-stmt],[data-invite],[data-rm]"); if (!t) return;
   if (t.dataset.gsave) { gsave(t.dataset.gsave, t.dataset.gv); return; }
   if (t.dataset.gskip) { GSKIP.add(t.dataset.gskip); draw(); return; }
   if (t.dataset.gsall) { GS.forEach(([k]) => GSKIP.delete(t.dataset.gsall + k)); TAB = "home"; OPEN = null; draw(); scrollTo(0, 0); return; }
@@ -785,6 +793,8 @@ app.addEventListener("click", e => {
     if (st === "Won") { const g = id => document.getElementById(id).value; if (!+g("total")) return toast("Add the contract total.");
       return act("won", { id: t.dataset.save, total: g("total"), deposit: g("deposit"), deposit_date: g("deposit_date"), schedule: g("schedule") }); }
     act("status", { id: t.dataset.save, status: st, reason }); }
+  else if (t.dataset.tour) { const l = D.leads.find(x => x.opp_id === t.dataset.tour), v = document.getElementById("tour").value; if (!v && !(l && l.tour_date)) return toast("Pick the tour date.");
+    act("tour", { id: t.dataset.tour, date: v }); }
   else if (t.dataset.final) { const v = document.getElementById("final").value; if (!+v) return toast("Add the final spend.");
     act("final", { id: t.dataset.final, total: v }); }
   else if (t.dataset.won) { const g = id => document.getElementById(id).value; if (!+g("total")) return toast("Add the contract total.");

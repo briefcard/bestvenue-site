@@ -348,7 +348,11 @@ document.querySelectorAll("[data-replay]").forEach(b=>b.addEventListener("click"
 .sbar .wrap{display:flex;align-items:center;gap:14px;min-height:72px}.sbar .l{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:inherit;text-decoration:none;font-weight:700;font-size:16px}
 .sbar .th{display:flex}.sbar .th i{width:44px;height:44px;border-radius:10px;border:2px solid #fff;margin-left:-16px;background:var(--soft) center/cover}.sbar .th i:first-child{margin-left:0}
 body.has-sbar .mcta{display:none}body.has-sbar footer.site{padding-bottom:110px}
-</style><script data-b="../../../../../us/florida/miami/venues/" data-s="../../../../../us/florida/miami/start/">(function(){var K='bv_saved',MAX=10,me=document.currentScript,B=me.dataset.b,S=me.dataset.s,mem=[];
+</style><script data-b="../../../../../us/florida/miami/venues/" data-s="../../../../../us/florida/miami/start/" data-p="PR-2273">(function(){var K='bv_saved',MAX=10,me=document.currentScript,B=me.dataset.b,S=me.dataset.s,mem=[];
+var API="https://api.bestvenue.ai";function seen(k,v){try{if(!API||localStorage.getItem('bv_admin')||localStorage.getItem('bv_vauth'))return;var n=Date.now(),s=null;try{s=JSON.parse(localStorage.getItem('bv_visit')||'null')}catch(e){}
+if(!s||!s.id||n-s.at>18e5)s={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():n.toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)};s.at=n;localStorage.setItem('bv_visit',JSON.stringify(s));
+var b=JSON.stringify({a:'seen',s:s.id,e:[[k,v]]});if(!(navigator.sendBeacon&&navigator.sendBeacon(API,b)))fetch(API,{method:'POST',body:b,keepalive:true,mode:'no-cors',headers:{'Content-Type':'text/plain'}}).catch(function(){})}catch(e){}}
+if(me.dataset.p)seen('view',me.dataset.p);
 function get(){try{var a=JSON.parse(localStorage.getItem(K)||'[]');return (Array.isArray(a)?a:[]).filter(function(x){return x&&/^PR?-\d{1,6}$/.test(x.id)}).slice(0,MAX)}catch(e){return mem}}
 function put(a){mem=a;try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}draw();document.dispatchEvent(new Event('bv:saved'))}
 function ev(n,p){try{if(typeof gtag==='function')gtag('event',n,p||{})}catch(e){}}
@@ -360,9 +364,9 @@ function draw(){var a=get(),on={};a.forEach(function(x){on[x.id]=1});
  document.querySelectorAll('[data-save]').forEach(function(b){var y=!!on[b.dataset.save];b.setAttribute('aria-pressed',String(y));b.setAttribute('aria-label',(y?'Remove ':'Save ')+b.dataset.name);var t=b.querySelector('span');if(t)t.textContent=y?'Saved':'Save'});
  bar.hidden=!a.length;document.body.classList.toggle('has-sbar',!!a.length);bar.querySelector('.n').textContent=a.length+' saved';
  var h=bar.querySelector('.th');h.textContent='';a.filter(function(x){return x.img}).slice(-3).forEach(function(x){var i=document.createElement('i');i.style.backgroundImage='url("'+String(x.img).replace(/["\\]/g,'')+'")';h.appendChild(i)})}
-function add(b){var a=get();if(a.length>=MAX){bar.querySelector('.n').textContent='You can save up to '+MAX;setTimeout(draw,2200);return}a.push({id:b.dataset.save,name:b.dataset.name,img:shot(b)});put(a);ev('venue_save',{venue:b.dataset.name})}
+function add(b,fit){var a=get();if(a.length>=MAX){bar.querySelector('.n').textContent='You can save up to '+MAX;setTimeout(draw,2200);return}a.push({id:b.dataset.save,name:b.dataset.name,img:shot(b)});put(a);if(!fit){seen('like',b.dataset.save);ev('venue_save',{venue:b.dataset.name})}}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-save]');
- if(b){e.preventDefault();var a=get();if(a.some(function(x){return x.id===b.dataset.save}))put(a.filter(function(x){return x.id!==b.dataset.save}));else add(b);return}
+ if(b){e.preventDefault();var a=get();if(a.some(function(x){return x.id===b.dataset.save})){put(a.filter(function(x){return x.id!==b.dataset.save}));seen('unlike',b.dataset.save)}else add(b);return}
  // "Check fit" saves the venue too, so the form shows it with the others
- var c=e.target.closest('a[data-venue-id]');if(c){var s=get(),h=document.querySelector('[data-save="'+c.dataset.venueId+'"]');if(h&&!s.some(function(x){return x.id===c.dataset.venueId}))add(h)}},true);
+ var c=e.target.closest('a[data-venue-id]');if(c){seen('fit',c.dataset.venueId);var s=get(),h=document.querySelector('[data-save="'+c.dataset.venueId+'"]');if(h&&!s.some(function(x){return x.id===c.dataset.venueId}))add(h,1)}},true);
 addEventListener('storage',function(e){if(e.key===K)draw()});addEventListener('pageshow',draw);draw()})();</script></body></html>
