@@ -346,11 +346,11 @@ function vLeads(){
  return ph("Opportunities") + `<div class="card">${tabs(Object.keys(f), leadTab, "lt")}${leadTab === "Not confirmed" ? `<p class="mut" style="margin:0 0 10px">Requests whose planner hasn't confirmed their email. They become opportunities once confirmed.</p>` : leadTab === "Test" ? `<p class="mut" style="margin:0 0 10px">Our own test requests. They aren't counted anywhere.</p>` : ""}${table("leads", { cols: leadCols(), rows: ls, href: l => `#/opportunities/${enc(l.lead_id)}`, m: leadM, totals: leadsTotals(ls) })}</div>`;
 }
 function qProg(l){ try { return JSON.parse(l.questions || "null"); } catch (e) { return null; } }
-function qCount(l){ const q = qProg(l); if (!q) return ""; const n = a => a.filter(x => x.done).length; return `${n(q.sharpen)}/6 · ${n(q.details)}/6`; }
+function qCount(l){ const q = qProg(l); if (!q) return ""; const n = a => a.filter(x => x.done).length; return `${n(q.sharpen)}/${q.sharpen.length} · ${n(q.details)}/${q.details.length}`; }
 function qCard(l, title){
  const q = qProg(l); if (!q) return "";
  const row = (name, a) => { const n = a.filter(x => x.done).length, miss = a.filter(x => !x.done).map(x => x.label);
-  return `<div class="row"><b>${name}</b><span>${n}/6</span><div class="segs">${a.map(x => `<i class="${x.done ? "on" : ""}" title="${esc(x.label)}${x.done ? "" : " (skipped)"}"></i>`).join("")}</div>${miss.length ? `<div class="miss">Skipped: ${esc(miss.join(", "))}</div>` : ""}</div>`; };
+  return `<div class="row"><b>${name}</b><span>${n}/${a.length}</span><div class="segs">${a.map(x => `<i class="${x.done ? "on" : ""}" title="${esc(x.label)}${x.done ? "" : " (skipped)"}"></i>`).join("")}</div>${miss.length ? `<div class="miss">Skipped: ${esc(miss.join(", "))}</div>` : ""}</div>`; };
  return `<div class="card"><div class="ch">${title || "Quiz answers"}</div><div class="cb qp">${row("Sharpening", q.sharpen)}${row("Important details", q.details)}</div></div>`;
 }
 function vLead(id){
