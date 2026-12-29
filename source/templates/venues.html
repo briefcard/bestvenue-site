@@ -379,6 +379,9 @@ function whyPremium(l){
   if (!l.premium) return "";
   return `<details class="why"><summary>Why Premium?</summary><ul><li>Budget of $20k or more</li><li>Deciding within 4 weeks</li><li>Set event date</li><li>Verified business email</li></ul></details>`;
 }
+// the regular price crossed out while the introductory one applies
+const leadPr = l => `<span>${l.was ? `<s style="opacity:.6;font-weight:400">$${l.was}</s>&nbsp;` : ""}$${l.price}</span>`;
+const mday = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const MISS = l => l.locked && !l.offer;   // matched, not claimed, now closed
 const BLUR = `<span class="blur" aria-hidden="true">Jordan Alvarez · Alvarez Events · jordan@alvarezevents.com</span>`;
 function missWhy(l){ return /time/i.test(l.lost_reason) ? "Not claimed in time" : /enough/i.test(l.lost_reason) ? "Claimed by other venues" : /date passed/i.test(l.lost_reason) ? "Event date passed" : "Not claimed"; }
@@ -439,8 +442,8 @@ function vLead(l){
     const btn = (how, label, sec) => `<button class="btn${sec ? " sec" : ""}" data-claim="${esc(l.opp_id)}" data-how="${how}">${label}</button>`;
     const cta = !admin() ? `<p class="mut" style="margin:14px 0 0">Only owners and managers can claim leads.</p>`
       : n > 0 ? btn("free", `Claim free · ${n} left`)
-      : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim · $${l.price}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="billing">Claim · $${l.price}</button>`].join(" ");
-    return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${PREM(l)}${roundPill(l)}</h2>${facts}${whyPremium(l)}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p></div>`;
+      : [cr > 0 ? btn("credit", `Use 1 credit · ${cr} left`) : "", billing ? btn("card", `Claim ·&nbsp;${leadPr(l)}`, cr > 0) : `<button class="btn${cr > 0 ? " sec" : ""}" data-tab="billing">Claim ·&nbsp;${leadPr(l)}</button>`].join(" ");
+    return head + `<div class="card"><h2>Claim by ${esc(when(l.deadline))}${PREM(l)}${roundPill(l)}</h2>${facts}${whyPremium(l)}<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap">${cta}</p>${l.was && admin() && n <= 0 ? `<p class="mut" style="margin:8px 0 0;font-size:13px">Introductory offer until ${esc(mday(l.intro_ends))}, then $${l.was}.</p>` : ""}</div>`;
   }
   const statusCard = /Won|Lost/.test(l.status) ? "" : `<div class="card"><h2>Update status</h2><div class="seg" id="seg">${D.statuses.map(s => `<button data-st="${esc(s)}" class="${s === l.status ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
    <div id="lostbox" style="display:none"><label class="f">Why was it lost?</label><select id="reason"><option value="">Choose a reason</option>${D.lost_reasons.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>
@@ -676,10 +679,14 @@ function vBilling(){
     ${D.venues.map(tv).join("")}
     <p class="mut" style="margin:6px 0 0;font-size:13px">Reply rate starts counting after 10 matches. Reviewed monthly. The badge shows on your venue and quotes.</p></div>`;
   // what each kind of lead is and costs on this plan (rounds 2 and 3 are discounted)
-  const base = ((D.plans || []).find(p => p.key === (a.plan || "payg")) || {}).price || 49;
-  const lt = [["Premium", Math.round(base * 79 / 49), "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
-    ["Standard", base, "Event type, guests, set-up, date, area and budget."]];
-  const types = `<div class="card"><h2>Lead types</h2><p class="lreal">Real-time searches only, never cold leads.</p><p class="mut" style="margin:-6px 0 12px">Lead opportunities expire within 3 business days.</p><div class="ltypes">${lt.map(([n, pr, d]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
+  const lp = ((D.plans || []).find(p => p.key === (a.plan || "payg")) || {}).prices || { premium: 79, standard: 49, small: 35 };
+  // the introductory price runs three months from each venue's claim: say when it ends, by venue when they differ
+  const inVs = D.venues.filter(v => (VEN === "all" || v.id === VEN) && v.intro_ends && lp.intro), ends = [...new Set(inVs.map(v => mday(v.intro_ends)))];
+  const until = !inVs.length ? "" : ends.length === 1 && inVs.length === D.venues.filter(v => VEN === "all" || v.id === VEN).length ? `Introductory offer until ${ends[0]}, then $${lp.small}.` : `Introductory offer: ${inVs.map(v => esc(v.name) + " until " + mday(v.intro_ends)).join(", ")}. Then $${lp.small}.`;
+  const lt = [["Premium", lp.premium, "Budget $20k+, deciding within 4 weeks, a set date, a business email and a full brief."],
+    ["Standard", lp.standard, "Budget over $5k."],
+    ["Smaller event", inVs.length ? lp.intro : lp.small, "Budget of $5k or less." + (until ? `<br><b style="font-weight:600">${until}</b>` : ""), inVs.length ? lp.small : 0]];
+  const types = `<div class="card"><h2>Lead types</h2><p class="lreal">Real-time searches only, never cold leads.</p><p class="mut" style="margin:-6px 0 12px">Lead opportunities expire within 3 business days.</p><div class="ltypes">${lt.map(([n, pr, d, was]) => `<div class="ltype"><div class="lh"><b>${n}</b><span class="lprice">${was ? `<s style="opacity:.5;font-weight:400">$${was}</s> ` : ""}$${pr}</span></div><p class="mut">${d}</p></div>`).join("")}</div>
     <p class="mut" style="margin:10px 0 0;font-size:13px">Still open after 24 business hours: 50% off. After 48: 65% off. Full brief: every match question plus a description.</p></div>`;
   return `<h1>Billing</h1>
    <div class="card"><h2>Plan</h2>${plans}${managed}</div>
