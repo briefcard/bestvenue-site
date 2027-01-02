@@ -85,6 +85,7 @@ nav.tabs{display:none}
 .gsb{display:flex;gap:5px;margin:0 0 14px}.gsb i{flex:1;height:5px;border-radius:9px;background:#e5e7eb}.gsb i.on{background:var(--acc)}.gsb i.now{background:#b8e62e}
 .gsn{display:flex;align-items:center;gap:12px}.gsn b{font-size:32px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.gsn em{font-style:normal;font-weight:700;color:var(--acc);white-space:nowrap}.gst{display:flex;align-items:center;gap:12px}.gsn+.gst,[data-gsrank]:not(:empty)+.gst{margin-top:14px}
 .lreal{margin:-4px 0 12px;font-weight:700;color:var(--accent,#3c7a1e)}
+.lnk{background:none;border:0;padding:0;font:inherit;font-weight:700;color:#3c7a1e;text-decoration:underline;cursor:pointer}
 </style></head><body>
 <header class="top"><span class="brand"><svg class="bvm" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="tvenues"><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z"/></clipPath><path d="M8.00 45.96A37.00 37.00 0 0 1 82.00 45.96Q82.00 49.96 78.00 49.96H12.00Q8.00 49.96 8.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#F3F6EC"/><path d="M38.00 45.96A37.00 37.00 0 0 1 112.00 45.96Q112.00 49.96 108.00 49.96H42.00Q38.00 49.96 38.00 45.96Z" fill="#C6F432" clip-path="url(#tvenues)"/><path d="M8.00 52.96H38.00L60 75.84L60 101.79L54.95 101.79Z" fill="#C6F432"/><path d="M112.00 52.96H82.00L60 75.84L60 101.79L65.05 101.79Z" fill="#A6D61E"/><path d="M54.95 101.79A7 7 0 0 0 60 104.73V75.84Z" fill="#C6F432"/><path d="M60 104.73A7 7 0 0 0 65.05 101.79L60 75.84Z" fill="#A6D61E"/></svg>BestVenue<span>.ai</span><small>Partners</small></span><span id="vname"></span><button id="out" style="display:none">Sign out</button></header>
 <div id="app"><div class="vload"><i></i>Loading…</div></div>
@@ -232,22 +233,31 @@ function claimForm(p, v){
   });
   scrollTo(0, 0);
 }
+let CODEWATCH;
 function claimNext(r, email, name){
+  clearInterval(CODEWATCH);
   if (r.status === "verified") { saveAuth(r.auth); if (r.opp_id) { TAB = "leads"; OPEN = r.opp_id; } location.hash = "a=portal&m=" + encodeURIComponent(r.auth.m) + "&p=" + encodeURIComponent(r.auth.p) + "&v=" + r.auth.v + "&t=" + encodeURIComponent(r.auth.t); return; }
   if (r.status === "code_sent") {
-    app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">Check your email</h1><p class="mut">We sent a 6-digit code to <b>${esc(r.to)}</b>. It expires in 30 minutes.</p>
-     <form id="kf"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px;letter-spacing:.3em;text-align:center"><button class="btn full" style="margin-top:12px">Verify</button></form>`);
+    app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">Check your email</h1><p class="mut" id="sentto">${r.moved ? `<b>${esc(email)}</b> doesn't accept email. We sent a new code to <b>${esc(r.to)}</b>.` : `We sent a 6-digit code to <b>${esc(r.to)}</b>. It expires in 30 minutes.`}</p>
+     <form id="kf"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="font-size:22px;letter-spacing:.3em;text-align:center"><button class="btn full" style="margin-top:12px">Verify</button></form><p style="margin:14px 0 0;font-size:13px"><button class="lnk" id="other" type="button">Use another email</button></p>`);
+    document.getElementById("other").addEventListener("click", () => { clearInterval(CODEWATCH); route(); });
+    // a code that came back goes to the venue's email on file: say where to look
+    const from = Date.now(); if (!r.moved) CODEWATCH = setInterval(async () => {
+      if (!document.getElementById("kf") || Date.now() - from > 5 * 6e4) return clearInterval(CODEWATCH);
+      const s = await call({ a: "api_v_claim_state", claim: r.claim_id, email }).catch(() => ({})); if (!s.ok || !s.bounced || !document.getElementById("kf")) return;
+      claimNext({ status: s.status, claim_id: r.claim_id, to: s.to, moved: true, reason: "bounced" }, email, name); }, 6000);
     document.getElementById("kf").addEventListener("submit", async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
       const res = await call({ a: "api_v_claim_code", claim: r.claim_id, email, code: document.getElementById("code").value }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
       if (!res.ok) { b.disabled = false; return toast(res.error); } toast("Verified. Welcome to BestVenue.ai."); claimNext(res, email, name); });
     return;
   }
   // pending
-  const why = r.reason === "taken" ? `${esc(name)} is already managed by another account on BestVenue.ai. We'll confirm with them and with you before anything changes.` :
+  const why = r.reason === "bounced" ? `<b>${esc(email)}</b> doesn't accept email, so our team will call ${esc(name)} to confirm you. Or <button class="lnk" id="other" type="button">use another email</button>.` : r.reason === "taken" ? `${esc(name)} is already managed by another account on BestVenue.ai. We'll confirm with them and with you before anything changes.` :
     `Your email doesn't match ${esc(name)}'s website or the address we have on file, so our team will confirm you manage it, usually by calling the venue's listed number. You'll get an email as soon as it's done.`;
   app.innerHTML = card(`${brand}<h1 style="margin:6px 0 6px">We're verifying you</h1><p class="mut">${why}</p>
    ${r.on_file ? `<div class="card" style="background:#f3f6ec;box-shadow:none;margin:14px 0"><b>Faster option</b><p class="mut" style="margin:4px 0 10px">If you can read email sent to <b>${esc(r.on_file)}</b> (or a colleague can forward it), we'll send a code there.</p><button class="btn sec" id="onfile">Send a code to ${esc(r.on_file)}</button></div>` : ""}
    <p class="mut" style="font-size:13px">The planner's request stays open while we check, so you won't miss it.</p>`);
+  const ot = document.getElementById("other"); if (ot) ot.addEventListener("click", () => route());
   const of = document.getElementById("onfile"); if (of) of.addEventListener("click", async () => { of.disabled = true;
     const res = await call({ a: "api_v_claim_onfile", claim: r.claim_id, email }).catch(() => ({ ok: false, error: "Couldn't reach the server." }));
     if (!res.ok) { of.disabled = false; return toast(res.error); } claimNext(res, email, name); });
